@@ -3,10 +3,12 @@ export class ApiError extends Error {
   constructor(message: string, status: number) { super(message); this.status = status }
 }
 
+const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
+
 export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(path, {
+  const response = await fetch(apiBaseUrl ? `${apiBaseUrl}${path}` : path, {
     ...init,
-    credentials: 'same-origin',
+    credentials: apiBaseUrl ? 'include' : 'same-origin',
     headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
   })
   const body = await response.json().catch(() => ({})) as T & { error?: string }
