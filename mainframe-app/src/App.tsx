@@ -1,253 +1,370 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import './App.css'
+import { accessPages, apiRequest, type Bootstrap, type DispatchRun, type Load, type Member, type PageId, type ProcessingRun, type Role, type Stage, type Stock, type User, mapFlatStock } from './api'
+import { AuthScreen } from './components/AuthScreen'
+import { Icon } from './components/Icon'
+import { AddablePicker } from './components/AddablePicker'
+import { WarehousePicker } from './components/WarehousePicker'
+import { ReceivingLoadList } from './components/ReceivingLoadList'
+import { StockTable } from './components/StockTable'
+import { StockLabel, type LabelDetails, type LabelLine } from './components/StockLabel'
+import { PeopleAccess } from './components/PeopleAccess'
+import { ProcessingDesk } from './components/ProcessingDesk'
+import { DispatchDesk } from './components/DispatchDesk'
 
-const stats = [
-  { label: 'brand launches', value: '52+' },
-  { label: 'avg. lift in engagement', value: '+168%' },
-  { label: 'strategic partners', value: '19' },
-  { label: 'response time', value: '< 48h' },
-]
+type DraftLine = LabelLine
+type Details = LabelDetails
+type Invitation = { name: string; email: string; role: Exclude<Role, 'super_admin'>; warehouse: string }
+const nav = [{ id: 'overview', label: 'Overview', icon: 'overview' }, { id: 'staff', label: 'Staff App', icon: 'box' }, { id: 'inventory', label: 'Inventory', icon: 'inventory' }]
+const title: Record<string, string> = { overview: 'Overview', staff: 'Staff App', receiving: 'Receiving', processing: 'Processing', dispatch: 'Dispatch', inventory: 'Inventory', team: 'People & access' }
+const initials = (name: string) => name.split(/\s+/).map(value => value[0]).join('').slice(0, 2).toUpperCase()
 
-const services = [
-  {
-    title: 'Brand systems',
-    body: 'Identity direction, landing pages, and messaging frameworks designed to feel premium from the first glance.',
-  },
-  {
-    title: 'Product storytelling',
-    body: 'Conversion-led narratives that clarify value, sharpen positioning, and turn product depth into momentum.',
-  },
-  {
-    title: 'Motion design',
-    body: 'Micro-interactions, hero content, and cinematic scroll moments that make the experience feel alive.',
-  },
-]
+export default function App() {
+  const [status, setStatus] = useState<{ setupRequired: boolean; setupKeyRequired?: boolean } | null>(null)
+  const [user, setUser] = useState<User | null>(null)
+  const [data, setData] = useState<Bootstrap | null>(null)
+  const [loads, setLoads] = useState<Load[]>([])
+  const [stocks, setStocks] = useState<Stock[]>([])
+  const [processingRuns, setProcessingRuns] = useState<ProcessingRun[]>([])
+  const [dispatchRuns, setDispatchRuns] = useState<DispatchRun[]>([])
+  const [warehouseId, setWarehouseId] = useState('all')
+  const [page, setPage] = useState('overview')
+  const [query, setQuery] = useState('')
+  const [notice, setNotice] = useState('')
+  const [authError, setAuthError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [invitation, setInvitation] = useState<Invitation | null>(null)
+  const [collapsed, setCollapsed] = useState(false)
+  const [lines, setLines] = useState<DraftLine[]>([])
+  const [details, setDetails] = useState<Details>({ supplier: '', reference: '', code: '', productType: '', category: '', notes: '' })
+  const [savingLoad, setSavingLoad] = useState(false)
+  const [gross, setGross] = useState('')
+  const [packaging, setPackaging] = useState('')
+  const [stockTotalItems, setStockTotalItems] = useState('')
+  const [calculateNet, setCalculateNet] = useState(true)
+  const [stockNote, setStockNote] = useState('')
+  const [printTarget, setPrintTarget] = useState<string | null>(null)
+  const [previewStockId, setPreviewStockId] = useState<string | null>(null)
+  const token = new URLSearchParams(window.location.search).get('invite')
+  const superAdmin = user?.role === 'super_admin'
+  const canManage = user?.role === 'super_admin' || user?.role === 'warehouse_admin'
+  const pageAccess: PageId[] = user?.role === 'staff' ? user.pageAccess || [] : accessPages.map(item => item.id)
+  const canOpenPage = (pageId: PageId) => pageAccess.includes(pageId)
+  const canOpenStaffApp = (['receiving', 'processing', 'dispatch'] as PageId[]).some(canOpenPage)
+  const currentWarehouse = data?.warehouses.find(item => item.id === warehouseId)?.name || (warehouseId === 'all' ? 'All warehouses' : 'Warehouse')
 
-const processSteps = [
-  'Discover the signal',
-  'Build the story',
-  'Ship the momentum',
-]
-
-const testimonials = [
-  {
-    quote: 'They translated a complex offer into a story people instantly understood.',
-    author: 'Maya Chen',
-    role: 'Marketing lead, Northstar Labs',
-  },
-  {
-    quote: 'The new launch page made our product feel premium and easier to trust in one glance.',
-    author: 'Leo Martin',
-    role: 'Founder, Ember & Co',
-  },
-]
-
-function App() {
-  const [pointer, setPointer] = useState({ x: 0, y: 0 })
+  const refresh = useCallback(async (selected: string) => {
+    const suffix = selected && selected !== 'all' ? '?warehouseId=' + encodeURIComponent(selected) : ''
+    const [loadResult, stockResult, processResult, dispatchResult] = await Promise.all([
+      apiRequest<{ loads: Load[] }>('/api/loads' + suffix),
+      apiRequest<{ stocks: Record<string, unknown>[] }>('/api/stocks' + suffix),
+      apiRequest<{ runs: ProcessingRun[] }>('/api/processing' + suffix),
+      apiRequest<{ dispatches: DispatchRun[] }>('/api/dispatch' + suffix),
+    ])
+    setLoads(loadResult.loads)
+    setStocks(stockResult.stocks.map(mapFlatStock))
+    setProcessingRuns(processResult.runs)
+    setDispatchRuns(dispatchResult.dispatches)
+  }, [])
+  const loadWorkspace = useCallback(async () => {
+    const next = await apiRequest<Bootstrap>('/api/bootstrap')
+    setData(next)
+    setUser(next.user)
+    const selected = next.user.role === 'super_admin' ? 'all' : next.user.warehouseId || ''
+    setWarehouseId(selected)
+    const availableWorkflow = (['receiving', 'processing', 'dispatch'] as PageId[]).find(item => next.user.role !== 'staff' || next.user.pageAccess.includes(item))
+    setPage(next.user.role !== 'staff' || next.user.pageAccess.includes('overview') ? 'overview' : availableWorkflow ? 'staff' : 'inventory')
+    await refresh(selected)
+  }, [refresh])
 
   useEffect(() => {
-    const handlePointerMove = (event: PointerEvent) => {
-      const x = (event.clientX / window.innerWidth - 0.5) * 30
-      const y = (event.clientY / window.innerHeight - 0.5) * 26
-      setPointer({ x, y })
+    let alive = true
+    void (async () => {
+      try {
+        const authStatus = await apiRequest<{ setupRequired: boolean; setupKeyRequired?: boolean }>('/api/auth/status')
+        if (!alive) return
+        setStatus(authStatus)
+        if (token) {
+          const result = await apiRequest<{ invitation: Invitation }>('/api/invitations/' + encodeURIComponent(token))
+          if (alive) setInvitation(result.invitation)
+        }
+        try { await loadWorkspace() } catch (error) {
+          if ((error as { status?: number }).status !== 401) throw error
+        }
+      } catch (error) { if (alive) setAuthError((error as Error).message) }
+    })()
+    return () => { alive = false }
+  }, [token, loadWorkspace])
+
+  useEffect(() => {
+    if (!printTarget) return
+    const reset = () => setPrintTarget(null)
+    window.addEventListener('afterprint', reset)
+    const timer = window.setTimeout(() => window.print(), 120)
+    return () => { clearTimeout(timer); window.removeEventListener('afterprint', reset) }
+  }, [printTarget])
+
+  const signIn = async (endpoint: string, payload: Record<string, string>) => {
+    setBusy(true); setAuthError('')
+    try {
+      await apiRequest(endpoint, { method: 'POST', body: JSON.stringify(payload) })
+      await loadWorkspace()
+    } catch (error) { setAuthError((error as Error).message) } finally { setBusy(false) }
+  }
+
+  const scopedStocks = useMemo(() => stocks.filter(stock => (page === 'dispatch' ? stock.stage === 'Ready to dispatch' : true) && (stock.id + ' ' + stock.productType + ' ' + stock.code + ' ' + stock.category + ' ' + stock.supplier + ' ' + stock.reference + ' ' + stock.warehouse).toLowerCase().includes(query.toLowerCase())), [stocks, page, query])
+  const stageCount = (stage: Stage) => stocks.filter(stock => stock.stage === stage).length
+  const move = async (stock: Stock, stage: Stage) => {
+    try {
+      await apiRequest('/api/stocks/' + encodeURIComponent(stock.id) + '/stage', { method: 'PATCH', body: JSON.stringify({ stage }) })
+      await refresh(warehouseId)
+      setNotice(stock.id + ' moved to ' + stage.toLowerCase())
+    } catch (error) { setNotice((error as Error).message) }
+  }
+  const saveLoad = async () => {
+    if (!data) return
+    if (saveRequirements.length) {
+      setNotice('Before saving, ' + saveRequirements.join(', ') + '.')
+      return
     }
+    if (savingLoad) return
+    setSavingLoad(true)
+    try {
+      await apiRequest('/api/loads', { method: 'POST', body: JSON.stringify({
+        ...details, warehouseId,
+        stocks: lines.map(line => ({ stockNumber: line.stockNumber, grossWeightKg: line.grossWeightKg, packageWeightKg: line.packageWeightKg ?? null, netWeightKg: line.netWeightKg ?? null, totalItems: line.totalItems ?? null, note: line.note })),
+      }) })
+      await refresh(warehouseId)
+      setLines([]); setPreviewStockId(null); setPrintTarget(null); setDetails({ supplier: '', reference: '', code: '', productType: '', category: '', notes: '' })
+      setNotice(lines.length + ' stock items saved to the receiving list')
+    } catch (error) { setNotice((error as Error).message) } finally { setSavingLoad(false) }
+  }
+  const addCatalog = async (kind: 'suppliers' | 'categories' | 'productTypes', value: string) => {
+    try {
+      await apiRequest('/api/catalog/' + kind, { method: 'POST', body: JSON.stringify({ name: value }) })
+      const next = await apiRequest<Bootstrap>('/api/bootstrap')
+      setData(next)
+      return true
+    } catch (error) { setNotice((error as Error).message); return false }
+  }
+  const editCatalog = async (kind: 'suppliers' | 'categories' | 'productTypes', previous: string, value: string) => {
+    try {
+      await apiRequest('/api/catalog/' + kind + '/' + encodeURIComponent(previous), { method: 'PATCH', body: JSON.stringify({ name: value }) })
+      setData(await apiRequest<Bootstrap>('/api/bootstrap'))
+      const field = kind === 'suppliers' ? 'supplier' : kind === 'categories' ? 'category' : 'productType'
+      setDetails(current => current[field] === previous ? { ...current, [field]: value } : current)
+      return true
+    } catch (error) { setNotice((error as Error).message); return false }
+  }
+  const deleteCatalog = async (kind: 'suppliers' | 'categories' | 'productTypes', value: string) => {
+    try {
+      await apiRequest('/api/catalog/' + kind + '/' + encodeURIComponent(value), { method: 'DELETE' })
+      setData(await apiRequest<Bootstrap>('/api/bootstrap'))
+      const field = kind === 'suppliers' ? 'supplier' : kind === 'categories' ? 'category' : 'productType'
+      setDetails(current => current[field] === value ? { ...current, [field]: '' } : current)
+      setNotice('Option deleted')
+      return true
+    } catch (error) { setNotice((error as Error).message); return false }
+  }
+  const refreshPeopleData = async () => {
+    const next = await apiRequest<Bootstrap>('/api/bootstrap')
+    setData(next)
+    setUser(next.user)
+  }
+  const deactivate = async (member: Member) => {
+    try {
+      await apiRequest('/api/users/' + encodeURIComponent(member.id) + '/deactivate', { method: 'PATCH' })
+      setData(await apiRequest<Bootstrap>('/api/bootstrap')); setNotice('Account access disabled')
+    } catch (error) { setNotice((error as Error).message) }
+  }
+  const logout = async () => {
+    try { await apiRequest('/api/auth/logout', { method: 'POST' }) } finally { setUser(null); setData(null); setStocks([]); setLoads([]) }
+  }
+  const exportCsv = () => {
+    const rows = [['Stock number', 'Product', 'Code', 'Category', 'Supplier', 'Reference', 'Warehouse', 'Gross kg', 'Package kg', 'Net kg', 'Stage'], ...scopedStocks.map(stock => [stock.id, stock.productType, stock.code, stock.category, stock.supplier, stock.reference, stock.warehouse, String(stock.grossWeightKg), String(stock.packageWeightKg ?? ''), String(stock.netWeightKg ?? ''), stock.stage])]
+    const content = rows.map(row => row.map(value => '"' + value.replaceAll('"', '""') + '"').join(',')).join('\r\n')
+    const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' })); link.download = 'waredigitise-stock.csv'; link.click(); URL.revokeObjectURL(link.href)
+  }
 
-    window.addEventListener('pointermove', handlePointerMove)
-    return () => window.removeEventListener('pointermove', handlePointerMove)
-  }, [])
+  if (!status) return <main className="auth-screen"><section className="auth-card">Connecting to the local WMS…</section></main>
+  if (!user || !data) return <AuthScreen setupRequired={status.setupRequired && !token} setupKeyRequired={Boolean(status.setupKeyRequired)} invitation={invitation} error={authError} busy={busy}
+    onLogin={(identifier, password) => void signIn('/api/auth/login', { login: identifier, password })}
+    onSetup={async (name, email, password, setupKey) => {
+      const result = await apiRequest<{ message: string; developmentLink?: string | null }>('/api/auth/setup', { method:'POST', body:JSON.stringify({name,email,password,setupKey}) })
+      setStatus({ setupRequired: false })
+      return result
+    }}
+    onSignup={details => apiRequest('/api/auth/signup', { method:'POST', body:JSON.stringify(details) })}
+    onRequestPasswordReset={email => apiRequest('/api/auth/forgot-password', { method:'POST', body:JSON.stringify({email}) })}
+    onResendVerification={email => apiRequest('/api/auth/resend-verification', { method:'POST', body:JSON.stringify({email}) })}
+    onResetPassword={(resetToken,password) => apiRequest('/api/auth/reset-password', { method:'POST', body:JSON.stringify({token:resetToken,password}) })}
+    onVerifyEmail={async verificationToken => {
+      await apiRequest('/api/auth/verify-email', { method:'POST', body:JSON.stringify({token:verificationToken}) })
+      window.history.replaceState({}, '', window.location.pathname)
+      await loadWorkspace()
+    }}
+    onAcceptInvite={async (username, password) => {
+      if (!token) throw new Error('This invitation link is no longer available.')
+      await apiRequest('/api/invitations/' + encodeURIComponent(token) + '/accept', { method:'POST', body:JSON.stringify({username,password}) })
+      window.history.replaceState({}, '', window.location.pathname)
+      setInvitation(null)
+      return { message: 'Your account is ready. Sign in with your new username and password.' }
+    }} />
 
-  const eyeX = pointer.x * 0.9
-  const eyeY = pointer.y * 0.8
-  const chameleonTilt = `translate(${pointer.x * 1.2}px, ${pointer.y * 0.9}px) rotateX(${pointer.y * -0.65}deg) rotateY(${pointer.x * 0.8}deg)`
+  const addStock = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const grossKg = Number(gross), packageKg = packaging === '' ? undefined : Number(packaging)
+    if (!(grossKg > 0) || (packageKg !== undefined && (packageKg < 0 || packageKg > grossKg))) return
+    const itemCount = stockTotalItems.trim() === '' ? undefined : Number(stockTotalItems)
+    if (itemCount !== undefined && (!Number.isInteger(itemCount) || itemCount < 1)) return
+    const stockNumber = 'WD-' + new Date().toISOString().slice(0, 10).replaceAll('-', '') + '-' + crypto.randomUUID().slice(0, 8).toUpperCase()
+    const netKg = calculateNet && packageKg !== undefined ? Math.round((grossKg - packageKg) * 100) / 100 : undefined
+    const newLine: DraftLine = { id: stockNumber, stockNumber, grossWeightKg: grossKg, packageWeightKg: packageKg, netWeightKg: netKg, totalItems: itemCount, labelWeightKg: netKg ?? grossKg, note: stockNote.trim() }
+    setLines(previous => [...previous, newLine])
+    setPreviewStockId(newLine.id); setPrintTarget(null)
+    setGross(''); setPackaging(''); setStockTotalItems(''); setStockNote('')
+  }
+  const saveRequirements = [
+    ...(warehouseId === 'all' ? ['choose a warehouse'] : []),
+    ...(!details.supplier.trim() ? ['choose a supplier'] : []),
+    ...(!details.productType.trim() ? ['choose a product type'] : []),
+    ...(!details.category.trim() ? ['choose a category'] : []),
+    ...(lines.length === 0 ? ['enter at least one stock item'] : []),
+  ]
+  const canSave = saveRequirements.length === 0
+  const commonDetails: Details = details
+  const previewLine = lines.find(line => line.id === previewStockId) || lines[lines.length - 1]
+  const previewIndex = previewLine ? lines.indexOf(previewLine) : -1
+  const staffWorkflowSteps = [
+    { number: '01', eyebrow: 'INBOUND', title: 'Receive stock', description: 'Record a delivery, enter each stock weight, and print QR labels.', count: stageCount('Received'), countLabel: 'awaiting processing', icon: 'receiving', tone: 'receive', pageId: 'receiving' as PageId, page: 'receiving' },
+    { number: '02', eyebrow: 'PREPARATION', title: 'Process stock', description: 'Review received items and move them through preparation.', count: stageCount('Processing'), countLabel: 'in processing', icon: 'processing', tone: 'process', pageId: 'processing' as PageId, page: 'processing' },
+    { number: '03', eyebrow: 'OUTBOUND', title: 'Dispatch stock', description: 'Review ready items and record when they leave the warehouse.', count: stageCount('Ready to dispatch'), countLabel: 'ready to dispatch', icon: 'dispatch', tone: 'dispatch', pageId: 'dispatch' as PageId, page: 'dispatch' },
+  ].filter(step => canOpenPage(step.pageId))
+  const visibleNav = nav.filter(item => item.id === 'overview' ? canOpenPage('overview') : item.id === 'staff' ? canOpenStaffApp : canOpenPage('inventory'))
 
-  return (
-    <div className="app-shell text-white">
-      <header className="site-header">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-          <a href="#top" className="brand-mark" aria-label="Mainframe home">
-            <span className="brand-dot" />
-            <span className="brand-word">Mainframe</span>
-          </a>
-
-          <nav className="hidden items-center gap-8 text-sm text-slate-200 md:flex">
-            <a href="#work">Work</a>
-            <a href="#services">Services</a>
-            <a href="#process">Process</a>
-            <a href="#contact">Contact</a>
-          </nav>
-
-          <a href="#contact" className="nav-cta hidden sm:inline-flex">
-            Book a strategy call
-          </a>
-        </div>
-      </header>
-
-      <main id="top">
-        <section className="hero-section">
-          <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:px-8 lg:pb-20 lg:pt-16">
-            <div className="hero-copy">
-              <div className="hero-kicker">Creative agency for ambitious brands</div>
-              <h1 className="display-title">
-                We build <span className="text-gradient">digital stories</span>
-                <br />that move people.
-              </h1>
-              <p className="hero-text">
-                Mainframe turns strategy, design, and motion into standout digital experiences for brands ready to turn attention into action.
-              </p>
-
-              <div className="hero-actions">
-                <a href="mailto:hello@mainframe.studio?subject=Project%20Enquiry" className="primary-btn">
-                  Book a call
-                </a>
-                <a href="#work" className="secondary-btn">
-                  See our work
-                </a>
-              </div>
-
-              <div className="stats-grid">
-                {stats.map((stat) => (
-                  <div key={stat.label} className="stat-card">
-                    <div className="stat-value">{stat.value}</div>
-                    <div className="stat-label">{stat.label}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="hero-visual">
-              <div className="visual-glow" />
-              <div className="mini-panel mini-panel-top">Brand systems</div>
-              <div className="mini-panel mini-panel-bottom">Launch growth</div>
-
-              <div className="chameleon-scene" style={{ transform: chameleonTilt }}>
-                <div className="chameleon-shadow" />
-                <div className="chameleon-shell">
-                  <div className="chameleon-tail" />
-                  <div className="chameleon-body">
-                    <div className="chameleon-head">
-                      <span className="eye eye-left" style={{ transform: `translate(${eyeX}px, ${eyeY}px)` }} />
-                      <span className="eye eye-right" style={{ transform: `translate(${eyeX}px, ${eyeY}px)` }} />
-                      <span className="mouth" />
-                      <span className="tongue" />
-                    </div>
-                    <span className="spot spot-one" />
-                    <span className="spot spot-two" />
-                    <span className="spot spot-three" />
-                  </div>
-                </div>
-              </div>
-            </div>
+  return <div className={'app-shell ' + (collapsed ? 'sidebar-collapsed' : '')}>
+    <aside className="sidebar">
+      <div className="brand-row"><a className="brand" href="#overview"><span className="brand-symbol">w<span>·</span></span><span>ware<span className="brand-light">digitise</span></span></a><button className="sidebar-toggle" onClick={() => setCollapsed(value => !value)} aria-label="Toggle navigation"><Icon name={collapsed ? 'expand' : 'collapse'}/></button></div>
+      <div className="workspace-label">WORKSPACE</div>
+      {superAdmin ? <WarehousePicker warehouses={data.warehouses} value={warehouseId} onChange={value => { setWarehouseId(value); void refresh(value) }}/> : <div className="warehouse-switch"><span className="warehouse-icon"><Icon name="warehouse"/></span><span className="warehouse-switch-copy"><strong>{currentWarehouse}</strong><small>Assigned warehouse</small></span></div>}
+      <div className="side-label">OPERATIONS</div><nav className="side-nav">{visibleNav.map(item => {
+        const inStaffWorkflow = ['staff', 'receiving', 'processing', 'dispatch'].includes(page)
+        const staffQueue = stageCount('Received') + stageCount('Processing') + stageCount('Ready to dispatch')
+        return <button key={item.id} onClick={() => setPage(item.id)} className={(page === item.id || (item.id === 'staff' && inStaffWorkflow)) ? 'active' : ''}><span className="nav-icon"><Icon name={item.icon}/></span><span className="nav-label">{item.label}</span>{item.id === 'staff' && staffQueue > 0 && <span className="nav-count">{staffQueue}</span>}</button>
+      })}</nav>
+      {canManage && <><div className="side-label manage-label">MANAGE</div><nav className="side-nav"><button onClick={() => setPage('team')} className={page === 'team' ? 'active' : ''}><span className="nav-icon"><Icon name="users"/></span><span className="nav-label">People & access</span></button></nav></>}
+      <div className="sidebar-bottom"><div className="profile-row"><span className="avatar avatar-navy">{initials(user.name)}</span><span className="profile-name"><strong>{user.name}</strong><small>{user.role.replaceAll('_', ' ')}</small></span><button className="more-button" onClick={() => void logout()} aria-label="Sign out">↗</button></div></div>
+    </aside>
+    <main className="main-area"><header className="topbar"><div className="breadcrumbs"><span>{['receiving', 'processing', 'dispatch'].includes(page) ? 'Staff App' : 'Workspace'}</span><b>/</b><strong>{title[page]}</strong></div><div className="top-actions"><label className="table-search global-search"><Icon name="search"/><input id="global-search" placeholder="Search stock, supplier, reference" value={query} onChange={event => setQuery(event.target.value)}/></label><button className="top-profile" onClick={() => void logout()}><span className="avatar avatar-purple">{initials(user.name)}</span><span><strong>{user.name}</strong><small>{user.role.replaceAll('_', ' ')}</small></span><span>Sign out</span></button></div></header>
+      <section className="content">{['receiving', 'processing', 'dispatch'].includes(page) && canOpenStaffApp && <button className="staff-back-link" onClick={() => setPage('staff')}>← Back</button>}{!['receiving', 'processing', 'dispatch'].includes(page) && <div className={'page-heading page-' + page}><div><h1>{title[page]}</h1><p>{page === 'overview' ? 'Current stock position and work moving through ' + currentWarehouse + '.' : page === 'staff' ? 'Follow the numbered steps to receive, process, and dispatch warehouse stock.' : page === 'team' ? 'Manage accounts and warehouse access.' : 'See stock records and move them through their next stage.'}</p></div><div className="heading-actions">{page === 'inventory' && <button className="button secondary" onClick={exportCsv}>Export CSV</button>}{canOpenPage('receiving') && !['receiving', 'team', 'staff'].includes(page) && <button className="button primary" onClick={() => setPage('receiving')}>＋ Receive stock</button>}</div></div>}
+        {page === 'overview' && <div className="overview-dashboard">
+          <StockStagePieChart stocks={stocks}/>
+          <section className="workflow-summary-grid" aria-label="Workflow totals">
+            {([
+              { number: '01', stage: 'Received', title: 'Received', page: 'receiving', icon: 'receiving', tone: 'receive' },
+              { number: '02', stage: 'Processing', title: 'In Process', page: 'processing', icon: 'processing', tone: 'process' },
+              { number: '03', stage: 'Ready to dispatch', title: 'Dispatch', page: 'dispatch', icon: 'dispatch', tone: 'dispatch' },
+            ] as const).filter(step => canOpenPage(step.page)).map(step => {
+              const stageStocks = stocks.filter(stock => stock.stage === step.stage)
+              const stageLoadIds = new Set(stageStocks.map(stock => stock.loadId))
+              const knownNetStocks = stageStocks.filter(stock => stock.netWeightKg !== null)
+              const netWeight = knownNetStocks.reduce((total, stock) => total + (stock.netWeightKg ?? 0), 0)
+              const netWeightLabel = knownNetStocks.length === stageStocks.length ? 'Total net weight' : 'Recorded net weight'
+              return <button className={'workflow-summary-card workflow-summary-' + step.tone} key={step.stage} onClick={() => setPage(step.page)}>
+                <span className="workflow-summary-heading"><span className={'workflow-summary-number workflow-summary-number-' + step.tone}>{step.number}</span><span className="workflow-summary-icon"><Icon name={step.icon} size={19}/></span><strong className="workflow-summary-title">{step.title}</strong><b className="workflow-summary-arrow">→</b></span>
+                <span className="workflow-summary-values">
+                  <span><span>Total loads</span><strong>{stageLoadIds.size.toLocaleString('en-GB')}</strong></span>
+                  <span><span>Total stock</span><strong>{stageStocks.length.toLocaleString('en-GB')}</strong></span>
+                  <span><span>{netWeightLabel}</span><strong>{netWeight.toLocaleString('en-GB', { maximumFractionDigits: 2 })} <small>kg</small></strong>{knownNetStocks.length !== stageStocks.length && <small>{knownNetStocks.length} of {stageStocks.length} items recorded</small>}</span>
+                </span>
+              </button>
+            })}
+          </section>
+          <section className="overview-loads panel">
+            <div className="overview-section-heading"><div><span className="overview-eyebrow">MANAGEMENT VIEW</span><h2>Recent loads</h2><p>Delivery totals and progress at a glance.</p></div><div className="overview-table-actions"><span className="overview-total">{loads.filter(load => load.stocks.some(stock => stock.stage !== 'Dispatched')).length} active loads</span>{canOpenPage('receiving') && <button className="text-button" onClick={() => setPage('receiving')}>Open receiving <span>→</span></button>}</div></div>
+            {loads.length ? <div className="table-wrap"><table className="overview-load-table"><thead><tr><th>RECEIVED</th><th>SUPPLIER / REFERENCE</th><th>PRODUCT</th><th>WAREHOUSE</th><th>STOCKS</th><th>GROSS TOTAL</th><th>STATUS</th></tr></thead><tbody>{loads.slice(0, 8).map(load => {
+              const stages = load.stocks.map(stock => stock.stage)
+              const status = stages.length && stages.every(stage => stage === 'Dispatched') ? 'Dispatched' : stages.length && stages.every(stage => stage === 'Received') ? 'Received' : 'In progress'
+              return <tr key={load.id}>
+                <td>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(load.receivedAt))}</td>
+                <td><span className="overview-cell-stack"><strong>{load.supplier}</strong><small>{load.reference || 'No reference'}</small></span></td>
+                <td>{load.productType || '—'}</td><td>{load.warehouse || '—'}</td>
+                <td>{load.stockCount}</td><td>{Number(load.totalGrossWeight || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 })} kg</td>
+                <td><span className={'overview-status status-' + status.toLowerCase().replaceAll(' ', '-')}>{status}</span></td>
+              </tr>
+            })}</tbody></table></div> : <div className="overview-empty"><span className="overview-empty-icon"><Icon name="receiving" size={20}/></span><strong>No loads recorded</strong><span>Received deliveries will appear here with their totals and progress.</span>{canOpenPage('receiving') && <button className="button primary" onClick={() => setPage('receiving')}>＋ Receive a load</button>}</div>}
+          </section>
+        </div>}
+        {page === 'staff' && <section className="staff-app-page">
+          <div className="staff-step-list" style={{ gridTemplateColumns: staffWorkflowSteps.map((_, index) => index < staffWorkflowSteps.length - 1 ? 'minmax(0,1fr) 30px' : 'minmax(0,1fr)').join(' ') }}>
+            {staffWorkflowSteps.map((step, index) => <Fragment key={step.pageId}><StaffStep number={step.number} eyebrow={step.eyebrow} title={step.title} description={step.description} count={step.count} countLabel={step.countLabel} icon={step.icon} tone={step.tone} onClick={() => setPage(step.page)}/>{index < staffWorkflowSteps.length - 1 && <span className="staff-step-connector" aria-hidden="true">→</span>}</Fragment>)}
           </div>
-        </section>
-
-        <section id="services" className="content-section">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="section-header">
-              <p className="eyebrow">What we do</p>
-              <h2>Strategy, creativity, and motion designed to convert.</h2>
-            </div>
-
-            <div className="services-grid">
-              {services.map((service) => (
-                <article key={service.title} className="service-card">
-                  <div className="service-index">0{services.indexOf(service) + 1}</div>
-                  <h3>{service.title}</h3>
-                  <p>{service.body}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="work" className="content-section muted-section">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="showcase-frame">
-              <div className="showcase-copy">
-                <p className="eyebrow">Selected work</p>
-                <h2>We turn bold ideas into clear momentum.</h2>
-                <p>
-                  From positioning to launch campaigns, we build standout digital experiences that feel cinematic and commercially sharp.
-                </p>
-              </div>
-
-              <div className="showcase-metrics">
-                <div>
-                  <strong>3.4x</strong>
-                  <span>more demo requests</span>
-                </div>
-                <div>
-                  <strong>72%</strong>
-                  <span>lower bounce rate</span>
-                </div>
-                <div>
-                  <strong>11 days</strong>
-                  <span>to launch</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="process" className="content-section">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="section-header narrow-header">
-              <p className="eyebrow">Process</p>
-              <h2>Quiet structure. Loud impact.</h2>
-            </div>
-
-            <div className="process-grid">
-              {processSteps.map((step, index) => (
-                <div key={step} className="process-card">
-                  <span className="process-number">0{index + 1}</span>
-                  <h3>{step}</h3>
-                  <p>
-                    {index === 0 && 'We listen closely, map the opportunity, and define the signal worth amplifying.'}
-                    {index === 1 && 'We shape the narrative, visuals, and motion system so every touchpoint feels intentional.'}
-                    {index === 2 && 'We launch with clarity, refine fast, and keep the experience performing after the first click.'}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="content-section muted-section">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="section-header narrow-header">
-              <p className="eyebrow">Clients say</p>
-              <h2>Built to feel premium and convert.</h2>
-            </div>
-
-            <div className="testimonial-grid">
-              {testimonials.map((item) => (
-                <blockquote key={item.author} className="testimonial-card">
-                  <p>“{item.quote}”</p>
-                  <footer>
-                    <strong>{item.author}</strong>
-                    <span>{item.role}</span>
-                  </footer>
-                </blockquote>
-              ))}
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer id="contact" className="footer-cta">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="cta-panel">
-            <div>
-              <p className="eyebrow">Let’s build the next chapter</p>
-              <h2>Ready for a website that feels as sharp as your ambition?</h2>
-            </div>
-            <a href="mailto:hello@mainframe.studio?subject=Book%20Strategy%20Call" className="primary-btn">
-              Start a project
-            </a>
-          </div>
-        </div>
-      </footer>
-    </div>
-  )
+          {staffWorkflowSteps.length > 1 && <div className="staff-flow-note"><Icon name="help" size={17}/><span><strong>Work in order:</strong> receive stock first, move it through processing, then dispatch it when it is ready.</span></div>}
+        </section>}
+        {page === 'receiving' && <><section className="receiving-desk"><div className="desk-heading"><div className="desk-heading-icon"><Icon name="receiving" size={23}/></div><div><h2>Receive stock</h2><p>Enter delivery details, weigh each item, and print labels.</p></div></div><div className="three-card-layout">
+          <section className="receive-card details-card"><div className="receive-card-title"><span className="section-number">01</span><div><h3>Product details</h3><p>Details shared by this delivery.</p></div></div><div className="receive-fields"><AddablePicker label="Supplier name" value={details.supplier} options={data.suppliers} placeholder="Choose a supplier" onSelect={value => setDetails(current => ({ ...current, supplier: value }))} onAdd={value => addCatalog('suppliers', value)} onEdit={(previous, value) => editCatalog('suppliers', previous, value)} onDelete={value => deleteCatalog('suppliers', value)}/><label>Container / reference <span>Optional</span><input value={details.reference} onChange={event => setDetails({ ...details, reference: event.target.value })} placeholder="Enter if available"/></label><label>Code <span>Optional</span><input value={details.code} onChange={event => setDetails({ ...details, code: event.target.value })} placeholder="Enter if available"/></label><AddablePicker label="Product type" value={details.productType} options={data.productTypes} placeholder="Choose a product type" onSelect={value => setDetails(current => ({ ...current, productType: value }))} onAdd={value => addCatalog('productTypes', value)} onEdit={(previous, value) => editCatalog('productTypes', previous, value)} onDelete={value => deleteCatalog('productTypes', value)}/><AddablePicker label="Category" value={details.category} options={data.categories} placeholder="Choose a category" onSelect={value => setDetails(current => ({ ...current, category: value }))} onAdd={value => addCatalog('categories', value)} onEdit={(previous, value) => editCatalog('categories', previous, value)} onDelete={value => deleteCatalog('categories', value)}/><label>Load notes<textarea rows={3} value={details.notes} onChange={event => setDetails({ ...details, notes: event.target.value })}/></label></div></section>
+          <section className="receive-card weights-card"><div className="receive-card-title"><span className="section-number section-number-green">02</span><div><h3>Stock weights</h3><p>Add each physical stock item.</p></div></div><form className="weight-entry-form" onSubmit={addStock}><label>Gross weight (kg)<input type="number" min="0.01" step="0.01" required value={gross} onChange={event => setGross(event.target.value)}/></label><label>Package weight (kg) · optional<input type="number" min="0" step="0.01" value={packaging} onChange={event => setPackaging(event.target.value)}/></label><label>Total items · optional<input type="number" min="1" step="1" value={stockTotalItems} onChange={event => setStockTotalItems(event.target.value)} placeholder="Enter a whole number"/></label><label className="net-toggle"><input type="checkbox" checked={calculateNet} onChange={event => setCalculateNet(event.target.checked)}/><span>Calculate and record net weight</span></label><label>Stock note · optional<input value={stockNote} onChange={event => setStockNote(event.target.value)}/></label><p>Net weight: <strong>{calculateNet && packaging !== '' && Number(gross) >= Number(packaging) ? (Number(gross) - Number(packaging)).toFixed(2) + ' kg' : 'Not recorded'}</strong></p><button className="button primary enter-stock">＋ Enter stock</button></form><button type="button" className="remove-stock" disabled={!lines.length} onClick={() => {const nextLines = lines.slice(0, -1); setLines(nextLines); setPreviewStockId(nextLines.length ? nextLines[nextLines.length - 1].id : null); setPrintTarget(null)}}>− Remove last stock</button><p className="stock-tally">{lines.length} stock items entered</p></section>
+          <section className="receive-card labels-card"><div className="receive-card-title"><span className="section-number section-number-purple">03</span><div><h3>Stock QR labels</h3><p>Choose a stock below to preview its label.</p></div></div>{!previewLine ? <div className="labels-empty">Enter a weight to create the first stock label.</div> : <><div className="stock-preview-heading"><strong>QR label preview</strong><span>Stock {previewIndex+1} of {lines.length}</span></div><div className="label-grid"><StockLabel key={previewLine.id} line={previewLine} index={previewIndex} details={commonDetails} printable={printTarget === previewLine.id} onPrint={() => setPrintTarget(previewLine.id)}/></div><div className="receiving-stock-list"><div className="receiving-stock-list-heading"><strong>Stock list</strong><span>{lines.length} stocks</span></div><div className="receiving-stock-table-wrap"><table className="receiving-stock-table"><thead><tr><th>Stock #</th><th>Gross kg</th><th>Net kg</th><th>Total items</th></tr></thead><tbody>{lines.map((line,index)=>{const isPreview=line.id===previewLine.id; return <tr key={line.id} className={isPreview?'preview-selected':''} tabIndex={0} role="button" aria-pressed={isPreview} onClick={()=>{setPreviewStockId(line.id);setPrintTarget(null)}} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setPreviewStockId(line.id);setPrintTarget(null)}}}><th scope="row">Stock {index+1}</th><td>{line.grossWeightKg.toLocaleString('en-GB',{maximumFractionDigits:2})}</td><td>{line.netWeightKg !== undefined ? line.netWeightKg.toLocaleString('en-GB',{maximumFractionDigits:2}) : 'Not recorded'}</td><td>{line.totalItems !== undefined ? line.totalItems.toLocaleString('en-GB') : '—'}</td></tr>})}</tbody></table></div></div></>}</section>
+        </div><div className="intake-footer"><p>{savingLoad ? 'Saving this load…' : canSave ? 'All required details are ready. Save this load to add it to stock records.' : 'Before saving: ' + saveRequirements.join(' · ') + '.'}</p><button className={'button save-load ' + (canSave ? 'ready-to-save' : '')} disabled={savingLoad} onClick={() => void saveLoad()}>{savingLoad ? 'Saving…' : 'Save received load →'}</button></div></section><ReceivingLoadList loads={loads} query={query} onMove={move} canMove={stock => ['Received','Processing'].includes(stock.stage) && canOpenPage('processing')}/></>}
+        {page === 'processing' && <ProcessingDesk loads={loads} stocks={stocks} runs={processingRuns} query={query} onRefresh={() => refresh(warehouseId)} onMove={move}/>}
+        {page === 'dispatch' && <DispatchDesk loads={loads} dispatches={dispatchRuns} query={query} onRefresh={() => refresh(warehouseId)}/>}
+        {page === 'inventory' && <section className="panel stock-panel"><div className="panel-heading"><div><h2>All stock</h2><p>Tracked stock at every stage.</p></div><span className="load-total">{scopedStocks.length} items</span></div><StockTable stocks={scopedStocks} emptyTitle="No matching stock" emptyText="Change your search or move stock into this stage." onMove={move} canMove={stock => ['Received','Processing'].includes(stock.stage) && canOpenPage('processing')}/></section>}
+        {page === 'team' && canManage && <PeopleAccess superAdmin={superAdmin} currentUserId={user.id} warehouses={data.warehouses} members={data.members} invitations={data.invitations} onRefresh={refreshPeopleData} onDeactivate={deactivate}/>}
+        <footer className="page-footer"><span>WareDigitise · Local workspace</span><span><i className="live-dot"/> Server connected</span></footer>
+      </section>
+    </main>{notice && <div className="toast"><span>✓</span>{notice}</div>}
+  </div>
 }
 
-export default App
+function StockStagePieChart({ stocks }: { stocks: Stock[] }) {
+  const slices: Array<{ stage: Stage; label: string; color: string }> = [
+    { stage: 'Received', label: 'Received', color: '#c48724' },
+    { stage: 'Processing', label: 'In process', color: '#7068ad' },
+    { stage: 'Ready to dispatch', label: 'Ready to dispatch', color: '#36815d' },
+    { stage: 'Dispatched', label: 'Dispatched', color: '#36749a' },
+  ]
+  const values = slices.map(slice => ({ ...slice, count: stocks.filter(stock => stock.stage === slice.stage).length }))
+  const total = values.reduce((sum, slice) => sum + slice.count, 0)
+  let angle = -90
+  const pathForSlice = (start: number, end: number) => {
+    const outerRadius = 91, innerRadius = 57, cx = 110, cy = 110
+    const point = (radius: number, degrees: number) => {
+      const radians = degrees * Math.PI / 180
+      return [cx + radius * Math.cos(radians), cy + radius * Math.sin(radians)]
+    }
+    const [outerStartX, outerStartY] = point(outerRadius, start)
+    const [outerEndX, outerEndY] = point(outerRadius, end)
+    const [innerEndX, innerEndY] = point(innerRadius, end)
+    const [innerStartX, innerStartY] = point(innerRadius, start)
+    const largeArc = end - start > 180 ? 1 : 0
+    return `M ${outerStartX} ${outerStartY} A ${outerRadius} ${outerRadius} 0 ${largeArc} 1 ${outerEndX} ${outerEndY} L ${innerEndX} ${innerEndY} A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${innerStartX} ${innerStartY} Z`
+  }
+  const description = total ? values.map(slice => `${slice.label}: ${slice.count}`).join(', ') : 'No stock recorded'
+
+  return <section className="stock-stage-chart panel" aria-label="Stock distribution by stage">
+    <div className="overview-section-heading"><div><span className="overview-eyebrow">STOCK DISTRIBUTION</span><h2>Stock by stage</h2><p>Current quantity at each point in the workflow.</p></div><span className="overview-total">{total.toLocaleString('en-GB')} total items</span></div>
+    <div className="stock-stage-chart-content">
+      <div className="stock-stage-pie"><svg viewBox="0 0 220 220" role="img" aria-label={description}>
+        {total === 0 ? <circle cx="110" cy="110" r="91" fill="#e7edf0"/> : total === values[0].count || total === values[1].count || total === values[2].count || total === values[3].count ? <circle cx="110" cy="110" r="91" fill={values.find(slice => slice.count === total)?.color}/> : values.filter(slice => slice.count > 0).map(slice => {
+          const start = angle
+          angle += slice.count / total * 360
+          return <path key={slice.stage} d={pathForSlice(start, angle)} fill={slice.color} stroke="#fff" strokeWidth="2"/>
+        })}
+        <circle cx="110" cy="110" r="53" fill="#fff"/>
+        <text x="110" y="105" textAnchor="middle" className="stock-stage-pie-total">{total.toLocaleString('en-GB')}</text>
+        <text x="110" y="126" textAnchor="middle" className="stock-stage-pie-caption">stock items</text>
+      </svg></div>
+      <div className="stock-stage-legend">{values.map(slice => <div className="stock-stage-legend-item" key={slice.stage}><span className="stock-stage-swatch" style={{ background: slice.color }}/><span className="stock-stage-legend-label">{slice.label}</span><strong>{slice.count.toLocaleString('en-GB')}</strong><small>{total ? Math.round(slice.count / total * 100) : 0}%</small></div>)}</div>
+    </div>
+  </section>
+}
+
+function StaffStep({ number, eyebrow, title, description, count, countLabel, icon, tone, onClick }: {
+  number: string; eyebrow: string; title: string; description: string; count: number; countLabel: string; icon: string; tone: string; onClick: () => void
+}) {
+  return <button className={'staff-step-card staff-step-' + tone} onClick={onClick}>
+    <span className="staff-step-top"><strong className="staff-step-number">{number}</strong><span className="staff-step-icon"><Icon name={icon} size={22}/></span><span className="staff-step-eyebrow">{eyebrow}</span></span>
+    <span className="staff-step-title">{title}</span><span className="staff-step-description">{description}</span>
+    <span className="staff-step-footer"><span className="staff-step-count">{count}</span><span className="staff-step-count-label">{countLabel}</span><span className="staff-step-action">Open step <b>→</b></span></span>
+  </button>
+}

@@ -37,7 +37,7 @@
     }
 
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; overflow-x: clip; }
     body {
       margin: 0;
       font-family: var(--body);
@@ -159,6 +159,9 @@
       align-items: center;
       gap: 12px;
     }
+
+    .nav-signin { color: #354369; font-size: 0.9rem; font-weight: 700; padding: 0.7rem 0.35rem; }
+    .nav-signin:hover { color: #273b8c; }
 
     .nav-actions .btn { padding: 0.78rem 1.18rem; font-size: 0.9rem; }
 
@@ -692,6 +695,9 @@
 
     .feature-slider {
       position: relative;
+      width: 100%;
+      max-width: 100%;
+      contain: inline-size;
       overflow: hidden;
       border-radius: 12px;
       border: 1px solid rgba(148,163,184,0.18);
@@ -702,6 +708,7 @@
 
     .feature-track {
       display: flex;
+      contain: paint;
       gap: 10px;
       width: max-content;
       animation: slideCards 18s linear infinite;
@@ -3285,7 +3292,16 @@
         box-shadow: 0 8px 18px -12px rgba(30, 41, 89, 0.7);
       }
 
+      .nav-links.mobile-open a.mobile-demo + a.mobile-demo {
+        margin-top: 0;
+        color: #344267;
+        background: #fff;
+        border: 1px solid #d8e0eb;
+        box-shadow: none;
+      }
+
       .nav-links.mobile-open .mobile-demo::after { display: inline; }
+      .nav-links.mobile-open a.mobile-demo + a.mobile-demo::after { display: none; }
 
       .hero-grid,
       .solution-grid,
@@ -3340,6 +3356,9 @@
     }
 
     @media (max-width: 560px) {
+      body { overflow-x: clip; }
+      .feature-slider { contain: paint inline-size; }
+      .feature-track { contain: paint; }
       .container {
         width: min(var(--max), calc(100% - 16px));
       }
@@ -3682,11 +3701,13 @@
         <a href="#pricing">Pricing</a>
         <a href="/blog.html">Daily News</a>
         <a href="#faq">FAQ</a>
-        <a class="mobile-demo" data-demo-open href="mailto:info@waredigitise.com?subject=Request%20Demo">Request demo</a>
+        <a class="mobile-demo" data-app-signup href="/app/?signup=1">Try the workspace</a>
+        <a class="mobile-demo" data-app-login href="/app/">Sign in</a>
       </nav>
 
       <div class="nav-actions">
-        <a class="btn btn-primary" data-demo-open href="mailto:info@waredigitise.com?subject=Request%20Demo">Request demo</a>
+        <a class="nav-signin" data-app-login href="/app/">Sign in</a>
+        <a class="btn btn-primary" data-app-signup href="/app/?signup=1">Try the workspace</a>
       </div>
 
       <button class="mobile-toggle" type="button" aria-label="Open menu" aria-controls="site-nav" aria-expanded="false"><span class="menu-icon" aria-hidden="true"></span></button>
@@ -3766,8 +3787,8 @@
           <p class="hero-sub">WareDigitise replaces paperwork and spreadsheets with one connected warehouse system — mobile scanning, QR labels, live dashboards and AI insight, all installed and supported by one team.</p>
 
           <div class="hero-actions">
-            <a data-demo-open href="mailto:info@waredigitise.com?subject=Request%20Demo" class="btn btn-primary">Request demo</a>
-            <a href="#solution" class="btn btn-secondary">See platform</a>
+            <a data-app-signup href="/app/?signup=1" class="btn btn-primary">Try the workspace</a>
+            <a data-demo-open href="mailto:info@waredigitise.com?subject=Request%20Demo" class="btn btn-secondary">Book a demo</a>
           </div>
 
           <ul class="hero-notes">
@@ -4036,7 +4057,7 @@
 
               <div class="device-grid">
                 <div class="device-panel">
-                  <h4>Operations desk</h4>
+                  <h3>Operations desk</h3>
                   <div class="device-list">
                     <div class="device-item" data-ops-category="receiving">
                       <div class="device-item-heading">
@@ -4273,7 +4294,7 @@
 
         <div class="feature-grid">
           <article class="feature-card">
-            <img class="feature-bg-image" src="https://images.unsplash.com/photo-1764795850513-fa8a469a4600?auto=format&amp;fit=crop&amp;w=900&amp;q=85" alt="" aria-hidden="true" loading="lazy">
+            <img class="feature-bg-image" src="/assets/images/bg-warehouse-1.jpg" alt="" aria-hidden="true" loading="lazy">
             <div class="card-head">
               <div class="icon-wrap">
                 <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><rect x="5" y="2" width="12" height="18" rx="2" stroke="#2149de" stroke-width="1.5"/><circle cx="11" cy="16.5" r="0.9" fill="#2149de"/></svg>
@@ -4290,7 +4311,7 @@
           </article>
 
           <article class="feature-card">
-            <img class="feature-bg-image" src="https://images.unsplash.com/photo-1781899710894-f9ecfea088f3?auto=format&amp;fit=crop&amp;w=900&amp;q=85" alt="" aria-hidden="true" loading="lazy">
+            <img class="feature-bg-image" src="/assets/images/bg-warehouse-2.jpg" alt="" aria-hidden="true" loading="lazy">
             <div class="card-head">
               <div class="icon-wrap">
                 <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><rect x="2" y="2" width="7" height="7" stroke="#2149de" stroke-width="1.5"/><rect x="13" y="2" width="7" height="7" stroke="#2149de" stroke-width="1.5"/><rect x="2" y="13" width="7" height="7" stroke="#2149de" stroke-width="1.5"/><path d="M13 16h7M16 13v7" stroke="#2149de" stroke-width="1.5"/></svg>
@@ -4307,7 +4328,7 @@
           </article>
 
           <article class="feature-card">
-            <img class="feature-bg-image" src="https://images.unsplash.com/photo-1749244768351-2726dc23d26c?auto=format&amp;fit=crop&amp;w=900&amp;q=85" alt="" aria-hidden="true" loading="lazy">
+            <img class="feature-bg-image" src="/assets/images/bg-warehouse-3.jpg" alt="" aria-hidden="true" loading="lazy">
             <div class="card-head">
               <div class="icon-wrap">
                 <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M2 8l9-6 9 6v10l-9 6-9-6z" stroke="#2149de" stroke-width="1.5" stroke-linejoin="round"/><path d="M2 8l9 6 9-6" stroke="#2149de" stroke-width="1.5"/></svg>
@@ -4324,7 +4345,7 @@
           </article>
 
           <article class="feature-card">
-            <img class="feature-bg-image" src="https://images.unsplash.com/photo-1526628953301-3e589a6a8b74?auto=format&amp;fit=crop&amp;w=900&amp;q=85" alt="" aria-hidden="true" loading="lazy">
+            <img class="feature-bg-image" src="/assets/images/bg-warehouse-4.jpg" alt="" aria-hidden="true" loading="lazy">
             <div class="card-head">
               <div class="icon-wrap">
                 <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><rect x="2" y="2" width="18" height="18" rx="2" stroke="#2149de" stroke-width="1.5"/><path d="M6 15V9M11 15v-4M16 15V7" stroke="#2149de" stroke-width="1.5"/></svg>
@@ -4341,7 +4362,7 @@
           </article>
 
           <article class="feature-card">
-            <img class="feature-bg-image" src="https://images.unsplash.com/photo-1758626042818-b05e9c91b84a?auto=format&amp;fit=crop&amp;w=900&amp;q=85" alt="" aria-hidden="true" loading="lazy">
+            <img class="feature-bg-image" src="/assets/images/bg-warehouse-1.jpg" alt="" aria-hidden="true" loading="lazy">
             <div class="card-head">
               <div class="icon-wrap">
                 <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M11 2v3M11 17v3M2 11h3M17 11h3M4.5 4.5l2 2M15.5 15.5l2 2M4.5 17.5l2-2M15.5 6.5l2-2" stroke="#2149de" stroke-width="1.5"/><circle cx="11" cy="11" r="4" stroke="#2149de" stroke-width="1.5"/></svg>
@@ -4358,7 +4379,7 @@
           </article>
 
           <article class="feature-card">
-            <img class="feature-bg-image" src="https://images.unsplash.com/photo-1768752435475-2e55baeed00f?auto=format&amp;fit=crop&amp;w=900&amp;q=85" alt="" aria-hidden="true" loading="lazy">
+            <img class="feature-bg-image" src="/assets/images/bg-warehouse-2.jpg" alt="" aria-hidden="true" loading="lazy">
             <div class="card-head">
               <div class="icon-wrap">
                 <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="7" r="3.5" stroke="#2149de" stroke-width="1.5"/><path d="M4 19c0-4 3-6 7-6s7 2 7 6" stroke="#2149de" stroke-width="1.5"/></svg>
@@ -4388,7 +4409,7 @@
         <div class="workflow-grid">
           <div class="workflow-step reveal reveal-up" style="--delay: 50ms;">
             <div class="workflow-visual">
-              <img src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Operations team discussing warehouse needs" loading="lazy">
+              <img src="/assets/images/bg-warehouse-1.jpg" alt="Operations team discussing warehouse needs" loading="lazy">
               <div class="step-no">01</div>
             </div>
             <div class="workflow-copy">
@@ -4398,7 +4419,7 @@
           </div>
           <div class="workflow-step reveal reveal-up" style="--delay: 120ms;">
             <div class="workflow-visual">
-              <img src="https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Warehouse shelves and stock flow" loading="lazy">
+              <img src="/assets/images/bg-warehouse-2.jpg" alt="Warehouse shelves and stock flow" loading="lazy">
               <div class="step-no">02</div>
             </div>
             <div class="workflow-copy">
@@ -4408,7 +4429,7 @@
           </div>
           <div class="workflow-step reveal reveal-up" style="--delay: 190ms;">
             <div class="workflow-visual">
-              <img src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Planning workflow and operational requirements" loading="lazy">
+              <img src="/assets/images/bg-warehouse-3.jpg" alt="Planning workflow and operational requirements" loading="lazy">
               <div class="step-no">03</div>
             </div>
             <div class="workflow-copy">
@@ -4418,7 +4439,7 @@
           </div>
           <div class="workflow-step reveal reveal-up" style="--delay: 260ms;">
             <div class="workflow-visual">
-              <img src="https://www.boston25news.com/resizer/v2/CRA64TWGD4ZEVN24EI3SH36Y7I.jpg?auth=210fcb8b925d6d28dd0957053e8f918ba740ff7d328df173e09dc16c08e17342" alt="Production floor ready for equipment deployment" loading="lazy">
+              <img src="/assets/images/bg-warehouse-4.jpg" alt="Production floor ready for equipment deployment" loading="lazy">
               <div class="step-no">04</div>
             </div>
             <div class="workflow-copy">
@@ -4441,28 +4462,28 @@
         <div class="proof-grid">
           <article class="proof-card">
             <div class="industry-image">
-              <img src="https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Organised warehouse storage aisles" loading="lazy">
+              <img src="/assets/images/bg-warehouse-2.jpg" alt="Organised warehouse storage aisles" loading="lazy">
               <span class="industry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21V7l9-4 9 4v14"/><path d="M3 11h18M7 11v10m5-10v10m5-10v10M2 21h20"/></svg></span>
             </div>
             <div class="industry-copy"><h3 class="value">Warehousing</h3><p class="meta"><strong>Receiving, stock and dispatch control</strong></p></div>
           </article>
           <article class="proof-card">
             <div class="industry-image">
-              <img src="https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Packages moving through a distribution operation" loading="lazy">
+              <img src="/assets/images/bg-warehouse-1.jpg" alt="Packages moving through a distribution operation" loading="lazy">
               <span class="industry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h11v11H3zM14 11h4l3 3v4h-7z"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="18" cy="19" r="1.5"/><path d="M6 10h5m-5 3h5"/></svg></span>
             </div>
             <div class="industry-copy"><h3 class="value">Distribution</h3><p class="meta"><strong>Fast movement across sites and teams</strong></p></div>
           </article>
           <article class="proof-card">
             <div class="industry-image">
-              <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&amp;fit=crop&amp;w=720&amp;q=82" alt="Fresh produce in a food market" loading="lazy">
+              <img src="/assets/images/bg-warehouse-3.jpg" alt="Fresh produce in a food market" loading="lazy">
               <span class="industry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21c-4.4 0-7-2.8-7-7 0-3.8 2.4-6.5 6-7 .5 3 2.4 4.3 5 4.7 1.7.3 3 1.1 3 3.3 0 3.5-2.8 6-7 6Z"/><path d="M11 7c.2-2.5 2-4 5-4-.1 2.7-1.7 4.3-4.7 4.7M8 14c1.2 1.4 2.4 2.1 4 2.5"/></svg></span>
             </div>
             <div class="industry-copy"><h3 class="value">Food</h3><p class="meta"><strong>Traceability and stock visibility</strong></p></div>
           </article>
           <article class="proof-card">
             <div class="industry-image">
-              <img src="https://www.boston25news.com/resizer/v2/CRA64TWGD4ZEVN24EI3SH36Y7I.jpg?auth=210fcb8b925d6d28dd0957053e8f918ba740ff7d328df173e09dc16c08e17342" alt="Production line inside a manufacturing facility" loading="lazy">
+              <img src="/assets/images/bg-warehouse-4.jpg" alt="Production line inside a manufacturing facility" loading="lazy">
               <span class="industry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21V9l6 3V8l6 4V5l6 3v13H3Z"/><path d="M7 17h2m3 0h2m3 0h2M7 21v-2m5 2v-2m5 2v-2"/></svg></span>
             </div>
             <div class="industry-copy"><h3 class="value">Manufacturing</h3><p class="meta"><strong>Inventory checks and live reporting</strong></p></div>
@@ -4603,11 +4624,11 @@
       <div class="container">
         <div class="cta-block">
           <div>
-            <div class="eyebrow" style="margin-bottom: 12px;">Ready to talk?</div>
-            <h2>Book a warehouse review.</h2>
-            <p>Tell us about your operation and we’ll recommend the right setup for your workflow.</p>
+            <div class="eyebrow" style="margin-bottom: 12px;">Ready to get started?</div>
+            <h2>Explore your warehouse workflow.</h2>
+            <p>Create a WareDigitise workspace and see how receiving, processing and dispatch fit together.</p>
           </div>
-          <a data-demo-open href="mailto:info@waredigitise.com?subject=Request%20Demo" class="btn btn-primary">Request demo</a>
+          <a data-app-signup href="/app/?signup=1" class="btn btn-primary">Try the workspace</a>
         </div>
       </div>
     </section>
@@ -4677,6 +4698,11 @@
   <script src="/assets/js/sanity-news.js"></script>
   <script src="https://js.usebasin.com/v2.11.1.min.js" defer></script>
   <script>
+    const localHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+    const appRoot = localHost ? `${window.location.protocol}//${window.location.hostname}:5173` : '/app';
+    document.querySelectorAll('[data-app-signup]').forEach(link => { link.href = `${appRoot}/?signup=1`; });
+    document.querySelectorAll('[data-app-login]').forEach(link => { link.href = `${appRoot}/`; });
+
     const mobileToggle = document.querySelector('.mobile-toggle');
     const siteNav = document.getElementById('site-nav');
 
@@ -4863,7 +4889,7 @@
         title: 'Warehouse operations can feel calmer when stock visibility becomes simple.',
         summary: 'See how better receiving routines reduce stock errors before goods reach the dispatch floor.',
         link: '/blog.html',
-        image: 'https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=1200&q=80'
+        image: '/assets/images/bg-warehouse-2.jpg'
       },
       {
         category: 'Workflow',
@@ -4871,7 +4897,7 @@
         title: 'What a cleaner receiving flow looks like in a busy site.',
         summary: 'A structured intake process helps teams stay focused and move faster.',
         link: '/blog.html',
-        image: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=80'
+        image: '/assets/images/bg-warehouse-1.jpg'
       },
       {
         category: 'AI',
@@ -4879,7 +4905,7 @@
         title: 'Why warehouse leaders use AI for exception spotting.',
         summary: 'Better AI visibility helps teams act earlier and catch issues sooner.',
         link: '/blog.html',
-        image: 'https://images.unsplash.com/photo-1520607162513-77705c0f0d4a?auto=format&fit=crop&w=800&q=80'
+        image: '/assets/images/bg-warehouse-3.jpg'
       }
     ];
 
@@ -4907,7 +4933,7 @@
       const posts = getNewsletterPosts();
       const currentIndex = Number(featureNode.dataset.currentIndex || 0) % Math.max(posts.length, 1);
       const mainPost = posts[currentIndex] || posts[0] || defaultNewsletter[0];
-      const fallbackImage = 'https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=1200&q=80';
+      const fallbackImage = '/assets/images/bg-warehouse-2.jpg';
 
       featureNode.dataset.currentIndex = String(currentIndex);
       featureNode.classList.remove('is-visible');

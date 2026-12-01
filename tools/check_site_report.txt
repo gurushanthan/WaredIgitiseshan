@@ -1,0 +1,19 @@
+Pages checked:
+http://127.0.0.1:8000/ -> 200
+http://127.0.0.1:8000/blog.html -> 200
+http://127.0.0.1:8000/posts/warehouse-digitisation.html -> 200
+http://127.0.0.1:8000/posts/ai-warehouse-forecasting.html -> 200
+http://127.0.0.1:8000/index.html#features -> 200
+http://127.0.0.1:8000/index.html -> 200
+http://127.0.0.1:8000/index.html#solution -> 200
+http://127.0.0.1:8000/index.html#pricing -> 200
+http://127.0.0.1:8000/posts/qr-labels-stock-traceability.html -> 200
+
+Assets:
+http://127.0.0.1:8000/assets/css/styles.css -> 200
+https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap -> None
+
+Missing pages:
+
+Missing assets:
+https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap -> None

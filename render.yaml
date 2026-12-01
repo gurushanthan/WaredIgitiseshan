@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: waredigitise
+    runtime: docker
+    region: frankfurt
+    plan: 0.5c-512mb
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeployTrigger: off
+    healthCheckPath: /api/health
+    domains:
+      - waredigitise.com
+    disk:
+      name: waredigitise-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: WAREDIGITISE_DB
+        value: /data/waredigitise.sqlite
+      - key: WAREDIGITISE_APP_URL
+        value: https://waredigitise.com/app
+      - key: WAREDIGITISE_SETUP_KEY
+        generateValue: true
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM
+        sync: false

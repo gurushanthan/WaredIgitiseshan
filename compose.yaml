@@ -1,0 +1,36 @@
+services:
+  waredigitise:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./mainframe-app/.env.production
+    environment:
+      NODE_ENV: production
+      PORT: "8787"
+      WAREDIGITISE_DB: /data/waredigitise.sqlite
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    ports:
+      - "127.0.0.1:8787:8787"
+    volumes:
+      - waredigitise_data:/data
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:8787/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  waredigitise_data:

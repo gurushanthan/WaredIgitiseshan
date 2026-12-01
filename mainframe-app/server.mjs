@@ -1,0 +1,677 @@
+import { createServer } from 'node:http'
+import { DatabaseSync } from 'node:sqlite'
+import { randomBytes, createHash, scryptSync, timingSafeEqual } from 'node:crypto'
+import { createReadStream, mkdirSync, statSync } from 'node:fs'
+import { dirname, extname, isAbsolute, join, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = dirname(fileURLToPath(import.meta.url))
+const configuredDbPath = process.env.WAREDIGITISE_DB
+if (process.env.NODE_ENV === 'production' && (!configuredDbPath || !isAbsolute(configuredDbPath))) {
+  throw new Error('Production requires WAREDIGITISE_DB to be an absolute path on persistent storage.')
+}
+const dbPath = configuredDbPath ? resolve(configuredDbPath) : join(root, 'data', 'waredigitise.sqlite')
+mkdirSync(dirname(dbPath), { recursive: true })
+const db = new DatabaseSync(dbPath)
+db.exec(`PRAGMA foreign_keys = ON;
+CREATE TABLE IF NOT EXISTS warehouses (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, active INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT NOT NULL, username TEXT, email TEXT NOT NULL UNIQUE COLLATE NOCASE, email_verified INTEGER NOT NULL DEFAULT 0, role TEXT NOT NULL CHECK(role IN ('super_admin','warehouse_admin','staff')), warehouse_id TEXT REFERENCES warehouses(id), password_salt TEXT, password_hash TEXT, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS auth_tokens (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, kind TEXT NOT NULL CHECK(kind IN ('verify_email','password_reset')), expires_at INTEGER NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS invitations (token_hash TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('warehouse_admin','staff')), warehouse_id TEXT NOT NULL REFERENCES warehouses(id), page_access TEXT NOT NULL DEFAULT '', expires_at INTEGER NOT NULL, created_by TEXT NOT NULL REFERENCES users(id));
+CREATE TABLE IF NOT EXISTS user_page_access (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, page_id TEXT NOT NULL, PRIMARY KEY(user_id,page_id));
+CREATE TABLE IF NOT EXISTS suppliers (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE);
+CREATE TABLE IF NOT EXISTS categories (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE);
+CREATE TABLE IF NOT EXISTS product_types (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE);
+CREATE TABLE IF NOT EXISTS warehouse_catalog (id TEXT PRIMARY KEY, warehouse_id TEXT NOT NULL REFERENCES warehouses(id) ON DELETE CASCADE, kind TEXT NOT NULL CHECK(kind IN ('suppliers','categories','productTypes')), name TEXT NOT NULL COLLATE NOCASE, UNIQUE(warehouse_id,kind,name));
+CREATE TABLE IF NOT EXISTS loads (id TEXT PRIMARY KEY, supplier TEXT NOT NULL, reference TEXT NOT NULL, code TEXT NOT NULL, product_type TEXT NOT NULL, category TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '', warehouse_id TEXT NOT NULL REFERENCES warehouses(id), received_at TEXT NOT NULL, created_by TEXT NOT NULL REFERENCES users(id));
+CREATE TABLE IF NOT EXISTS stocks (id TEXT PRIMARY KEY, load_id TEXT NOT NULL REFERENCES loads(id) ON DELETE CASCADE, position INTEGER NOT NULL, gross_weight REAL NOT NULL CHECK(gross_weight > 0), package_weight REAL CHECK(package_weight IS NULL OR package_weight >= 0), net_weight REAL CHECK(net_weight IS NULL OR net_weight >= 0), total_items INTEGER CHECK(total_items IS NULL OR total_items >= 1), note TEXT NOT NULL DEFAULT '', stage TEXT NOT NULL CHECK(stage IN ('Received','Processing','Ready to dispatch','Dispatched')), updated_at TEXT NOT NULL, UNIQUE(load_id, position));
+CREATE TABLE IF NOT EXISTS processing_runs (id TEXT PRIMARY KEY, warehouse_id TEXT NOT NULL REFERENCES warehouses(id), created_by TEXT NOT NULL REFERENCES users(id), created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS processing_run_stocks (run_id TEXT NOT NULL REFERENCES processing_runs(id) ON DELETE CASCADE, stock_id TEXT NOT NULL UNIQUE REFERENCES stocks(id) ON DELETE CASCADE, PRIMARY KEY(run_id,stock_id));
+CREATE TABLE IF NOT EXISTS processing_products (id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES processing_runs(id) ON DELETE CASCADE, name TEXT NOT NULL, weight_kg REAL NOT NULL CHECK(weight_kg > 0), total_items INTEGER CHECK(total_items IS NULL OR total_items >= 1), note TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS dispatch_runs (id TEXT PRIMARY KEY, warehouse_id TEXT NOT NULL REFERENCES warehouses(id), created_by TEXT NOT NULL REFERENCES users(id), dispatch_reference TEXT NOT NULL, carrier TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', dispatched_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS dispatch_run_stocks (run_id TEXT NOT NULL REFERENCES dispatch_runs(id) ON DELETE CASCADE, stock_id TEXT NOT NULL UNIQUE REFERENCES stocks(id) ON DELETE CASCADE, PRIMARY KEY(run_id,stock_id));
+CREATE INDEX IF NOT EXISTS stocks_stage_idx ON stocks(stage);
+CREATE INDEX IF NOT EXISTS loads_warehouse_idx ON loads(warehouse_id, received_at);
+CREATE INDEX IF NOT EXISTS processing_runs_warehouse_idx ON processing_runs(warehouse_id, created_at);`)
+
+if (!db.prepare('PRAGMA table_info(users)').all().some(column => column.name === 'username')) db.exec('ALTER TABLE users ADD COLUMN username TEXT')
+if (!db.prepare('PRAGMA table_info(users)').all().some(column => column.name === 'email_verified')) db.exec('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0')
+db.exec("UPDATE users SET email_verified=1 WHERE email LIKE '%@local.waredigitise' OR email LIKE '%@local.invalid'")
+if (!db.prepare('PRAGMA table_info(stocks)').all().some(column => column.name === 'total_items')) db.exec('ALTER TABLE stocks ADD COLUMN total_items INTEGER')
+if (!db.prepare('PRAGMA table_info(processing_products)').all().some(column => column.name === 'total_items')) db.exec('ALTER TABLE processing_products ADD COLUMN total_items INTEGER')
+if (!db.prepare('PRAGMA table_info(invitations)').all().some(column => column.name === 'page_access')) db.exec("ALTER TABLE invitations ADD COLUMN page_access TEXT NOT NULL DEFAULT ''")
+db.exec('CREATE INDEX IF NOT EXISTS dispatch_runs_warehouse_idx ON dispatch_runs(warehouse_id, dispatched_at)')
+db.exec("UPDATE users SET username=email WHERE username IS NULL OR username=''; CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users(username COLLATE NOCASE)")
+
+const warehouses = [['wh-london', 'London Central'], ['wh-manchester', 'Manchester North'], ['wh-bristol', 'Bristol West']]
+for (const [id, name] of warehouses) db.prepare('INSERT OR IGNORE INTO warehouses(id,name) VALUES(?,?)').run(id, name)
+const seedCatalog = (table, values) => { for (const name of values) db.prepare(`INSERT OR IGNORE INTO ${table}(id,name) VALUES(?,?)`).run(randomBytes(12).toString('hex'), name) }
+seedCatalog('suppliers', ['Northstar Supply Co.', 'PackRight UK', 'HomeWorks Ltd.', 'Voltline Distribution'])
+seedCatalog('categories', ['Electronics', 'Packaging', 'Home & storage', 'Raw materials', 'Other'])
+seedCatalog('product_types', ['Wireless barcode scanner', 'Kraft shipping cartons · M', 'USB-C power adapter', 'Stackable storage bin · Grey'])
+
+const id = (prefix) => `${prefix}-${randomBytes(12).toString('hex')}`
+const seedWarehouseCatalog = (warehouseId) => {
+  for (const [kind, table] of [['suppliers','suppliers'],['categories','categories'],['productTypes','product_types']]) {
+    const insert = db.prepare('INSERT OR IGNORE INTO warehouse_catalog(id,warehouse_id,kind,name) VALUES(?,?,?,?)')
+    for (const row of db.prepare(`SELECT name FROM ${table}`).all()) insert.run(id('catalog'),warehouseId,kind,row.name)
+  }
+}
+for (const warehouse of db.prepare('SELECT id FROM warehouses').all()) seedWarehouseCatalog(warehouse.id)
+const pageIds = ['overview','receiving','processing','dispatch','inventory']
+const workflowStages = { receiving: ['Received'], processing: ['Received','Processing'], dispatch: ['Ready to dispatch'] }
+const setPageAccess = (userId, pages) => {
+  db.prepare('DELETE FROM user_page_access WHERE user_id=?').run(userId)
+  const insert = db.prepare('INSERT INTO user_page_access(user_id,page_id) VALUES(?,?)')
+  for (const page of [...new Set(pages)].filter(page => pageIds.includes(page))) insert.run(userId,page)
+}
+const pageAccessFor = (user) => user.role === 'super_admin' || user.role === 'warehouse_admin'
+  ? pageIds
+  : db.prepare('SELECT page_id FROM user_page_access WHERE user_id=? ORDER BY page_id').all(user.id).map(row => row.page_id)
+const canUsePage = (user, page) => pageAccessFor(user).includes(page)
+for (const member of db.prepare("SELECT id FROM users WHERE role='staff'").all()) {
+  if (!db.prepare('SELECT 1 FROM user_page_access WHERE user_id=?').get(member.id)) setPageAccess(member.id,pageIds)
+}
+const sha = (value) => createHash('sha256').update(value).digest('hex')
+const passwordHash = (password, salt = randomBytes(16).toString('hex')) => ({ salt, hash: scryptSync(password, salt, 64).toString('hex') })
+const validPassword = (password, salt, expected) => { const actual = scryptSync(password, salt, 64); const target = Buffer.from(expected, 'hex'); return actual.length === target.length && timingSafeEqual(actual, target) }
+const parseCookies = (header = '') => Object.fromEntries(header.split(';').map(part => part.trim().split(/=(.*)/s)).filter(([key, value]) => key && value !== undefined).map(([key, value]) => [key, decodeURIComponent(value)]))
+const cookie = (token, maxAge) => `wd_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`
+const readBody = (req) => new Promise((resolve, reject) => { let data = ''; req.on('data', chunk => { data += chunk; if (data.length > 1_000_000) reject(new Error('Request too large')) }); req.on('end', () => { try { resolve(data ? JSON.parse(data) : {}) } catch { reject(new Error('Invalid JSON')) } }); req.on('error', reject) })
+const send = (res, status, value, headers = {}) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers }); res.end(JSON.stringify(value)) }
+const fail = (res, status, message) => send(res, status, { error: message })
+const webRoot = resolve(root, '..')
+const appDist = resolve(root, 'dist')
+const mimeTypes = {
+  '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.ico': 'image/x-icon',
+  '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.mp4': 'video/mp4', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8',
+  '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.xml': 'application/xml; charset=utf-8',
+}
+const resolveInside = (base, relativePath) => {
+  let decodedPath
+  try { decodedPath = decodeURIComponent(relativePath) } catch { return null }
+  const filePath = resolve(base, decodedPath.replace(/^[/\\]+/, ''))
+  return filePath.startsWith(base + sep) ? filePath : null
+}
+const serveFile = (req, res, filePath) => {
+  try {
+    if (!statSync(filePath).isFile()) return false
+    const extension = extname(filePath).toLowerCase()
+    res.writeHead(200, {
+      'Content-Type': mimeTypes[extension] || 'application/octet-stream',
+      'Cache-Control': extension === '.html' ? 'no-cache' : 'public, max-age=3600',
+      'X-Content-Type-Options': 'nosniff',
+    })
+    if (req.method === 'HEAD') { res.end(); return true }
+    createReadStream(filePath).pipe(res)
+    return true
+  } catch { return false }
+}
+const serveStaticRequest = (req, res, route) => {
+  if (!['GET', 'HEAD'].includes(req.method) || route === '/api' || route.startsWith('/api/')) return false
+  if (route === '/app') {
+    res.writeHead(308, { Location: '/app/' })
+    res.end()
+    return true
+  }
+  if (route === '/app/' || route.startsWith('/app/')) {
+    const relativePath = route.slice('/app/'.length)
+    const filePath = resolveInside(appDist, relativePath || 'index.html')
+    if (filePath && serveFile(req, res, filePath)) return true
+    if (!extname(relativePath)) {
+      const indexPath = resolveInside(appDist, 'index.html')
+      if (indexPath && serveFile(req, res, indexPath)) return true
+    }
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
+    res.end('Workspace build not found. Run npm run build before starting the production server.')
+    return true
+  }
+  const isAllowedRootFile = ['/', '/index.html', '/blog.html', '/sitemap.xml', '/warehouse-hero-illustration.svg', '/Logo.jpeg'].includes(route)
+  const isAllowedRootDirectory = route.startsWith('/assets/') || route.startsWith('/posts/')
+  if (!isAllowedRootFile && !isAllowedRootDirectory) return false
+  const relativePath = route === '/' ? 'index.html' : route.slice(1)
+  const filePath = resolveInside(webRoot, relativePath)
+  if (filePath && serveFile(req, res, filePath)) return true
+  res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
+  res.end('Page not found')
+  return true
+}
+const userFromRequest = (req) => {
+  const token = parseCookies(req.headers.cookie).wd_session
+  if (!token) return null
+  const session = db.prepare(`SELECT u.*, s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?`).get(sha(token))
+  if (!session || session.expires_at < Date.now() || !session.active) { db.prepare('DELETE FROM sessions WHERE token_hash=?').run(sha(token)); return null }
+  return session
+}
+const safeUser = (user) => ({ id: user.id, name: user.name, username: user.username || user.email, email: user.email, role: user.role, warehouseId: user.warehouse_id, pageAccess: pageAccessFor(user) })
+const scopeWarehouse = (user, requested) => user.role === 'super_admin' ? requested || null : user.warehouse_id
+const canManage = (user) => user.role === 'super_admin' || user.role === 'warehouse_admin'
+const clean = (value, max = 160) => typeof value === 'string' ? value.trim().slice(0, max) : ''
+const validEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+const appBaseUrl = (process.env.WAREDIGITISE_APP_URL || 'http://localhost:5173').replace(/\/$/, '')
+const publicAppUrlReady = () => {
+  try { return new URL(process.env.WAREDIGITISE_APP_URL || '').protocol === 'https:' }
+  catch { return false }
+}
+const emailReady = () => Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM && (process.env.NODE_ENV !== 'production' || publicAppUrlReady()))
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char])
+const rateLimits = new Map()
+const rateLimited = (key, max = 5, windowMs = 15 * 60_000) => {
+  const now = Date.now(), current = rateLimits.get(key)
+  if (!current || current.until <= now) { rateLimits.set(key, { count: 1, until: now + windowMs }); return false }
+  current.count += 1
+  return current.count > max
+}
+const createAuthToken = (userId, kind) => {
+  const token = randomBytes(32).toString('base64url'), tokenHash = sha(token), now = Date.now()
+  db.prepare('DELETE FROM auth_tokens WHERE expires_at<=?').run(now)
+  db.prepare('DELETE FROM auth_tokens WHERE user_id=? AND kind=?').run(userId,kind)
+  db.prepare('INSERT INTO auth_tokens(token_hash,user_id,kind,expires_at,created_at) VALUES(?,?,?,?,?)').run(tokenHash,userId,kind,now + 30 * 60_000,new Date(now).toISOString())
+  return token
+}
+const deliverAuthEmail = async ({ to, subject, heading, message, button, url }) => {
+  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:32px auto;padding:32px;color:#17324b;border:1px solid #dbe4ec;border-radius:16px"><p style="font-weight:800;color:#25567c;letter-spacing:.08em">WAREDIGITISE</p><h1 style="font-size:24px">${escapeHtml(heading)}</h1><p style="font-size:16px;line-height:1.6;color:#496176">${escapeHtml(message)}</p><p style="margin:28px 0"><a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 20px;background:#275a94;color:#fff;text-decoration:none;border-radius:8px;font-weight:700">${escapeHtml(button)}</a></p><p style="font-size:13px;color:#66798c">This link expires in 30 minutes and can only be used once. If you did not request this, you can ignore this email.</p><p style="font-size:12px;color:#8291a0;word-break:break-all">If the button does not work, open this link:<br>${escapeHtml(url)}</p></div>`
+  if (emailReady()) {
+    const response = await fetch('https://api.resend.com/emails', { method:'POST', headers:{ Authorization:`Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type':'application/json' }, body:JSON.stringify({ from:process.env.RESEND_FROM, to:[to], subject, html }) })
+    if (!response.ok) throw new Error(`Email provider rejected the message (${response.status}).`)
+    return { developmentLink: null }
+  }
+  if (process.env.NODE_ENV === 'production') throw new Error('Email delivery is not configured.')
+  return { developmentLink: url }
+}
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url || '/', 'http://localhost')
+  const route = url.pathname
+  try {
+    if (serveStaticRequest(req, res, route)) return
+    if (req.method === 'GET' && route === '/api/health') return send(res, 200, { ok: true })
+    if (req.method === 'GET' && route === '/api/auth/status') {
+      const setupRequired = !db.prepare("SELECT 1 FROM users WHERE role='super_admin'").get()
+      return send(res, 200, { setupRequired, setupKeyRequired: setupRequired && process.env.NODE_ENV === 'production' })
+    }
+    if (req.method === 'POST' && route === '/api/auth/signup') {
+      if (!db.prepare("SELECT 1 FROM users WHERE role='super_admin'").get()) return fail(res, 403, 'Complete the initial WareDigitise administrator setup before opening workspace registration.')
+      const body = await readBody(req)
+      const name = clean(body.name, 100), email = clean(body.email, 200).toLowerCase(), warehouseName = clean(body.warehouse, 120), password = String(body.password || '')
+      if (name.length < 2 || !validEmail(email) || !warehouseName || password.length < 12) return fail(res, 400, 'Enter your name, a valid email, workspace name, and a password with at least 12 characters.')
+      if (rateLimited(`signup:${req.socket.remoteAddress}` , 5)) return fail(res,429,'Too many signup attempts. Please wait and try again.')
+      if (process.env.NODE_ENV === 'production' && !emailReady()) return fail(res,503,'Workspace registration is temporarily unavailable. Please contact WareDigitise support.')
+      if (db.prepare('SELECT 1 FROM users WHERE email=? COLLATE NOCASE').get(email)) return fail(res, 409, 'An account with this email already exists. Sign in instead.')
+      const warehouseId = id('wh'), userId = id('usr'), now = new Date().toISOString(), credentials = passwordHash(password)
+      let verificationToken
+      try {
+        db.exec('BEGIN IMMEDIATE')
+        db.prepare('INSERT INTO warehouses(id,name) VALUES(?,?)').run(warehouseId, warehouseName)
+        seedWarehouseCatalog(warehouseId)
+        db.prepare('INSERT INTO users(id,name,username,email,email_verified,role,warehouse_id,password_salt,password_hash,created_at) VALUES(?,?,?,?,0,\'warehouse_admin\',?,?,?,?)').run(userId, name, email, email, warehouseId, credentials.salt, credentials.hash, now)
+        verificationToken = createAuthToken(userId,'verify_email')
+        db.exec('COMMIT')
+      } catch (error) {
+        try { db.exec('ROLLBACK') } catch {}
+        if (String(error).includes('UNIQUE')) return fail(res, 409, 'That email or warehouse name is already in use.')
+        throw error
+      }
+      try {
+        const verificationUrl = `${appBaseUrl}/?verify-email=${encodeURIComponent(verificationToken)}`
+        const delivery = await deliverAuthEmail({to:email,subject:'Confirm your WareDigitise email',heading:'Confirm your email address',message:`Hello ${name}, confirm this email address to activate your WareDigitise workspace.`,button:'Confirm email',url:verificationUrl})
+        return send(res,202,{message:'Check your email for a confirmation link. You can sign in after confirming your address.',developmentLink:delivery.developmentLink})
+      } catch (error) {
+        db.prepare('DELETE FROM auth_tokens WHERE user_id=? AND kind=\'verify_email\'').run(userId)
+        db.prepare('DELETE FROM users WHERE id=?').run(userId)
+        db.prepare('DELETE FROM warehouse_catalog WHERE warehouse_id=?').run(warehouseId)
+        db.prepare('DELETE FROM warehouses WHERE id=?').run(warehouseId)
+        console.error('Signup email delivery failed:',error)
+        return fail(res,503,'We could not send the confirmation email. Check the email address or try again later.')
+      }
+    }
+    if (req.method === 'POST' && route === '/api/auth/verify-email') {
+      const token = clean((await readBody(req)).token,200), authToken = db.prepare("SELECT user_id FROM auth_tokens WHERE token_hash=? AND kind='verify_email' AND expires_at>?").get(sha(token),Date.now())
+      if (!authToken) return fail(res,400,'This confirmation link has expired or has already been used. Request a new one.')
+      db.prepare('UPDATE users SET email_verified=1 WHERE id=? AND active=1').run(authToken.user_id)
+      db.prepare("DELETE FROM auth_tokens WHERE token_hash=?").run(sha(token))
+      const verifiedUser = db.prepare('SELECT * FROM users WHERE id=? AND active=1').get(authToken.user_id)
+      if (!verifiedUser) return fail(res,400,'This account is no longer available.')
+      const sessionToken=randomBytes(32).toString('base64url')
+      db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(sha(sessionToken),verifiedUser.id,Date.now()+28_800_000)
+      return send(res,200,{user:safeUser(verifiedUser)},{'Set-Cookie':cookie(sessionToken,28800)})
+    }
+    if (req.method === 'POST' && route === '/api/auth/resend-verification') {
+      const started=Date.now(), email=clean((await readBody(req)).email,200).toLowerCase(), ip=req.socket.remoteAddress || 'unknown'
+      if (process.env.NODE_ENV==='production' && !emailReady()) return fail(res,503,'Email confirmation is temporarily unavailable. Please contact WareDigitise support.')
+      let developmentLink=null
+      if (validEmail(email) && !rateLimited(`verify-ip:${ip}`,20) && !rateLimited(`verify:${ip}:${sha(email)}`,4)) {
+        const pendingUser=db.prepare('SELECT id,name,email FROM users WHERE email=? COLLATE NOCASE AND active=1 AND email_verified=0').get(email)
+        if (pendingUser && (emailReady() || process.env.NODE_ENV!=='production')) {
+          const token=createAuthToken(pendingUser.id,'verify_email'), url=`${appBaseUrl}/?verify-email=${encodeURIComponent(token)}`
+          try { developmentLink=(await deliverAuthEmail({to:email,subject:'Confirm your WareDigitise email',heading:'Confirm your email address',message:`Hello ${pendingUser.name}, confirm this email address to activate your WareDigitise account.`,button:'Confirm email',url})).developmentLink }
+          catch(error) { db.prepare('DELETE FROM auth_tokens WHERE token_hash=?').run(sha(token)); console.error('Verification email delivery failed:',error) }
+        }
+      }
+      await new Promise(resolve=>setTimeout(resolve,Math.max(0,180-(Date.now()-started))))
+      return send(res,200,{message:'If the account needs email confirmation, a new link has been sent.',developmentLink})
+    }
+    if (req.method === 'POST' && route === '/api/auth/forgot-password') {
+      const started=Date.now(), body=await readBody(req), email=clean(body.email,200).toLowerCase(), ip=req.socket.remoteAddress || 'unknown'
+      if (process.env.NODE_ENV==='production' && !emailReady()) return fail(res,503,'Password recovery is temporarily unavailable. Please contact WareDigitise support.')
+      let developmentLink=null, deliveryMode='none'
+      if (validEmail(email) && !rateLimited(`recovery-ip:${ip}`,30) && !rateLimited(`recovery:${ip}:${sha(email)}`,4)) {
+        const recoveryUser=db.prepare('SELECT id FROM users WHERE email=? COLLATE NOCASE AND active=1 AND email_verified=1').get(email)
+        if (recoveryUser && !email.endsWith('@local.waredigitise') && !email.endsWith('@local.invalid') && (emailReady() || process.env.NODE_ENV !== 'production')) {
+          const token=createAuthToken(recoveryUser.id,'password_reset'), url=`${appBaseUrl}/?reset-password=${encodeURIComponent(token)}`
+          try {
+            const delivery=await deliverAuthEmail({to:email,subject:'Reset your WareDigitise password',heading:'Reset your password',message:'We received a request to reset the password for your WareDigitise account.',button:'Choose a new password',url})
+            developmentLink=delivery.developmentLink
+            deliveryMode=developmentLink?'preview':'email'
+          } catch(error) { db.prepare("DELETE FROM auth_tokens WHERE token_hash=?").run(sha(token)); console.error('Password reset email delivery failed:',error) }
+        }
+      }
+      await new Promise(resolve=>setTimeout(resolve,Math.max(0,180-(Date.now()-started))))
+      return send(res,200,{message:'If an active account uses that email address, password reset instructions have been sent.',developmentLink,deliveryMode})
+    }
+    if (req.method === 'POST' && route === '/api/auth/reset-password') {
+      const body=await readBody(req), token=clean(body.token,200), password=String(body.password||'')
+      if (password.length<12) return fail(res,400,'Choose a password with at least 12 characters.')
+      const reset=db.prepare("SELECT user_id FROM auth_tokens WHERE token_hash=? AND kind='password_reset' AND expires_at>?").get(sha(token),Date.now())
+      if (!reset) return fail(res,400,'This reset link has expired or has already been used. Request a new one.')
+      const credentials=passwordHash(password)
+      db.exec('BEGIN IMMEDIATE')
+      try {
+        const result=db.prepare('UPDATE users SET password_salt=?,password_hash=? WHERE id=? AND active=1 AND email_verified=1').run(credentials.salt,credentials.hash,reset.user_id)
+        if (!result.changes) { db.exec('ROLLBACK'); return fail(res,400,'This account is no longer available.') }
+        db.prepare('DELETE FROM auth_tokens WHERE user_id=?').run(reset.user_id)
+        db.prepare('DELETE FROM sessions WHERE user_id=?').run(reset.user_id)
+        db.exec('COMMIT')
+      } catch(error) { db.exec('ROLLBACK'); throw error }
+      if (emailReady()) {
+        const resetUser=db.prepare('SELECT name,email FROM users WHERE id=?').get(reset.user_id)
+        const html=`<div style="font-family:Arial,sans-serif;max-width:560px;margin:32px auto;padding:32px;color:#17324b;border:1px solid #dbe4ec;border-radius:16px"><p style="font-weight:800;color:#25567c">WAREDIGITISE</p><h1>Password changed</h1><p>Hello ${escapeHtml(resetUser.name)}, your WareDigitise password was changed. If this was not you, contact your workspace administrator or WareDigitise support immediately.</p></div>`
+        void fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${process.env.RESEND_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({from:process.env.RESEND_FROM,to:[resetUser.email],subject:'Your WareDigitise password was changed',html})}).catch(error=>console.error('Password change notification failed:',error))
+      }
+      return send(res,200,{message:'Your password has been changed. Sign in with your new password.'})
+    }
+    if (req.method === 'POST' && route === '/api/auth/setup') {
+      const body = await readBody(req)
+      if (db.prepare("SELECT 1 FROM users WHERE role='super_admin'").get()) return fail(res, 409, 'Administrator setup is already complete.')
+      if (process.env.NODE_ENV === 'production') {
+        const setupKey = process.env.WAREDIGITISE_SETUP_KEY || ''
+        if (setupKey.length < 32) return fail(res, 503, 'Initial administrator setup is unavailable until a strong setup key is configured.')
+        if (rateLimited(`setup:${req.socket.remoteAddress}`, 5)) return fail(res, 429, 'Too many setup attempts. Please wait and try again.')
+        const suppliedKeyHash = Buffer.from(sha(String(body.setupKey || '')), 'hex')
+        const expectedKeyHash = Buffer.from(sha(setupKey), 'hex')
+        if (!timingSafeEqual(suppliedKeyHash, expectedKeyHash)) return fail(res, 403, 'The administrator setup key is invalid.')
+      }
+      const name = clean(body.name, 100), email = clean(body.email, 200).toLowerCase(), password = String(body.password || '')
+      if (name.length < 2 || !validEmail(email) || password.length < 12) return fail(res, 400, 'Enter your name, a valid email address, and a password with at least 12 characters.')
+      if (db.prepare('SELECT 1 FROM users WHERE username=? COLLATE NOCASE OR email=? COLLATE NOCASE').get(email, email)) return fail(res, 409, 'That email address is already in use.')
+      const creds = passwordHash(password), userId = id('usr'), now = new Date().toISOString()
+      try {
+        db.exec('BEGIN IMMEDIATE')
+        if (db.prepare("SELECT 1 FROM users WHERE role='super_admin'").get()) { db.exec('ROLLBACK'); return fail(res, 409, 'Administrator setup is already complete.') }
+        db.prepare('INSERT INTO users(id,name,username,email,email_verified,role,warehouse_id,password_salt,password_hash,created_at) VALUES(?,?,?,?,0,\'super_admin\',NULL,?,?,?)').run(userId, name, email, email, creds.salt, creds.hash, now)
+        const verificationToken=createAuthToken(userId,'verify_email')
+        db.exec('COMMIT')
+        const url=`${appBaseUrl}/?verify-email=${encodeURIComponent(verificationToken)}`
+        const delivery=await deliverAuthEmail({to:email,subject:'Confirm your WareDigitise administrator account',heading:'Confirm your administrator email',message:`Hello ${name}, confirm this email address to activate the WareDigitise administrator account.`,button:'Confirm administrator account',url})
+        return send(res,202,{message:'Check your email for a confirmation link. The administrator account is not active until email is confirmed.',developmentLink:delivery.developmentLink})
+      } catch (error) {
+        try { db.exec('ROLLBACK') } catch {}
+        db.prepare('DELETE FROM auth_tokens WHERE user_id=?').run(userId)
+        db.prepare('DELETE FROM users WHERE id=?').run(userId)
+        console.error('Administrator verification email failed:',error)
+        return fail(res,503,'We could not create the administrator account or send the confirmation email. Please try again.')
+      }
+    }
+    if (req.method === 'POST' && route === '/api/auth/login') {
+      const body = await readBody(req), login = clean(body.login || body.email, 200).toLowerCase(), password = String(body.password || '')
+      const loginLimitKey = `login:${req.socket.remoteAddress}:${sha(login)}`
+      if (rateLimited(loginLimitKey, 8)) return fail(res, 429, 'Too many sign-in attempts. Please wait and try again.')
+      const user = db.prepare('SELECT * FROM users WHERE (email=? OR username=? COLLATE NOCASE) AND active=1').get(login, login)
+      if (!user?.password_hash || !validPassword(password, user.password_salt, user.password_hash)) return fail(res, 401, 'Email or password is incorrect.')
+      rateLimits.delete(loginLimitKey)
+      if (!user.email_verified) return fail(res,403,'Confirm your email address before signing in. Check your inbox for the confirmation link.')
+      const token = randomBytes(32).toString('base64url')
+      db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(sha(token), user.id, Date.now() + 28_800_000)
+      return send(res, 200, { user: safeUser(user) }, { 'Set-Cookie': cookie(token, 28800) })
+    }
+    if (req.method === 'POST' && route === '/api/auth/logout') {
+      const token = parseCookies(req.headers.cookie).wd_session
+      if (token) db.prepare('DELETE FROM sessions WHERE token_hash=?').run(sha(token))
+      return send(res, 200, { ok: true }, { 'Set-Cookie': cookie('', 0) })
+    }
+    const publicInviteMatch = route.match(/^\/api\/invitations\/([^/]+)$/)
+    if (req.method === 'GET' && publicInviteMatch) {
+      const invitation = db.prepare('SELECT i.name,i.email,i.role,i.expires_at,w.name AS warehouse FROM invitations i JOIN warehouses w ON w.id=i.warehouse_id WHERE i.token_hash=? AND i.expires_at>?').get(sha(decodeURIComponent(publicInviteMatch[1])),Date.now())
+      return invitation ? send(res,200,{ invitation }) : fail(res,404,'This invitation has expired or has already been used.')
+    }
+    const inviteMatch = route.match(/^\/api\/invitations\/([^/]+)\/accept$/)
+    if (req.method === 'POST' && inviteMatch) {
+      const body = await readBody(req), invitationToken = sha(decodeURIComponent(inviteMatch[1]))
+      const username = clean(body.username, 80), password = String(body.password || '')
+      if (username.length < 2 || /\p{Cc}/u.test(username)) return fail(res,400,'Choose a username with at least 2 characters.')
+      if (password.length < 12) return fail(res, 400, 'Choose a password with at least 12 characters.')
+      const credentials = passwordHash(password), userId = id('usr'), now = new Date().toISOString()
+      try {
+        db.exec('BEGIN IMMEDIATE')
+        const invitation = db.prepare('SELECT * FROM invitations WHERE token_hash=? AND expires_at>?').get(invitationToken,Date.now())
+        if (!invitation) { db.exec('ROLLBACK'); return fail(res,404,'This invitation has expired or has already been used.') }
+        if (db.prepare('SELECT 1 FROM users WHERE email=? COLLATE NOCASE OR username=? COLLATE NOCASE').get(invitation.email,username)) {
+          db.exec('ROLLBACK')
+          return fail(res,409,'That email address or username is already in use.')
+        }
+        db.prepare('INSERT INTO users(id,name,username,email,email_verified,role,warehouse_id,password_salt,password_hash,created_at) VALUES(?,?,?,?,1,?,?,?,?,?)').run(userId,invitation.name,username,invitation.email.toLowerCase(),invitation.role,invitation.warehouse_id,credentials.salt,credentials.hash,now)
+        let invitedPages=[]
+        try { invitedPages=invitation.page_access?JSON.parse(invitation.page_access):[] } catch {}
+        setPageAccess(userId,invitation.role==='warehouse_admin'?pageIds:invitedPages.filter(page=>pageIds.includes(page)))
+        db.prepare('DELETE FROM invitations WHERE token_hash=?').run(invitation.token_hash)
+        db.exec('COMMIT')
+      } catch (error) {
+        try { db.exec('ROLLBACK') } catch {}
+        if (String(error).includes('UNIQUE')) return fail(res,409,'That email address or username is already in use.')
+        throw error
+      }
+      return send(res,201,{ok:true})
+    }
+    const user = userFromRequest(req)
+    if (req.method === 'GET' && route === '/api/auth/me') return user ? send(res, 200, { user: safeUser(user) }) : fail(res, 401, 'Sign in to continue.')
+    if (!user) return fail(res, 401, 'Sign in to continue.')
+
+    if (req.method === 'GET' && route === '/api/bootstrap') {
+      const wh = user.role === 'super_admin' ? db.prepare('SELECT id,name FROM warehouses WHERE active=1 ORDER BY name').all() : db.prepare('SELECT id,name FROM warehouses WHERE id=? AND active=1').all(user.warehouse_id)
+      const list = (table, kind) => {
+        const shared = db.prepare(`SELECT name FROM ${table} ORDER BY name`).all().map(row => row.name)
+        const local = user.warehouse_id ? db.prepare('SELECT name FROM warehouse_catalog WHERE warehouse_id=? AND kind=? ORDER BY name').all(user.warehouse_id, kind).map(row => row.name) : []
+        return (user.warehouse_id ? local : shared).sort((a, b) => a.localeCompare(b))
+      }
+      const members = user.role === 'super_admin' ? db.prepare(`SELECT u.id,u.name,u.username,u.email,u.email_verified AS emailVerified,u.role,u.warehouse_id AS warehouseId,u.active,w.name AS warehouse FROM users u LEFT JOIN warehouses w ON w.id=u.warehouse_id WHERE u.role!='super_admin' ORDER BY w.name,u.name`).all() : user.role === 'warehouse_admin' ? db.prepare(`SELECT u.id,u.name,u.username,u.email,u.email_verified AS emailVerified,u.role,u.warehouse_id AS warehouseId,u.active,w.name AS warehouse FROM users u LEFT JOIN warehouses w ON w.id=u.warehouse_id WHERE u.warehouse_id=? ORDER BY u.name`).all(user.warehouse_id) : []
+      const membersWithAccess = members.map(member => ({ ...member, pageAccess: pageAccessFor(member) }))
+      const invitations = canManage(user) ? (user.role === 'super_admin'
+        ? db.prepare('SELECT i.token_hash AS id,i.name,i.email,i.role,i.warehouse_id AS warehouseId,i.page_access AS pageAccess,i.expires_at AS expiresAt,w.name AS warehouse FROM invitations i JOIN warehouses w ON w.id=i.warehouse_id WHERE i.expires_at>? ORDER BY i.expires_at').all(Date.now())
+        : db.prepare('SELECT i.token_hash AS id,i.name,i.email,i.role,i.warehouse_id AS warehouseId,i.page_access AS pageAccess,i.expires_at AS expiresAt,w.name AS warehouse FROM invitations i JOIN warehouses w ON w.id=i.warehouse_id WHERE i.warehouse_id=? AND i.expires_at>? ORDER BY i.expires_at').all(user.warehouse_id,Date.now()))
+        .map(invitation => ({ ...invitation, expiresAt: new Date(invitation.expiresAt).toISOString(), pageAccess: (() => { try { return JSON.parse(invitation.pageAccess) } catch { return [] } })() })) : []
+      return send(res, 200, { user: safeUser(user), warehouses: wh, suppliers: list('suppliers','suppliers'), categories: list('categories','categories'), productTypes: list('product_types','productTypes'), members: membersWithAccess, invitations })
+    }
+    if (req.method === 'GET' && route === '/api/loads') {
+      const access = pageAccessFor(user)
+      if (!access.length) return fail(res, 403, 'No warehouse pages are assigned to this account.')
+      const wh = scopeWarehouse(user, url.searchParams.get('warehouseId'))
+      const allStock = access.includes('overview') || access.includes('inventory')
+      const allowedStages = allStock ? [] : [...new Set(access.flatMap(page => workflowStages[page] || []))]
+      const whereParams = []
+      const where = []
+      if (wh) { where.push('l.warehouse_id=?'); whereParams.push(wh) }
+      const stageJoin = allowedStages.length ? ` AND s.stage IN (${allowedStages.map(() => '?').join(',')})` : ''
+      const loads = db.prepare(`SELECT l.id,l.supplier,l.reference,l.code,l.product_type AS productType,l.category,l.notes,l.warehouse_id AS warehouseId,l.received_at AS receivedAt,w.name AS warehouse,COUNT(s.id) AS stockCount,COALESCE(SUM(s.net_weight),0) AS totalNetWeight,COALESCE(SUM(s.gross_weight),0) AS totalGrossWeight FROM loads l JOIN warehouses w ON w.id=l.warehouse_id LEFT JOIN stocks s ON s.load_id=l.id${stageJoin}${where.length ? ' WHERE ' + where.join(' AND ') : ''} GROUP BY l.id ${allowedStages.length ? 'HAVING COUNT(s.id)>0 ' : ''}ORDER BY l.received_at DESC`).all(...allowedStages,...whereParams)
+      const getStocks = allowedStages.length
+        ? db.prepare(`SELECT id,position,gross_weight,package_weight,net_weight,total_items,note,stage,updated_at FROM stocks WHERE load_id=? AND stage IN (${allowedStages.map(() => '?').join(',')}) ORDER BY position`)
+        : db.prepare('SELECT id,position,gross_weight,package_weight,net_weight,total_items,note,stage,updated_at FROM stocks WHERE load_id=? ORDER BY position')
+      return send(res, 200, { loads: loads.map(load => ({ ...load, stocks: getStocks.all(load.id, ...allowedStages) })) })
+    }
+    if (req.method === 'GET' && route === '/api/stocks') {
+      const access = pageAccessFor(user)
+      if (!access.length) return fail(res, 403, 'No warehouse pages are assigned to this account.')
+      const wh = scopeWarehouse(user, url.searchParams.get('warehouseId'))
+      const allStock = access.includes('overview') || access.includes('inventory')
+      const allowedStages = allStock ? [] : [...new Set(access.flatMap(page => workflowStages[page] || []))]
+      const params = []
+      let sql = `SELECT s.id,s.load_id,s.position,s.gross_weight,s.package_weight,s.net_weight,s.total_items,s.note,s.stage,s.updated_at,l.supplier,l.reference,l.code,l.product_type AS productType,l.category,l.notes AS loadNote,l.warehouse_id AS warehouseId,w.name AS warehouse,l.received_at AS receivedAt FROM stocks s JOIN loads l ON l.id=s.load_id JOIN warehouses w ON w.id=l.warehouse_id`
+      const where = []
+      if (wh) { where.push('l.warehouse_id=?'); params.push(wh) }
+      if (allowedStages.length) { where.push(`s.stage IN (${allowedStages.map(() => '?').join(',')})`); params.push(...allowedStages) }
+      if (where.length) sql += ' WHERE ' + where.join(' AND ')
+      sql += ' ORDER BY l.received_at DESC,s.position'
+      return send(res, 200, { stocks: db.prepare(sql).all(...params) })
+    }
+    if (req.method === 'GET' && route === '/api/processing') {
+      if (!canUsePage(user,'processing') && !canUsePage(user,'inventory')) return send(res,200,{runs:[]})
+      const wh = scopeWarehouse(user,url.searchParams.get('warehouseId'))
+      const runs = wh
+        ? db.prepare(`SELECT r.id,r.warehouse_id AS warehouseId,w.name AS warehouse,r.created_at AS createdAt,u.name AS createdBy FROM processing_runs r JOIN warehouses w ON w.id=r.warehouse_id JOIN users u ON u.id=r.created_by WHERE r.warehouse_id=? ORDER BY r.created_at DESC LIMIT 100`).all(wh)
+        : db.prepare(`SELECT r.id,r.warehouse_id AS warehouseId,w.name AS warehouse,r.created_at AS createdAt,u.name AS createdBy FROM processing_runs r JOIN warehouses w ON w.id=r.warehouse_id JOIN users u ON u.id=r.created_by ORDER BY r.created_at DESC LIMIT 100`).all()
+      const getStocks = db.prepare(`SELECT s.id,s.load_id AS loadId,s.position,s.gross_weight AS grossWeightKg,s.net_weight AS netWeightKg,s.stage,l.supplier,l.reference,l.product_type AS productType FROM processing_run_stocks rs JOIN stocks s ON s.id=rs.stock_id JOIN loads l ON l.id=s.load_id WHERE rs.run_id=? ORDER BY l.received_at,s.position`)
+      const getProducts = db.prepare('SELECT id,name,weight_kg AS weightKg,total_items AS totalItems,note FROM processing_products WHERE run_id=? ORDER BY rowid')
+      return send(res,200,{runs:runs.map(run=>{
+        const runStocks=getStocks.all(run.id)
+        const stage=runStocks.every(stock=>stock.stage==='Dispatched')?'Dispatched':runStocks.every(stock=>['Ready to dispatch','Dispatched'].includes(stock.stage))?'Ready to dispatch':'In Process'
+        return {...run,stocks:runStocks,products:getProducts.all(run.id),stage}
+      })})
+    }
+    if (req.method === 'POST' && route === '/api/processing') {
+      if (!canUsePage(user,'processing')) return fail(res,403,'Processing access is not assigned to this account.')
+      const body=await readBody(req)
+      const stockIds=Array.isArray(body.stockIds)?[...new Set(body.stockIds.map(value=>clean(value,100)).filter(Boolean))]:[]
+      const products=Array.isArray(body.products)?body.products.map(product=>({name:clean(product.name,160),weightKg:Number(product.weightKg),totalItems:product.totalItems==null||product.totalItems===''?null:Number(product.totalItems),note:clean(product.note,1000)})):[]
+      if (!stockIds.length || stockIds.length>1000) return fail(res,400,'Select at least one received stock item.')
+      if (!products.length || products.length>100 || products.some(product=>!product.name||!Number.isFinite(product.weightKg)||product.weightKg<=0||(product.totalItems!==null&&(!Number.isInteger(product.totalItems)||product.totalItems<1)))) return fail(res,400,'Each product needs a name and valid net KG. Total items must be a whole number above zero when entered.')
+      const stockRows=db.prepare(`SELECT s.id,s.stage,s.gross_weight AS grossWeight,s.net_weight AS netWeight,l.warehouse_id AS warehouseId FROM stocks s JOIN loads l ON l.id=s.load_id WHERE s.id IN (${stockIds.map(()=>'?').join(',')})`).all(...stockIds)
+      if (stockRows.length!==stockIds.length) return fail(res,404,'One or more selected stock items could not be found.')
+      if (stockRows.some(stock=>stock.stage!=='Received')) return fail(res,409,'Only received stock can be added to a new processing batch.')
+      const selectedWeight=stockRows.reduce((total,stock)=>total+(stock.netWeight ?? stock.grossWeight),0)
+      const productWeight=products.reduce((total,product)=>total+product.weightKg,0)
+      if (productWeight-selectedWeight>0.000001) return fail(res,400,'Product weight cannot exceed the selected stock weight.')
+      const warehouses=[...new Set(stockRows.map(stock=>stock.warehouseId))]
+      if (warehouses.length!==1 || (user.role!=='super_admin' && warehouses[0]!==user.warehouse_id)) return fail(res,403,'Select received stock from one assigned warehouse.')
+      const runId=id('process'), now=new Date().toISOString()
+      try {
+        db.exec('BEGIN IMMEDIATE')
+        db.prepare('INSERT INTO processing_runs(id,warehouse_id,created_by,created_at) VALUES(?,?,?,?)').run(runId,warehouses[0],user.id,now)
+        const linkStock=db.prepare('INSERT INTO processing_run_stocks(run_id,stock_id) VALUES(?,?)')
+        for (const stockId of stockIds) linkStock.run(runId,stockId)
+        const addProduct=db.prepare('INSERT INTO processing_products(id,run_id,name,weight_kg,total_items,note) VALUES(?,?,?,?,?,?)')
+        for (const product of products) addProduct.run(id('product'),runId,product.name,product.weightKg,product.totalItems,product.note)
+        db.prepare(`UPDATE stocks SET stage='Processing',updated_at=? WHERE id IN (${stockIds.map(()=>'?').join(',')}) AND stage='Received'`).run(now,...stockIds)
+        db.exec('COMMIT')
+      } catch (error) {
+        db.exec('ROLLBACK')
+        if (String(error).includes('UNIQUE')) return fail(res,409,'A selected stock item has already been processed.')
+        throw error
+      }
+      return send(res,201,{runId,createdAt:now,stockCount:stockIds.length,productCount:products.length})
+    }
+    const completeRunMatch=route.match(/^\/api\/processing\/([^/]+)\/complete$/)
+    if (req.method==='POST' && completeRunMatch) {
+      if (!canUsePage(user,'processing')) return fail(res,403,'Processing access is not assigned to this account.')
+      const runId=decodeURIComponent(completeRunMatch[1])
+      const run=db.prepare('SELECT * FROM processing_runs WHERE id=?').get(runId)
+      if (!run || (user.role!=='super_admin' && run.warehouse_id!==user.warehouse_id)) return fail(res,404,'Processing batch not found.')
+      const now=new Date().toISOString()
+      const result=db.prepare(`UPDATE stocks SET stage='Ready to dispatch',updated_at=? WHERE stage='Processing' AND id IN (SELECT stock_id FROM processing_run_stocks WHERE run_id=?)`).run(now,runId)
+      if (!result.changes) return fail(res,409,'This batch is already complete.')
+      return send(res,200,{runId,readyCount:result.changes,updatedAt:now})
+    }
+    if (req.method === 'POST' && route === '/api/loads') {
+      if (!canUsePage(user,'receiving')) return fail(res, 403, 'Receiving access is not assigned to this account.')
+      const body = await readBody(req), supplier = clean(body.supplier), reference = clean(body.reference), code = clean(body.code), productType = clean(body.productType), category = clean(body.category), notes = clean(body.notes, 2000), warehouseId = scopeWarehouse(user, body.warehouseId)
+      const lines = Array.isArray(body.stocks) ? body.stocks : []
+      if (!supplier || !productType || !category || !warehouseId || lines.length === 0 || lines.length > 1000) return fail(res, 400, 'Choose a supplier, product type, category, warehouse, and enter at least one stock item.')
+      const warehouse = db.prepare('SELECT id FROM warehouses WHERE id=? AND active=1').get(warehouseId)
+      if (!warehouse) return fail(res, 400, 'Choose an active warehouse.')
+      for (const line of lines) {
+        const gross = Number(line.grossWeightKg)
+        const packageWeight = line.packageWeightKg == null ? null : Number(line.packageWeightKg)
+        const net = line.netWeightKg == null ? null : Number(line.netWeightKg)
+        const totalItems = line.totalItems == null || line.totalItems === '' ? null : Number(line.totalItems)
+        const expectedNet = packageWeight === null ? null : Math.round((gross - packageWeight) * 100) / 100
+        if (!clean(line.stockNumber, 80) || !Number.isFinite(gross) || gross <= 0 || (packageWeight !== null && (!Number.isFinite(packageWeight) || packageWeight < 0 || packageWeight > gross)) || (net !== null && (!Number.isFinite(net) || expectedNet === null || Math.abs(net - expectedNet) > 0.001)) || (totalItems !== null && (!Number.isInteger(totalItems) || totalItems < 1))) {
+          return fail(res, 400, 'Every stock item needs valid weights. Total items must be a whole number above zero when entered.')
+        }
+      }
+      const now = new Date().toISOString(), loadId = id('load')
+      db.exec('BEGIN IMMEDIATE')
+      try {
+        db.prepare('INSERT INTO loads(id,supplier,reference,code,product_type,category,notes,warehouse_id,received_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run(loadId,supplier,reference,code,productType,category,notes,warehouseId,now,user.id)
+        const insert = db.prepare(`INSERT INTO stocks(id,load_id,position,gross_weight,package_weight,net_weight,total_items,note,stage,updated_at) VALUES(?,?,?,?,?,?,?,?,'Received',?)`)
+        lines.forEach((line,index) => insert.run(clean(line.stockNumber,80),loadId,index+1,Number(line.grossWeightKg),line.packageWeightKg == null ? null : Number(line.packageWeightKg),line.netWeightKg == null ? null : Number(line.netWeightKg),line.totalItems == null || line.totalItems === '' ? null : Number(line.totalItems),clean(line.note,1000),now))
+        db.exec('COMMIT')
+      } catch (error) { db.exec('ROLLBACK'); throw error }
+      return send(res, 201, { loadId, receivedAt: now, stockCount: lines.length })
+    }
+    if (req.method === 'GET' && route === '/api/dispatch') {
+      if (!canUsePage(user,'dispatch') && !canUsePage(user,'inventory')) return send(res,200,{dispatches:[]})
+      const wh = scopeWarehouse(user,url.searchParams.get('warehouseId'))
+      const runs = wh
+        ? db.prepare(`SELECT d.id,d.warehouse_id AS warehouseId,w.name AS warehouse,d.dispatch_reference AS reference,d.carrier,d.notes,d.dispatched_at AS dispatchedAt,u.name AS createdBy FROM dispatch_runs d JOIN warehouses w ON w.id=d.warehouse_id JOIN users u ON u.id=d.created_by WHERE d.warehouse_id=? ORDER BY d.dispatched_at DESC LIMIT 100`).all(wh)
+        : db.prepare(`SELECT d.id,d.warehouse_id AS warehouseId,w.name AS warehouse,d.dispatch_reference AS reference,d.carrier,d.notes,d.dispatched_at AS dispatchedAt,u.name AS createdBy FROM dispatch_runs d JOIN warehouses w ON w.id=d.warehouse_id JOIN users u ON u.id=d.created_by ORDER BY d.dispatched_at DESC LIMIT 100`).all()
+      const getStocks = db.prepare(`SELECT s.id,s.position,s.gross_weight AS grossWeightKg,s.net_weight AS netWeightKg,s.total_items AS totalItems,l.supplier,l.reference AS receivingReference,l.product_type AS productType FROM dispatch_run_stocks ds JOIN stocks s ON s.id=ds.stock_id JOIN loads l ON l.id=s.load_id WHERE ds.run_id=? ORDER BY l.received_at,s.position`)
+      return send(res,200,{dispatches:runs.map(run=>({...run,stocks:getStocks.all(run.id)}))})
+    }
+    if (req.method === 'POST' && route === '/api/dispatch') {
+      if (!canUsePage(user,'dispatch')) return fail(res,403,'Dispatch access is not assigned to this account.')
+      const body = await readBody(req)
+      const stockIds = Array.isArray(body.stockIds) ? [...new Set(body.stockIds.map(value => clean(value,100)).filter(Boolean))] : []
+      const reference = clean(body.reference,120), carrier = clean(body.carrier,200), notes = clean(body.notes,1000)
+      if (!stockIds.length || stockIds.length > 1000) return fail(res,400,'Select at least one stock item ready to dispatch.')
+      if (!reference) return fail(res,400,'Enter a dispatch reference before confirming dispatch.')
+      const now = new Date().toISOString()
+      const dispatchId = id('dispatch')
+      db.exec('BEGIN IMMEDIATE')
+      try {
+        const rows = db.prepare(`SELECT s.id,s.stage,l.warehouse_id AS warehouseId FROM stocks s JOIN loads l ON l.id=s.load_id WHERE s.id IN (${stockIds.map(() => '?').join(',')})`).all(...stockIds)
+        if (rows.length !== stockIds.length) { db.exec('ROLLBACK'); return fail(res,404,'One or more selected stock items could not be found.') }
+        if (rows.some(stock => stock.stage !== 'Ready to dispatch')) { db.exec('ROLLBACK'); return fail(res,409,'Every selected stock item must be ready to dispatch.') }
+        const warehouseIds = [...new Set(rows.map(stock => stock.warehouseId))]
+        if (warehouseIds.length !== 1 || (user.role !== 'super_admin' && warehouseIds[0] !== user.warehouse_id)) { db.exec('ROLLBACK'); return fail(res,403,'Select ready stock from one assigned warehouse.') }
+        db.prepare('INSERT INTO dispatch_runs(id,warehouse_id,created_by,dispatch_reference,carrier,notes,dispatched_at) VALUES(?,?,?,?,?,?,?)').run(dispatchId,warehouseIds[0],user.id,reference,carrier,notes,now)
+        const linkStock = db.prepare('INSERT INTO dispatch_run_stocks(run_id,stock_id) VALUES(?,?)')
+        for (const stockId of stockIds) linkStock.run(dispatchId,stockId)
+        const updated = db.prepare(`UPDATE stocks SET stage='Dispatched',updated_at=? WHERE stage='Ready to dispatch' AND id IN (${stockIds.map(() => '?').join(',')})`).run(now,...stockIds)
+        if (updated.changes !== stockIds.length) { db.exec('ROLLBACK'); return fail(res,409,'Some stock changed before dispatch could be recorded. Refresh and review your selection.') }
+        db.exec('COMMIT')
+      } catch (error) { db.exec('ROLLBACK'); throw error }
+      return send(res,200,{dispatchId,dispatchedCount:stockIds.length,dispatchedAt:now})
+    }
+    const stageMatch = route.match(/^\/api\/stocks\/([^/]+)\/stage$/)
+    if (req.method === 'PATCH' && stageMatch) {
+      const body = await readBody(req), stock = db.prepare('SELECT s.*,l.warehouse_id FROM stocks s JOIN loads l ON l.id=s.load_id WHERE s.id=?').get(decodeURIComponent(stageMatch[1]))
+      if (!stock) return fail(res, 404, 'Stock item not found.')
+      if (user.role !== 'super_admin' && stock.warehouse_id !== user.warehouse_id) return fail(res, 403, 'This stock belongs to another warehouse.')
+      const permission = ['Received','Processing'].includes(stock.stage) ? 'processing' : stock.stage === 'Ready to dispatch' ? 'dispatch' : null
+      if (permission && !canUsePage(user,permission)) return fail(res,403,`The ${permission} page is not assigned to this account.`)
+      if (stock.stage === 'Ready to dispatch') return fail(res,409,'Enter a dispatch reference on the Dispatch page to record this stock as dispatched.')
+      const next = { Received: 'Processing', Processing: 'Ready to dispatch', 'Ready to dispatch': 'Dispatched' }[stock.stage]
+      if (body.stage !== next) return fail(res, 409, `This item must move from ${stock.stage} to ${next || 'no further stage'}.`)
+      const now = new Date().toISOString()
+      db.prepare('UPDATE stocks SET stage=?,updated_at=? WHERE id=?').run(next,now,stock.id)
+      return send(res, 200, { id: stock.id, stage: next, updatedAt: now })
+    }
+    const catalogMatch = route.match(/^\/api\/catalog\/(suppliers|categories|productTypes)$/)
+    if (req.method === 'POST' && catalogMatch) {
+      if (!canManage(user)) return fail(res,403,'Account management access is required to manage catalog options.')
+      const body = await readBody(req), name = clean(body.name)
+      if (!name) return fail(res, 400, 'Enter a name.')
+      const table = { suppliers: 'suppliers', categories: 'categories', productTypes: 'product_types' }[catalogMatch[1]]
+      if (user.role !== 'super_admin') {
+        try { db.prepare('INSERT INTO warehouse_catalog(id,warehouse_id,kind,name) VALUES(?,?,?,?)').run(id('catalog'),user.warehouse_id,catalogMatch[1],name) } catch { return fail(res, 409, 'That option already exists.') }
+      } else try { db.prepare(`INSERT INTO ${table}(id,name) VALUES(?,?)`).run(id('catalog'),name) } catch { return fail(res, 409, 'That option already exists.') }
+      return send(res, 201, { name })
+    }
+    const catalogItemMatch = route.match(/^\/api\/catalog\/(suppliers|categories|productTypes)\/([^/]+)$/)
+    if (catalogItemMatch) {
+      const table = { suppliers: 'suppliers', categories: 'categories', productTypes: 'product_types' }[catalogItemMatch[1]]
+      const currentName = decodeURIComponent(catalogItemMatch[2])
+      if (user.role !== 'super_admin') {
+        if (!canManage(user)) return fail(res,403,'You do not have permission to manage warehouse options.')
+        if (req.method === 'PATCH') {
+          const name = clean((await readBody(req)).name)
+          if (!name) return fail(res,400,'Enter a name.')
+          try {
+            const result=db.prepare('UPDATE warehouse_catalog SET name=? WHERE warehouse_id=? AND kind=? AND name=? COLLATE NOCASE').run(name,user.warehouse_id,catalogItemMatch[1],currentName)
+            return result.changes ? send(res,200,{name}) : fail(res,404,'That warehouse option no longer exists.')
+          } catch { return fail(res,409,'That option already exists.') }
+        }
+        if (req.method === 'DELETE') {
+          const result=db.prepare('DELETE FROM warehouse_catalog WHERE warehouse_id=? AND kind=? AND name=? COLLATE NOCASE').run(user.warehouse_id,catalogItemMatch[1],currentName)
+          return result.changes ? send(res,200,{name:currentName}) : fail(res,404,'That warehouse option no longer exists.')
+        }
+      }
+      if (req.method === 'PATCH') {
+        const name = clean((await readBody(req)).name)
+        if (!name) return fail(res, 400, 'Enter a name.')
+        try {
+          const result = db.prepare(`UPDATE ${table} SET name=? WHERE name=? COLLATE NOCASE`).run(name,currentName)
+          return result.changes ? send(res, 200, { name }) : fail(res, 404, 'That option no longer exists.')
+        } catch { return fail(res, 409, 'That option already exists.') }
+      }
+      if (req.method === 'DELETE') {
+        const result = db.prepare(`DELETE FROM ${table} WHERE name=? COLLATE NOCASE`).run(currentName)
+        return result.changes ? send(res, 200, { name: currentName }) : fail(res, 404, 'That option no longer exists.')
+      }
+    }
+    if (req.method === 'POST' && route === '/api/warehouses') {
+      if (user.role !== 'super_admin') return fail(res, 403, 'Only the super admin can add warehouses.')
+      const body = await readBody(req), name = clean(body.name)
+      if (!name) return fail(res, 400, 'Enter a warehouse name.')
+      const warehouseId = id('wh')
+      try { db.prepare('INSERT INTO warehouses(id,name) VALUES(?,?)').run(warehouseId,name); seedWarehouseCatalog(warehouseId) } catch { return fail(res, 409, 'That warehouse already exists.') }
+      return send(res, 201, { id: warehouseId, name })
+    }
+    if (req.method === 'POST' && route === '/api/invitations') {
+      if (!canManage(user)) return fail(res, 403, 'You do not have permission to invite team members.')
+      const body = await readBody(req), name = clean(body.name,100), email = clean(body.email,200).toLowerCase(), role = body.role, warehouseId = scopeWarehouse(user, body.warehouseId)
+      if (name.length < 2 || !validEmail(email) || !warehouseId || !['staff','warehouse_admin'].includes(role) || (user.role === 'warehouse_admin' && role !== 'staff')) return fail(res, 400, 'Check the teammate details and access level.')
+      if (!db.prepare('SELECT id FROM warehouses WHERE id=? AND active=1').get(warehouseId)) return fail(res,400,'Choose an active warehouse.')
+      if (process.env.NODE_ENV==='production' && !emailReady()) return fail(res,503,'Email delivery is not configured. The invitation was not created.')
+      if (db.prepare('SELECT 1 FROM users WHERE email=?').get(email)) return fail(res, 409, 'A user with that email already exists.')
+      if (db.prepare('SELECT 1 FROM invitations WHERE email=? COLLATE NOCASE AND expires_at>?').get(email,Date.now())) return fail(res,409,'An active invitation already exists for that email address.')
+      const token = randomBytes(32).toString('base64url'), tokenHash = sha(token)
+      const requestedPages=Array.isArray(body.pageAccess)?[...new Set(body.pageAccess.filter(page=>pageIds.includes(page)))]:[]
+      if (role==='staff' && requestedPages.length===0) return fail(res,400,'Select at least one page for this invitation.')
+      const expiresAt = Date.now()+604800000
+      db.prepare('INSERT INTO invitations(token_hash,email,name,role,warehouse_id,page_access,expires_at,created_by) VALUES(?,?,?,?,?,?,?,?)').run(tokenHash,email,name,role,warehouseId,role==='staff'?JSON.stringify(requestedPages):JSON.stringify(pageIds),expiresAt,user.id)
+      const invitationUrl = `${appBaseUrl}/?invite=${encodeURIComponent(token)}`
+      try {
+        const delivery = await deliverAuthEmail({to:email,subject:'You are invited to WareDigitise',heading:'Set up your WareDigitise account',message:`Hello ${name}, you have been invited to join ${db.prepare('SELECT name FROM warehouses WHERE id=?').get(warehouseId).name}. Set a username and password to activate your account.`,button:'Accept invitation',url:invitationUrl})
+        const developmentLink = delivery.developmentLink
+        return send(res,201,{email,expiresAt:new Date(expiresAt).toISOString(),message:developmentLink?'Local invitation preview is ready. Email delivery is not configured.':'Invitation email sent.',developmentLink,deliveryMode:developmentLink?'preview':'email'})
+      } catch(error) {
+        db.prepare('DELETE FROM invitations WHERE token_hash=?').run(tokenHash)
+        console.error('Invitation email delivery failed:',error)
+        return fail(res,503,'We could not send the invitation email. No invitation was created; please try again.')
+      }
+    }
+    if (req.method === 'DELETE' && publicInviteMatch) {
+      if (!canManage(user)) return fail(res,403,'You do not have permission to manage invitations.')
+      const invitation = db.prepare('SELECT warehouse_id FROM invitations WHERE token_hash=? AND expires_at>?').get(publicInviteMatch[1],Date.now())
+      if (!invitation || (user.role !== 'super_admin' && invitation.warehouse_id !== user.warehouse_id)) return fail(res,404,'Invitation not found.')
+      db.prepare('DELETE FROM invitations WHERE token_hash=?').run(publicInviteMatch[1])
+      return send(res,200,{ok:true})
+    }
+    if (req.method === 'POST' && route === '/api/users/invite') return fail(res, 410, 'Use the invitation flow.')
+    if (req.method === 'POST' && route === '/api/users') return fail(res,410,'Use the invitation flow.')
+    if (req.method === 'GET' && route === '/api/users') {
+      if (!canManage(user)) return fail(res, 403, 'You do not have permission to manage team members.')
+      const members = user.role === 'super_admin' ? db.prepare(`SELECT u.id,u.name,u.username,u.email,u.email_verified AS emailVerified,u.role,u.active,w.id AS warehouseId,w.name AS warehouse FROM users u LEFT JOIN warehouses w ON w.id=u.warehouse_id WHERE u.role!='super_admin' ORDER BY w.name,u.name`).all() : db.prepare(`SELECT u.id,u.name,u.username,u.email,u.email_verified AS emailVerified,u.role,u.active,w.id AS warehouseId,w.name AS warehouse FROM users u LEFT JOIN warehouses w ON w.id=u.warehouse_id WHERE u.warehouse_id=? ORDER BY u.name`).all(user.warehouse_id)
+      return send(res,200,{members:members.map(member => ({ ...member, pageAccess: pageAccessFor(member) }))})
+    }
+    const accessMatch = route.match(/^\/api\/users\/([^/]+)\/access$/)
+    if (req.method === 'PATCH' && accessMatch) {
+      if (!canManage(user)) return fail(res,403,'You do not have permission to manage team access.')
+      const memberId = decodeURIComponent(accessMatch[1])
+      const member = db.prepare("SELECT * FROM users WHERE id=? AND role='staff'").get(memberId)
+      if (!member || (user.role === 'warehouse_admin' && member.warehouse_id !== user.warehouse_id)) return fail(res,404,'Staff account not found.')
+      const body = await readBody(req)
+      const pages = Array.isArray(body.pageAccess) ? [...new Set(body.pageAccess.filter(page => pageIds.includes(page)))] : []
+      if (!pages.length) return fail(res,400,'Select at least one page for this account.')
+      setPageAccess(memberId,pages)
+      return send(res,200,{ok:true,pageAccess:pages})
+    }
+    if (req.method === 'PATCH' && /^\/api\/users\/[^/]+\/deactivate$/.test(route)) {
+      if (!canManage(user)) return fail(res,403,'You do not have permission to manage team members.')
+      const memberId=route.split('/')[3], member=db.prepare('SELECT * FROM users WHERE id=? AND role!=\'super_admin\'').get(memberId)
+      if (!member || (user.role==='warehouse_admin' && (member.warehouse_id!==user.warehouse_id || member.role!=='staff'))) return fail(res,404,'Team member not found.')
+      if (member.id===user.id) return fail(res,400,'You cannot deactivate your own account.')
+      db.prepare('UPDATE users SET active=0 WHERE id=?').run(memberId); db.prepare('DELETE FROM sessions WHERE user_id=?').run(memberId)
+      return send(res,200,{ok:true})
+    }
+    return fail(res,404,'Endpoint not found.')
+  } catch (error) {
+    console.error(error)
+    return fail(res,500,'The local WMS server could not complete that request.')
+  }
+})
+
+const port = Number(process.env.PORT || 8787)
+const host = process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1'
+server.listen(port, host, () => console.log(`WareDigitise server listening on http://${host}:${port}`))

@@ -1,0 +1,131 @@
+import { useMemo, useState } from 'react'
+import { apiRequest, type DispatchRun, type Load } from '../api'
+import { Icon } from './Icon'
+
+const kg = (value: number) => value.toLocaleString('en-GB', { maximumFractionDigits: 2 })
+const receivedDate = (value: string) => new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value))
+
+export function DispatchDesk({ loads, dispatches, query, onRefresh }: { loads: Load[]; dispatches: DispatchRun[]; query: string; onRefresh: () => Promise<void> }) {
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [expandedLoads, setExpandedLoads] = useState<string[]>([])
+  const [expandedDispatches, setExpandedDispatches] = useState<string[]>([])
+  const [reference, setReference] = useState('')
+  const [carrier, setCarrier] = useState('')
+  const [notes, setNotes] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+
+  const availableLoads = useMemo(() => loads
+    .map(load => ({ ...load, readyStocks: load.stocks.filter(stock => stock.stage === 'Ready to dispatch') }))
+    .filter(load => load.readyStocks.length > 0 && (load.supplier + ' ' + load.reference + ' ' + load.code + ' ' + load.productType + ' ' + load.category + ' ' + load.warehouse).toLowerCase().includes(query.toLowerCase())), [loads, query])
+  const selectedStocks = useMemo(() => loads.flatMap(load => load.stocks.filter(stock => selectedIds.includes(stock.id)).map(stock => ({ ...stock, load }))), [loads, selectedIds])
+  const selectedWarehouses = [...new Set(selectedStocks.map(stock => stock.load.warehouseId))]
+  const selectedWarehouse = selectedWarehouses[0]
+  const selectedLoads = [...new Map(selectedStocks.map(stock => [stock.load.id, stock.load])).values()]
+  const selectedNet = selectedStocks.reduce((sum, stock) => sum + (stock.net_weight ?? 0), 0)
+  const selectedGross = selectedStocks.reduce((sum, stock) => sum + stock.gross_weight, 0)
+  const knownNetCount = selectedStocks.filter(stock => stock.net_weight !== null).length
+
+  const toggleStock = (stockId: string) => {
+    setSelectedIds(current => current.includes(stockId) ? current.filter(id => id !== stockId) : [...current, stockId])
+    setError(''); setMessage('')
+  }
+  const toggleLoad = (load: Load & { readyStocks: Load['stocks'] }) => {
+    const ids = load.readyStocks.map(stock => stock.id)
+    const allSelected = ids.every(id => selectedIds.includes(id))
+    setSelectedIds(current => allSelected ? current.filter(id => !ids.includes(id)) : [...new Set([...current, ...ids])])
+    setError(''); setMessage('')
+  }
+  const toggleExpanded = (id: string) => setExpandedLoads(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id])
+
+  const dispatchSelected = async () => {
+    if (busy) return
+    if (!selectedIds.length) { setError('Select at least one ready stock item in card 01.'); return }
+    if (!reference.trim()) { setError('Enter a dispatch reference before confirming dispatch.'); return }
+    if (selectedWarehouses.length > 1) { setError('A dispatch must contain stock from one warehouse only.'); return }
+    setBusy(true); setError(''); setMessage('')
+    try {
+      const result = await apiRequest<{ dispatchId: string; dispatchedCount: number; dispatchedAt: string }>('/api/dispatch', {
+        method: 'POST', body: JSON.stringify({ stockIds: selectedIds, reference: reference.trim(), carrier: carrier.trim(), notes: notes.trim() }),
+      })
+      setSelectedIds([]); setExpandedLoads([]); setReference(''); setCarrier(''); setNotes('')
+      setMessage(`${result.dispatchedCount} stock items dispatched under reference ${reference.trim()}.`)
+      await onRefresh()
+    } catch (cause) { setError((cause as Error).message) } finally { setBusy(false) }
+  }
+
+  return <div className="dispatch-page">
+    <section className="dispatch-desk">
+      <div className="desk-heading"><div className="desk-heading-icon dispatch-heading-icon"><Icon name="dispatch" size={23}/></div><div><h2>Dispatch stock</h2><p>Select ready stock, review the load, and confirm it has left the warehouse.</p></div></div>
+      <div className="three-card-layout dispatch-three-card-layout">
+        <section className="receive-card dispatch-select-card">
+          <div className="receive-card-title"><span className="section-number">01</span><div><h3>Select ready stock</h3><p>Choose a whole load or individual stocks.</p></div><span className="processing-step-total">{availableLoads.length} loads</span></div>
+          <div className="dispatch-available-list">
+            {!availableLoads.length ? <div className="processing-empty"><Icon name="dispatch" size={20}/><strong>No stock ready to dispatch</strong><span>Stock marked ready in Processing will appear here.</span></div> : availableLoads.map(load => {
+              const stockIds = load.readyStocks.map(stock => stock.id)
+              const selectedCount = stockIds.filter(id => selectedIds.includes(id)).length
+              const allSelected = selectedCount === stockIds.length
+              const warehouseBlocked = !!selectedWarehouse && selectedWarehouse !== load.warehouseId
+              const net = load.readyStocks.reduce((sum, stock) => sum + (stock.net_weight ?? 0), 0)
+              const hasNet = load.readyStocks.some(stock => stock.net_weight !== null)
+              const expanded = expandedLoads.includes(load.id)
+              return <article className={'dispatch-load-option ' + (selectedCount ? 'selected' : '') + (warehouseBlocked ? ' warehouse-blocked' : '')} key={load.id}>
+                <div className="dispatch-load-main">
+                  <input type="checkbox" aria-label={'Select all ready stocks in ' + load.reference} checked={allSelected} ref={input => { if (input) input.indeterminate = selectedCount > 0 && !allSelected }} disabled={warehouseBlocked} onChange={() => toggleLoad(load)}/>
+                  <button type="button" className="dispatch-load-copy" disabled={warehouseBlocked} onClick={() => toggleExpanded(load.id)}><strong>{load.supplier}</strong><span>{receivedDate(load.receivedAt)}</span></button>
+                  <span className="dispatch-net">{hasNet ? <><strong>{kg(net)} kg</strong><small>net</small></> : <small>Net not recorded</small>}</span>
+                  <button type="button" className="processing-load-expand" aria-expanded={expanded} aria-label={(expanded ? 'Hide' : 'Show') + ' stock details for ' + load.supplier} onClick={() => toggleExpanded(load.id)}>{expanded ? '⌃' : '⌄'}</button>
+                </div>
+                {warehouseBlocked && <small className="processing-warehouse-lock">Select stock from one warehouse per dispatch.</small>}
+                {expanded && <div className="dispatch-stock-list">{load.readyStocks.map(stock => <label className="dispatch-stock-choice" key={stock.id}><input type="checkbox" checked={selectedIds.includes(stock.id)} disabled={warehouseBlocked} onChange={() => toggleStock(stock.id)}/><strong>Stock {stock.position}</strong><span>{stock.net_weight === null ? 'Net not recorded' : kg(stock.net_weight) + ' kg net'}</span></label>)}</div>}
+              </article>
+            })}
+          </div>
+        </section>
+
+        <section className="receive-card dispatch-review-card">
+          <div className="receive-card-title"><span className="section-number section-number-green">02</span><div><h3>Review dispatch</h3><p>Confirm the loads, stock, and net weight.</p></div></div>
+          <div className="dispatch-selection-summary"><div><strong>{selectedLoads.length}</strong><span>Total loads</span></div><div><strong>{selectedStocks.length}</strong><span>Total stocks</span></div><div><strong>{kg(selectedNet)} kg</strong><span>{knownNetCount === selectedStocks.length ? 'Total net weight' : selectedStocks.length ? 'Recorded net weight' : 'Total net weight'}</span></div></div>
+          {!selectedStocks.length ? <div className="processing-selection-empty">Select a load or stock in card 01. Its details will appear here.</div> : <div className="dispatch-picked-loads">{selectedLoads.map(load => {
+            const items = selectedStocks.filter(stock => stock.load.id === load.id).sort((a, b) => a.position - b.position)
+            const net = items.reduce((sum, stock) => sum + (stock.net_weight ?? 0), 0)
+            const known = items.filter(stock => stock.net_weight !== null).length
+            return <article className="processing-picked-load" key={load.id}>
+              <div className="processing-picked-load-heading"><span><strong>{load.supplier}</strong><small>{receivedDate(load.receivedAt)}</small></span><b>{known === items.length ? kg(net) + ' kg net' : known ? kg(net) + ' kg net recorded' : 'Net not recorded'}</b></div>
+              <div className="processing-picked-stock-list">{items.map(stock => <div className="processing-picked-stock" key={stock.id}><strong>Stock {stock.position}</strong><span>{stock.net_weight === null ? 'Net not recorded' : kg(stock.net_weight) + ' kg net'}</span></div>)}</div>
+            </article>
+          })}</div>}
+        </section>
+
+        <section className="receive-card dispatch-confirm-card">
+          <div className="receive-card-title"><span className="section-number section-number-purple">03</span><div><h3>Dispatch details</h3><p>Enter a reference so this dispatch can be tracked.</p></div></div>
+          <div className="dispatch-confirm-summary"><div><span>Selected stocks</span><strong>{selectedStocks.length}</strong></div><div><span>Gross weight</span><strong>{kg(selectedGross)} kg</strong></div><div><span>Net weight</span><strong>{knownNetCount === selectedStocks.length ? kg(selectedNet) + ' kg' : selectedStocks.length ? kg(selectedNet) + ' kg recorded' : '0 kg'}</strong></div></div>
+          <form className="dispatch-info-form" onSubmit={event => { event.preventDefault(); void dispatchSelected() }}>
+            <label>Dispatch reference<input required maxLength={120} value={reference} onChange={event => setReference(event.target.value)} placeholder="Delivery note or consignment number"/></label>
+            <label>Carrier / driver · optional<input maxLength={200} value={carrier} onChange={event => setCarrier(event.target.value)} placeholder="Carrier name or driver"/></label>
+            <label>Dispatch notes · optional<textarea rows={3} maxLength={1000} value={notes} onChange={event => setNotes(event.target.value)} placeholder="Add any useful dispatch information"/></label>
+            {(error || message) && <p className={error ? 'processing-feedback error' : 'processing-feedback'} role={error ? 'alert' : 'status'}>{error || message}</p>}
+            <button type="submit" className="button primary dispatch-submit" disabled={busy || !selectedStocks.length}>{busy ? 'Recording dispatch…' : `Dispatch ${selectedStocks.length || 'selected'} stock${selectedStocks.length === 1 ? '' : 's'} →`}</button>
+          </form>
+        </section>
+      </div>
+    </section>
+    <section className="panel dispatch-history-panel"><div className="panel-heading"><div><h2>Recent dispatches</h2><p>References and transport details recorded by your team.</p></div><span className="load-total">{dispatches.length} dispatches</span></div>
+      {!dispatches.length ? <div className="dispatch-history-empty">Completed dispatches will appear here.</div> : <div className="dispatch-history-list">{dispatches.map(run => {
+        const expanded = expandedDispatches.includes(run.id)
+        const runNet = run.stocks.reduce((sum, stock) => sum + (stock.netWeightKg ?? 0), 0)
+        const knownRunNet = run.stocks.filter(stock => stock.netWeightKg !== null).length
+        return <article className="dispatch-history-item" key={run.id}>
+          <button type="button" className="dispatch-history-summary" aria-expanded={expanded} onClick={() => setExpandedDispatches(current => expanded ? current.filter(id => id !== run.id) : [...current, run.id])}>
+            <span className="dispatch-history-ref"><strong>{run.reference}</strong><small>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(run.dispatchedAt))}</small></span>
+            <span className="dispatch-history-carrier">{run.carrier || 'Carrier not recorded'}<small>{run.warehouse} · {run.createdBy}</small></span>
+            <span className="dispatch-history-count">{run.stocks.length} stocks<small>{knownRunNet === run.stocks.length ? kg(runNet) + ' kg net' : kg(runNet) + ' kg net recorded'}</small></span>
+            <span className="dispatch-history-chevron">{expanded ? '⌃' : '⌄'}</span>
+          </button>
+          {expanded && <div className="dispatch-history-details">{run.notes && <p>{run.notes}</p>}{run.stocks.map(stock => <div className="dispatch-history-stock" key={stock.id}><strong>Stock {stock.position}</strong><span>{stock.supplier}</span><span>{stock.netWeightKg === null ? 'Net not recorded' : kg(stock.netWeightKg) + ' kg net'}</span>{stock.totalItems !== null && <small>{stock.totalItems.toLocaleString('en-GB')} total items</small>}</div>)}</div>}
+        </article>
+      })}</div>}
+    </section>
+  </div>
+}
