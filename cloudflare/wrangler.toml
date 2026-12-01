@@ -1,0 +1,23 @@
+name = "waredigitise-api"
+main = "worker.mjs"
+compatibility_date = "2026-08-04"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[vars]
+NODE_ENV = "production"
+PORT = "8787"
+WAREDIGITISE_APP_URL = "https://waredigitise.com/app"
+WAREDIGITISE_ALLOWED_ORIGIN = "https://waredigitise.com"
+
+[[durable_objects.bindings]]
+name = "WAREHOUSE_DB"
+class_name = "WarehouseDatabase"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["WarehouseDatabase"]
+
+[[routes]]
+pattern = "api.waredigitise.com"
+custom_domain = true

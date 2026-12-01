@@ -1,11 +1,25 @@
-# GitHub Pages hosting
+# GitHub Pages and Cloudflare
 
-The `github-pages-cloudflare` branch includes a GitHub Actions workflow that publishes the marketing site and the built app at `/app/`.
+The `github-pages-cloudflare` branch publishes the marketing site and the warehouse app at `/app/`. GitHub Pages serves the static frontend; a Cloudflare Worker handles the API and stores data in a SQLite-backed Durable Object.
 
-To enable deployment, set the repository's Pages source to **GitHub Actions**. The workflow runs on pushes to `github-pages-cloudflare` and can also be started manually from the Actions tab.
+## GitHub setup
 
-Set the repository Actions variable `VITE_API_BASE_URL` to the public API origin before building the app, for example `https://api.example.com`. This value is included in the public frontend bundle and must not contain credentials or other secrets.
+1. In repository **Settings → Pages**, set the source to **GitHub Actions**.
+2. In **Settings → Secrets and variables → Actions → Variables**, set `VITE_API_BASE_URL` to `https://api.waredigitise.com`.
+3. Add Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+4. Push to `github-pages-cloudflare` to publish the frontend. The **Deploy Cloudflare API** workflow is manual; run it from the Actions tab after configuring the Cloudflare account.
 
-GitHub Pages only hosts static files. It cannot run `mainframe-app/server.mjs`, provide the SQLite database, handle account authentication, or send account emails. The current API is still the Node.js/SQLite server; the Cloudflare backend port is a separate required step before `/app/` can sign in or persist shared warehouse data. The API host must allow credentialed CORS requests from the Pages origin for session cookies to work.
+## Cloudflare setup
 
-Do not put database credentials, setup keys, or email-provider keys in GitHub Actions variables prefixed with `VITE_`; those are compiled into browser-visible JavaScript. Configure backend secrets only in the backend provider.
+The Worker config claims the custom domain `api.waredigitise.com`, which requires `waredigitise.com` to be an active zone in the same Cloudflare account. Add the domain to Cloudflare and update its nameservers at your registrar. Preserve the GitHub Pages DNS records in Cloudflare: the four GitHub Pages apex A records and the `www` CNAME to `gurushanthan.github.io`. Keep those records DNS-only. Wrangler creates the API custom-domain record and certificate when the Worker is deployed.
+
+Before deploying, configure these Worker secrets in Cloudflare:
+
+- `WAREDIGITISE_SETUP_KEY`: a random value at least 32 characters long, used once to create the first administrator.
+- `RESEND_API_KEY` and `RESEND_FROM`: required for account verification, recovery, and invitations in production.
+
+The Worker has a 100,000-request daily free allowance and SQLite storage/row limits. Free-tier limits are not unlimited; excess usage can cause API requests to fail until the allowance resets.
+
+## Important
+
+The API base URL is compiled into public JavaScript and must contain only the public API origin, never credentials. Keep setup keys and email-provider keys in Cloudflare Worker secrets, not in GitHub variables or any `VITE_` variable. The existing Node server remains available for local development and other hosts; the Cloudflare Worker uses the same API routes with Durable Object SQLite storage.

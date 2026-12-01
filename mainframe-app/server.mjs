@@ -5,14 +5,16 @@ import { createReadStream, mkdirSync, statSync } from 'node:fs'
 import { dirname, extname, isAbsolute, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const root = dirname(fileURLToPath(import.meta.url))
-const configuredDbPath = process.env.WAREDIGITISE_DB
-if (process.env.NODE_ENV === 'production' && (!configuredDbPath || !isAbsolute(configuredDbPath))) {
+const root = globalThis.__WAREDIGITISE_CLOUDFLARE__ ? '/' : dirname(fileURLToPath(import.meta.url))
+const env = globalThis.__WAREDIGITISE_ENV__ || process.env
+const injectedDatabase = globalThis.__WAREDIGITISE_DATABASE__
+const configuredDbPath = env.WAREDIGITISE_DB
+if (!injectedDatabase && env.NODE_ENV === 'production' && (!configuredDbPath || !isAbsolute(configuredDbPath))) {
   throw new Error('Production requires WAREDIGITISE_DB to be an absolute path on persistent storage.')
 }
 const dbPath = configuredDbPath ? resolve(configuredDbPath) : join(root, 'data', 'waredigitise.sqlite')
-mkdirSync(dirname(dbPath), { recursive: true })
-const db = new DatabaseSync(dbPath)
+if (!injectedDatabase) mkdirSync(dirname(dbPath), { recursive: true })
+const db = injectedDatabase || new DatabaseSync(dbPath)
 db.exec(`PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS warehouses (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, active INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT NOT NULL, username TEXT, email TEXT NOT NULL UNIQUE COLLATE NOCASE, email_verified INTEGER NOT NULL DEFAULT 0, role TEXT NOT NULL CHECK(role IN ('super_admin','warehouse_admin','staff')), warehouse_id TEXT REFERENCES warehouses(id), password_salt TEXT, password_hash TEXT, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL);
@@ -35,14 +37,27 @@ CREATE INDEX IF NOT EXISTS stocks_stage_idx ON stocks(stage);
 CREATE INDEX IF NOT EXISTS loads_warehouse_idx ON loads(warehouse_id, received_at);
 CREATE INDEX IF NOT EXISTS processing_runs_warehouse_idx ON processing_runs(warehouse_id, created_at);`)
 
-if (!db.prepare('PRAGMA table_info(users)').all().some(column => column.name === 'username')) db.exec('ALTER TABLE users ADD COLUMN username TEXT')
-if (!db.prepare('PRAGMA table_info(users)').all().some(column => column.name === 'email_verified')) db.exec('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0')
+if (!injectedDatabase && !db.prepare('PRAGMA table_info(users)').all().some(column => column.name === 'username')) db.exec('ALTER TABLE users ADD COLUMN username TEXT')
+if (!injectedDatabase && !db.prepare('PRAGMA table_info(users)').all().some(column => column.name === 'email_verified')) db.exec('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0')
 db.exec("UPDATE users SET email_verified=1 WHERE email LIKE '%@local.waredigitise' OR email LIKE '%@local.invalid'")
-if (!db.prepare('PRAGMA table_info(stocks)').all().some(column => column.name === 'total_items')) db.exec('ALTER TABLE stocks ADD COLUMN total_items INTEGER')
-if (!db.prepare('PRAGMA table_info(processing_products)').all().some(column => column.name === 'total_items')) db.exec('ALTER TABLE processing_products ADD COLUMN total_items INTEGER')
-if (!db.prepare('PRAGMA table_info(invitations)').all().some(column => column.name === 'page_access')) db.exec("ALTER TABLE invitations ADD COLUMN page_access TEXT NOT NULL DEFAULT ''")
+if (!injectedDatabase && !db.prepare('PRAGMA table_info(stocks)').all().some(column => column.name === 'total_items')) db.exec('ALTER TABLE stocks ADD COLUMN total_items INTEGER')
+if (!injectedDatabase && !db.prepare('PRAGMA table_info(processing_products)').all().some(column => column.name === 'total_items')) db.exec('ALTER TABLE processing_products ADD COLUMN total_items INTEGER')
+if (!injectedDatabase && !db.prepare('PRAGMA table_info(invitations)').all().some(column => column.name === 'page_access')) db.exec("ALTER TABLE invitations ADD COLUMN page_access TEXT NOT NULL DEFAULT ''")
 db.exec('CREATE INDEX IF NOT EXISTS dispatch_runs_warehouse_idx ON dispatch_runs(warehouse_id, dispatched_at)')
 db.exec("UPDATE users SET username=email WHERE username IS NULL OR username=''; CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users(username COLLATE NOCASE)")
+
+const transact = (callback) => {
+  if (typeof db.transactionSync === 'function') return db.transactionSync(callback)
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const result = callback()
+    db.exec('COMMIT')
+    return result
+  } catch (error) {
+    try { db.exec('ROLLBACK') } catch {}
+    throw error
+  }
+}
 
 const warehouses = [['wh-london', 'London Central'], ['wh-manchester', 'Manchester North'], ['wh-bristol', 'Bristol West']]
 for (const [id, name] of warehouses) db.prepare('INSERT OR IGNORE INTO warehouses(id,name) VALUES(?,?)').run(id, name)
@@ -74,10 +89,31 @@ for (const member of db.prepare("SELECT id FROM users WHERE role='staff'").all()
   if (!db.prepare('SELECT 1 FROM user_page_access WHERE user_id=?').get(member.id)) setPageAccess(member.id,pageIds)
 }
 const sha = (value) => createHash('sha256').update(value).digest('hex')
-const passwordHash = (password, salt = randomBytes(16).toString('hex')) => ({ salt, hash: scryptSync(password, salt, 64).toString('hex') })
-const validPassword = (password, salt, expected) => { const actual = scryptSync(password, salt, 64); const target = Buffer.from(expected, 'hex'); return actual.length === target.length && timingSafeEqual(actual, target) }
+const passwordHash = async (password) => {
+  if (!globalThis.__WAREDIGITISE_CLOUDFLARE__) {
+    const salt = randomBytes(16).toString('hex')
+    return { salt, hash: scryptSync(password, salt, 64).toString('hex') }
+  }
+  const salt = randomBytes(16)
+  const key = await globalThis.crypto.subtle.importKey('raw', Buffer.from(password), 'PBKDF2', false, ['deriveBits'])
+  const bits = await globalThis.crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 600_000, hash: 'SHA-256' }, key, 512)
+  return { salt: `pbkdf2-sha256$${salt.toString('hex')}`, hash: Buffer.from(bits).toString('hex') }
+}
+const validPassword = async (password, salt, expected) => {
+  let actual
+  if (salt.startsWith('pbkdf2-sha256$')) {
+    const key = await globalThis.crypto.subtle.importKey('raw', Buffer.from(password), 'PBKDF2', false, ['deriveBits'])
+    const saltBytes = Buffer.from(salt.slice('pbkdf2-sha256$'.length), 'hex')
+    const bits = await globalThis.crypto.subtle.deriveBits({ name: 'PBKDF2', salt: saltBytes, iterations: 600_000, hash: 'SHA-256' }, key, 512)
+    actual = Buffer.from(bits)
+  } else {
+    actual = scryptSync(password, salt, 64)
+  }
+  const target = Buffer.from(expected, 'hex')
+  return actual.length === target.length && timingSafeEqual(actual, target)
+}
 const parseCookies = (header = '') => Object.fromEntries(header.split(';').map(part => part.trim().split(/=(.*)/s)).filter(([key, value]) => key && value !== undefined).map(([key, value]) => [key, decodeURIComponent(value)]))
-const cookie = (token, maxAge) => `wd_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`
+const cookie = (token, maxAge) => `wd_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${env.NODE_ENV === 'production' ? '; Secure' : ''}`
 const readBody = (req) => new Promise((resolve, reject) => { let data = ''; req.on('data', chunk => { data += chunk; if (data.length > 1_000_000) reject(new Error('Request too large')) }); req.on('end', () => { try { resolve(data ? JSON.parse(data) : {}) } catch { reject(new Error('Invalid JSON')) } }); req.on('error', reject) })
 const send = (res, status, value, headers = {}) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers }); res.end(JSON.stringify(value)) }
 const fail = (res, status, message) => send(res, status, { error: message })
@@ -150,12 +186,12 @@ const scopeWarehouse = (user, requested) => user.role === 'super_admin' ? reques
 const canManage = (user) => user.role === 'super_admin' || user.role === 'warehouse_admin'
 const clean = (value, max = 160) => typeof value === 'string' ? value.trim().slice(0, max) : ''
 const validEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
-const appBaseUrl = (process.env.WAREDIGITISE_APP_URL || 'http://localhost:5173').replace(/\/$/, '')
+const appBaseUrl = (env.WAREDIGITISE_APP_URL || 'http://localhost:5173').replace(/\/$/, '')
 const publicAppUrlReady = () => {
-  try { return new URL(process.env.WAREDIGITISE_APP_URL || '').protocol === 'https:' }
+  try { return new URL(env.WAREDIGITISE_APP_URL || '').protocol === 'https:' }
   catch { return false }
 }
-const emailReady = () => Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM && (process.env.NODE_ENV !== 'production' || publicAppUrlReady()))
+const emailReady = () => Boolean(env.RESEND_API_KEY && env.RESEND_FROM && (env.NODE_ENV !== 'production' || publicAppUrlReady()))
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char])
 const rateLimits = new Map()
 const rateLimited = (key, max = 5, windowMs = 15 * 60_000) => {
@@ -174,23 +210,36 @@ const createAuthToken = (userId, kind) => {
 const deliverAuthEmail = async ({ to, subject, heading, message, button, url }) => {
   const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:32px auto;padding:32px;color:#17324b;border:1px solid #dbe4ec;border-radius:16px"><p style="font-weight:800;color:#25567c;letter-spacing:.08em">WAREDIGITISE</p><h1 style="font-size:24px">${escapeHtml(heading)}</h1><p style="font-size:16px;line-height:1.6;color:#496176">${escapeHtml(message)}</p><p style="margin:28px 0"><a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 20px;background:#275a94;color:#fff;text-decoration:none;border-radius:8px;font-weight:700">${escapeHtml(button)}</a></p><p style="font-size:13px;color:#66798c">This link expires in 30 minutes and can only be used once. If you did not request this, you can ignore this email.</p><p style="font-size:12px;color:#8291a0;word-break:break-all">If the button does not work, open this link:<br>${escapeHtml(url)}</p></div>`
   if (emailReady()) {
-    const response = await fetch('https://api.resend.com/emails', { method:'POST', headers:{ Authorization:`Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type':'application/json' }, body:JSON.stringify({ from:process.env.RESEND_FROM, to:[to], subject, html }) })
+    const response = await fetch('https://api.resend.com/emails', { method:'POST', headers:{ Authorization:`Bearer ${env.RESEND_API_KEY}`, 'Content-Type':'application/json' }, body:JSON.stringify({ from:env.RESEND_FROM, to:[to], subject, html }) })
     if (!response.ok) throw new Error(`Email provider rejected the message (${response.status}).`)
     return { developmentLink: null }
   }
-  if (process.env.NODE_ENV === 'production') throw new Error('Email delivery is not configured.')
+  if (env.NODE_ENV === 'production') throw new Error('Email delivery is not configured.')
   return { developmentLink: url }
 }
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url || '/', 'http://localhost')
   const route = url.pathname
+  const allowedOrigin = env.WAREDIGITISE_ALLOWED_ORIGIN
+  if (allowedOrigin && req.headers.origin === allowedOrigin) {
+    res.setHeader('Access-Control-Allow-Origin', allowedOrigin)
+    res.setHeader('Access-Control-Allow-Credentials', 'true')
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS')
+    res.setHeader('Vary', 'Origin')
+  }
   try {
+    if (req.method === 'OPTIONS' && route.startsWith('/api/')) {
+      res.writeHead(204)
+      res.end()
+      return
+    }
     if (serveStaticRequest(req, res, route)) return
     if (req.method === 'GET' && route === '/api/health') return send(res, 200, { ok: true })
     if (req.method === 'GET' && route === '/api/auth/status') {
       const setupRequired = !db.prepare("SELECT 1 FROM users WHERE role='super_admin'").get()
-      return send(res, 200, { setupRequired, setupKeyRequired: setupRequired && process.env.NODE_ENV === 'production' })
+      return send(res, 200, { setupRequired, setupKeyRequired: setupRequired && env.NODE_ENV === 'production' })
     }
     if (req.method === 'POST' && route === '/api/auth/signup') {
       if (!db.prepare("SELECT 1 FROM users WHERE role='super_admin'").get()) return fail(res, 403, 'Complete the initial WareDigitise administrator setup before opening workspace registration.')
@@ -198,19 +247,18 @@ const server = createServer(async (req, res) => {
       const name = clean(body.name, 100), email = clean(body.email, 200).toLowerCase(), warehouseName = clean(body.warehouse, 120), password = String(body.password || '')
       if (name.length < 2 || !validEmail(email) || !warehouseName || password.length < 12) return fail(res, 400, 'Enter your name, a valid email, workspace name, and a password with at least 12 characters.')
       if (rateLimited(`signup:${req.socket.remoteAddress}` , 5)) return fail(res,429,'Too many signup attempts. Please wait and try again.')
-      if (process.env.NODE_ENV === 'production' && !emailReady()) return fail(res,503,'Workspace registration is temporarily unavailable. Please contact WareDigitise support.')
+      if (env.NODE_ENV === 'production' && !emailReady()) return fail(res,503,'Workspace registration is temporarily unavailable. Please contact WareDigitise support.')
       if (db.prepare('SELECT 1 FROM users WHERE email=? COLLATE NOCASE').get(email)) return fail(res, 409, 'An account with this email already exists. Sign in instead.')
-      const warehouseId = id('wh'), userId = id('usr'), now = new Date().toISOString(), credentials = passwordHash(password)
+      const warehouseId = id('wh'), userId = id('usr'), now = new Date().toISOString(), credentials = await passwordHash(password)
       let verificationToken
       try {
-        db.exec('BEGIN IMMEDIATE')
-        db.prepare('INSERT INTO warehouses(id,name) VALUES(?,?)').run(warehouseId, warehouseName)
-        seedWarehouseCatalog(warehouseId)
-        db.prepare('INSERT INTO users(id,name,username,email,email_verified,role,warehouse_id,password_salt,password_hash,created_at) VALUES(?,?,?,?,0,\'warehouse_admin\',?,?,?,?)').run(userId, name, email, email, warehouseId, credentials.salt, credentials.hash, now)
-        verificationToken = createAuthToken(userId,'verify_email')
-        db.exec('COMMIT')
+        verificationToken = transact(() => {
+          db.prepare('INSERT INTO warehouses(id,name) VALUES(?,?)').run(warehouseId, warehouseName)
+          seedWarehouseCatalog(warehouseId)
+          db.prepare('INSERT INTO users(id,name,username,email,email_verified,role,warehouse_id,password_salt,password_hash,created_at) VALUES(?,?,?,?,0,\'warehouse_admin\',?,?,?,?)').run(userId, name, email, email, warehouseId, credentials.salt, credentials.hash, now)
+          return createAuthToken(userId,'verify_email')
+        })
       } catch (error) {
-        try { db.exec('ROLLBACK') } catch {}
         if (String(error).includes('UNIQUE')) return fail(res, 409, 'That email or warehouse name is already in use.')
         throw error
       }
@@ -240,11 +288,11 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === 'POST' && route === '/api/auth/resend-verification') {
       const started=Date.now(), email=clean((await readBody(req)).email,200).toLowerCase(), ip=req.socket.remoteAddress || 'unknown'
-      if (process.env.NODE_ENV==='production' && !emailReady()) return fail(res,503,'Email confirmation is temporarily unavailable. Please contact WareDigitise support.')
+      if (env.NODE_ENV==='production' && !emailReady()) return fail(res,503,'Email confirmation is temporarily unavailable. Please contact WareDigitise support.')
       let developmentLink=null
       if (validEmail(email) && !rateLimited(`verify-ip:${ip}`,20) && !rateLimited(`verify:${ip}:${sha(email)}`,4)) {
         const pendingUser=db.prepare('SELECT id,name,email FROM users WHERE email=? COLLATE NOCASE AND active=1 AND email_verified=0').get(email)
-        if (pendingUser && (emailReady() || process.env.NODE_ENV!=='production')) {
+        if (pendingUser && (emailReady() || env.NODE_ENV!=='production')) {
           const token=createAuthToken(pendingUser.id,'verify_email'), url=`${appBaseUrl}/?verify-email=${encodeURIComponent(token)}`
           try { developmentLink=(await deliverAuthEmail({to:email,subject:'Confirm your WareDigitise email',heading:'Confirm your email address',message:`Hello ${pendingUser.name}, confirm this email address to activate your WareDigitise account.`,button:'Confirm email',url})).developmentLink }
           catch(error) { db.prepare('DELETE FROM auth_tokens WHERE token_hash=?').run(sha(token)); console.error('Verification email delivery failed:',error) }
@@ -255,11 +303,11 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === 'POST' && route === '/api/auth/forgot-password') {
       const started=Date.now(), body=await readBody(req), email=clean(body.email,200).toLowerCase(), ip=req.socket.remoteAddress || 'unknown'
-      if (process.env.NODE_ENV==='production' && !emailReady()) return fail(res,503,'Password recovery is temporarily unavailable. Please contact WareDigitise support.')
+      if (env.NODE_ENV==='production' && !emailReady()) return fail(res,503,'Password recovery is temporarily unavailable. Please contact WareDigitise support.')
       let developmentLink=null, deliveryMode='none'
       if (validEmail(email) && !rateLimited(`recovery-ip:${ip}`,30) && !rateLimited(`recovery:${ip}:${sha(email)}`,4)) {
         const recoveryUser=db.prepare('SELECT id FROM users WHERE email=? COLLATE NOCASE AND active=1 AND email_verified=1').get(email)
-        if (recoveryUser && !email.endsWith('@local.waredigitise') && !email.endsWith('@local.invalid') && (emailReady() || process.env.NODE_ENV !== 'production')) {
+        if (recoveryUser && !email.endsWith('@local.waredigitise') && !email.endsWith('@local.invalid') && (emailReady() || env.NODE_ENV !== 'production')) {
           const token=createAuthToken(recoveryUser.id,'password_reset'), url=`${appBaseUrl}/?reset-password=${encodeURIComponent(token)}`
           try {
             const delivery=await deliverAuthEmail({to:email,subject:'Reset your WareDigitise password',heading:'Reset your password',message:'We received a request to reset the password for your WareDigitise account.',button:'Choose a new password',url})
@@ -276,27 +324,27 @@ const server = createServer(async (req, res) => {
       if (password.length<12) return fail(res,400,'Choose a password with at least 12 characters.')
       const reset=db.prepare("SELECT user_id FROM auth_tokens WHERE token_hash=? AND kind='password_reset' AND expires_at>?").get(sha(token),Date.now())
       if (!reset) return fail(res,400,'This reset link has expired or has already been used. Request a new one.')
-      const credentials=passwordHash(password)
-      db.exec('BEGIN IMMEDIATE')
-      try {
+      const credentials=await passwordHash(password)
+      const updated = transact(() => {
         const result=db.prepare('UPDATE users SET password_salt=?,password_hash=? WHERE id=? AND active=1 AND email_verified=1').run(credentials.salt,credentials.hash,reset.user_id)
-        if (!result.changes) { db.exec('ROLLBACK'); return fail(res,400,'This account is no longer available.') }
+        if (!result.changes) return false
         db.prepare('DELETE FROM auth_tokens WHERE user_id=?').run(reset.user_id)
         db.prepare('DELETE FROM sessions WHERE user_id=?').run(reset.user_id)
-        db.exec('COMMIT')
-      } catch(error) { db.exec('ROLLBACK'); throw error }
+        return true
+      })
+      if (!updated) return fail(res,400,'This account is no longer available.')
       if (emailReady()) {
         const resetUser=db.prepare('SELECT name,email FROM users WHERE id=?').get(reset.user_id)
         const html=`<div style="font-family:Arial,sans-serif;max-width:560px;margin:32px auto;padding:32px;color:#17324b;border:1px solid #dbe4ec;border-radius:16px"><p style="font-weight:800;color:#25567c">WAREDIGITISE</p><h1>Password changed</h1><p>Hello ${escapeHtml(resetUser.name)}, your WareDigitise password was changed. If this was not you, contact your workspace administrator or WareDigitise support immediately.</p></div>`
-        void fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${process.env.RESEND_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({from:process.env.RESEND_FROM,to:[resetUser.email],subject:'Your WareDigitise password was changed',html})}).catch(error=>console.error('Password change notification failed:',error))
+        void fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({from:env.RESEND_FROM,to:[resetUser.email],subject:'Your WareDigitise password was changed',html})}).catch(error=>console.error('Password change notification failed:',error))
       }
       return send(res,200,{message:'Your password has been changed. Sign in with your new password.'})
     }
     if (req.method === 'POST' && route === '/api/auth/setup') {
       const body = await readBody(req)
       if (db.prepare("SELECT 1 FROM users WHERE role='super_admin'").get()) return fail(res, 409, 'Administrator setup is already complete.')
-      if (process.env.NODE_ENV === 'production') {
-        const setupKey = process.env.WAREDIGITISE_SETUP_KEY || ''
+      if (env.NODE_ENV === 'production') {
+        const setupKey = env.WAREDIGITISE_SETUP_KEY || ''
         if (setupKey.length < 32) return fail(res, 503, 'Initial administrator setup is unavailable until a strong setup key is configured.')
         if (rateLimited(`setup:${req.socket.remoteAddress}`, 5)) return fail(res, 429, 'Too many setup attempts. Please wait and try again.')
         const suppliedKeyHash = Buffer.from(sha(String(body.setupKey || '')), 'hex')
@@ -306,18 +354,19 @@ const server = createServer(async (req, res) => {
       const name = clean(body.name, 100), email = clean(body.email, 200).toLowerCase(), password = String(body.password || '')
       if (name.length < 2 || !validEmail(email) || password.length < 12) return fail(res, 400, 'Enter your name, a valid email address, and a password with at least 12 characters.')
       if (db.prepare('SELECT 1 FROM users WHERE username=? COLLATE NOCASE OR email=? COLLATE NOCASE').get(email, email)) return fail(res, 409, 'That email address is already in use.')
-      const creds = passwordHash(password), userId = id('usr'), now = new Date().toISOString()
+      const creds = await passwordHash(password), userId = id('usr'), now = new Date().toISOString()
+      let verificationToken
       try {
-        db.exec('BEGIN IMMEDIATE')
-        if (db.prepare("SELECT 1 FROM users WHERE role='super_admin'").get()) { db.exec('ROLLBACK'); return fail(res, 409, 'Administrator setup is already complete.') }
-        db.prepare('INSERT INTO users(id,name,username,email,email_verified,role,warehouse_id,password_salt,password_hash,created_at) VALUES(?,?,?,?,0,\'super_admin\',NULL,?,?,?)').run(userId, name, email, email, creds.salt, creds.hash, now)
-        const verificationToken=createAuthToken(userId,'verify_email')
-        db.exec('COMMIT')
+        verificationToken = transact(() => {
+          if (db.prepare("SELECT 1 FROM users WHERE role='super_admin'").get()) return null
+          db.prepare('INSERT INTO users(id,name,username,email,email_verified,role,warehouse_id,password_salt,password_hash,created_at) VALUES(?,?,?,?,0,\'super_admin\',NULL,?,?,?)').run(userId, name, email, email, creds.salt, creds.hash, now)
+          return createAuthToken(userId,'verify_email')
+        })
+        if (!verificationToken) return fail(res, 409, 'Administrator setup is already complete.')
         const url=`${appBaseUrl}/?verify-email=${encodeURIComponent(verificationToken)}`
         const delivery=await deliverAuthEmail({to:email,subject:'Confirm your WareDigitise administrator account',heading:'Confirm your administrator email',message:`Hello ${name}, confirm this email address to activate the WareDigitise administrator account.`,button:'Confirm administrator account',url})
         return send(res,202,{message:'Check your email for a confirmation link. The administrator account is not active until email is confirmed.',developmentLink:delivery.developmentLink})
       } catch (error) {
-        try { db.exec('ROLLBACK') } catch {}
         db.prepare('DELETE FROM auth_tokens WHERE user_id=?').run(userId)
         db.prepare('DELETE FROM users WHERE id=?').run(userId)
         console.error('Administrator verification email failed:',error)
@@ -329,7 +378,7 @@ const server = createServer(async (req, res) => {
       const loginLimitKey = `login:${req.socket.remoteAddress}:${sha(login)}`
       if (rateLimited(loginLimitKey, 8)) return fail(res, 429, 'Too many sign-in attempts. Please wait and try again.')
       const user = db.prepare('SELECT * FROM users WHERE (email=? OR username=? COLLATE NOCASE) AND active=1').get(login, login)
-      if (!user?.password_hash || !validPassword(password, user.password_salt, user.password_hash)) return fail(res, 401, 'Email or password is incorrect.')
+      if (!user?.password_hash || !await validPassword(password, user.password_salt, user.password_hash)) return fail(res, 401, 'Email or password is incorrect.')
       rateLimits.delete(loginLimitKey)
       if (!user.email_verified) return fail(res,403,'Confirm your email address before signing in. Check your inbox for the confirmation link.')
       const token = randomBytes(32).toString('base64url')
@@ -352,23 +401,23 @@ const server = createServer(async (req, res) => {
       const username = clean(body.username, 80), password = String(body.password || '')
       if (username.length < 2 || /\p{Cc}/u.test(username)) return fail(res,400,'Choose a username with at least 2 characters.')
       if (password.length < 12) return fail(res, 400, 'Choose a password with at least 12 characters.')
-      const credentials = passwordHash(password), userId = id('usr'), now = new Date().toISOString()
+      const credentials = await passwordHash(password), userId = id('usr'), now = new Date().toISOString()
       try {
-        db.exec('BEGIN IMMEDIATE')
-        const invitation = db.prepare('SELECT * FROM invitations WHERE token_hash=? AND expires_at>?').get(invitationToken,Date.now())
-        if (!invitation) { db.exec('ROLLBACK'); return fail(res,404,'This invitation has expired or has already been used.') }
-        if (db.prepare('SELECT 1 FROM users WHERE email=? COLLATE NOCASE OR username=? COLLATE NOCASE').get(invitation.email,username)) {
-          db.exec('ROLLBACK')
-          return fail(res,409,'That email address or username is already in use.')
-        }
-        db.prepare('INSERT INTO users(id,name,username,email,email_verified,role,warehouse_id,password_salt,password_hash,created_at) VALUES(?,?,?,?,1,?,?,?,?,?)').run(userId,invitation.name,username,invitation.email.toLowerCase(),invitation.role,invitation.warehouse_id,credentials.salt,credentials.hash,now)
-        let invitedPages=[]
-        try { invitedPages=invitation.page_access?JSON.parse(invitation.page_access):[] } catch {}
-        setPageAccess(userId,invitation.role==='warehouse_admin'?pageIds:invitedPages.filter(page=>pageIds.includes(page)))
-        db.prepare('DELETE FROM invitations WHERE token_hash=?').run(invitation.token_hash)
-        db.exec('COMMIT')
+        const outcome = transact(() => {
+          const invitation = db.prepare('SELECT * FROM invitations WHERE token_hash=? AND expires_at>?').get(invitationToken,Date.now())
+          if (!invitation) return { status: 404, message: 'This invitation has expired or has already been used.' }
+          if (db.prepare('SELECT 1 FROM users WHERE email=? COLLATE NOCASE OR username=? COLLATE NOCASE').get(invitation.email,username)) {
+            return { status: 409, message: 'That email address or username is already in use.' }
+          }
+          db.prepare('INSERT INTO users(id,name,username,email,email_verified,role,warehouse_id,password_salt,password_hash,created_at) VALUES(?,?,?,?,1,?,?,?,?,?)').run(userId,invitation.name,username,invitation.email.toLowerCase(),invitation.role,invitation.warehouse_id,credentials.salt,credentials.hash,now)
+          let invitedPages=[]
+          try { invitedPages=invitation.page_access?JSON.parse(invitation.page_access):[] } catch {}
+          setPageAccess(userId,invitation.role==='warehouse_admin'?pageIds:invitedPages.filter(page=>pageIds.includes(page)))
+          db.prepare('DELETE FROM invitations WHERE token_hash=?').run(invitation.token_hash)
+          return { status: 201 }
+        })
+        if (outcome.status !== 201) return fail(res,outcome.status,outcome.message)
       } catch (error) {
-        try { db.exec('ROLLBACK') } catch {}
         if (String(error).includes('UNIQUE')) return fail(res,409,'That email address or username is already in use.')
         throw error
       }
@@ -455,16 +504,15 @@ const server = createServer(async (req, res) => {
       if (warehouses.length!==1 || (user.role!=='super_admin' && warehouses[0]!==user.warehouse_id)) return fail(res,403,'Select received stock from one assigned warehouse.')
       const runId=id('process'), now=new Date().toISOString()
       try {
-        db.exec('BEGIN IMMEDIATE')
-        db.prepare('INSERT INTO processing_runs(id,warehouse_id,created_by,created_at) VALUES(?,?,?,?)').run(runId,warehouses[0],user.id,now)
-        const linkStock=db.prepare('INSERT INTO processing_run_stocks(run_id,stock_id) VALUES(?,?)')
-        for (const stockId of stockIds) linkStock.run(runId,stockId)
-        const addProduct=db.prepare('INSERT INTO processing_products(id,run_id,name,weight_kg,total_items,note) VALUES(?,?,?,?,?,?)')
-        for (const product of products) addProduct.run(id('product'),runId,product.name,product.weightKg,product.totalItems,product.note)
-        db.prepare(`UPDATE stocks SET stage='Processing',updated_at=? WHERE id IN (${stockIds.map(()=>'?').join(',')}) AND stage='Received'`).run(now,...stockIds)
-        db.exec('COMMIT')
+        transact(() => {
+          db.prepare('INSERT INTO processing_runs(id,warehouse_id,created_by,created_at) VALUES(?,?,?,?)').run(runId,warehouses[0],user.id,now)
+          const linkStock=db.prepare('INSERT INTO processing_run_stocks(run_id,stock_id) VALUES(?,?)')
+          for (const stockId of stockIds) linkStock.run(runId,stockId)
+          const addProduct=db.prepare('INSERT INTO processing_products(id,run_id,name,weight_kg,total_items,note) VALUES(?,?,?,?,?,?)')
+          for (const product of products) addProduct.run(id('product'),runId,product.name,product.weightKg,product.totalItems,product.note)
+          db.prepare(`UPDATE stocks SET stage='Processing',updated_at=? WHERE id IN (${stockIds.map(()=>'?').join(',')}) AND stage='Received'`).run(now,...stockIds)
+        })
       } catch (error) {
-        db.exec('ROLLBACK')
         if (String(error).includes('UNIQUE')) return fail(res,409,'A selected stock item has already been processed.')
         throw error
       }
@@ -499,13 +547,11 @@ const server = createServer(async (req, res) => {
         }
       }
       const now = new Date().toISOString(), loadId = id('load')
-      db.exec('BEGIN IMMEDIATE')
-      try {
+      transact(() => {
         db.prepare('INSERT INTO loads(id,supplier,reference,code,product_type,category,notes,warehouse_id,received_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run(loadId,supplier,reference,code,productType,category,notes,warehouseId,now,user.id)
         const insert = db.prepare(`INSERT INTO stocks(id,load_id,position,gross_weight,package_weight,net_weight,total_items,note,stage,updated_at) VALUES(?,?,?,?,?,?,?,?,'Received',?)`)
         lines.forEach((line,index) => insert.run(clean(line.stockNumber,80),loadId,index+1,Number(line.grossWeightKg),line.packageWeightKg == null ? null : Number(line.packageWeightKg),line.netWeightKg == null ? null : Number(line.netWeightKg),line.totalItems == null || line.totalItems === '' ? null : Number(line.totalItems),clean(line.note,1000),now))
-        db.exec('COMMIT')
-      } catch (error) { db.exec('ROLLBACK'); throw error }
+      })
       return send(res, 201, { loadId, receivedAt: now, stockCount: lines.length })
     }
     if (req.method === 'GET' && route === '/api/dispatch') {
@@ -526,20 +572,25 @@ const server = createServer(async (req, res) => {
       if (!reference) return fail(res,400,'Enter a dispatch reference before confirming dispatch.')
       const now = new Date().toISOString()
       const dispatchId = id('dispatch')
-      db.exec('BEGIN IMMEDIATE')
       try {
-        const rows = db.prepare(`SELECT s.id,s.stage,l.warehouse_id AS warehouseId FROM stocks s JOIN loads l ON l.id=s.load_id WHERE s.id IN (${stockIds.map(() => '?').join(',')})`).all(...stockIds)
-        if (rows.length !== stockIds.length) { db.exec('ROLLBACK'); return fail(res,404,'One or more selected stock items could not be found.') }
-        if (rows.some(stock => stock.stage !== 'Ready to dispatch')) { db.exec('ROLLBACK'); return fail(res,409,'Every selected stock item must be ready to dispatch.') }
-        const warehouseIds = [...new Set(rows.map(stock => stock.warehouseId))]
-        if (warehouseIds.length !== 1 || (user.role !== 'super_admin' && warehouseIds[0] !== user.warehouse_id)) { db.exec('ROLLBACK'); return fail(res,403,'Select ready stock from one assigned warehouse.') }
-        db.prepare('INSERT INTO dispatch_runs(id,warehouse_id,created_by,dispatch_reference,carrier,notes,dispatched_at) VALUES(?,?,?,?,?,?,?)').run(dispatchId,warehouseIds[0],user.id,reference,carrier,notes,now)
-        const linkStock = db.prepare('INSERT INTO dispatch_run_stocks(run_id,stock_id) VALUES(?,?)')
-        for (const stockId of stockIds) linkStock.run(dispatchId,stockId)
-        const updated = db.prepare(`UPDATE stocks SET stage='Dispatched',updated_at=? WHERE stage='Ready to dispatch' AND id IN (${stockIds.map(() => '?').join(',')})`).run(now,...stockIds)
-        if (updated.changes !== stockIds.length) { db.exec('ROLLBACK'); return fail(res,409,'Some stock changed before dispatch could be recorded. Refresh and review your selection.') }
-        db.exec('COMMIT')
-      } catch (error) { db.exec('ROLLBACK'); throw error }
+        const outcome = transact(() => {
+          const rows = db.prepare(`SELECT s.id,s.stage,l.warehouse_id AS warehouseId FROM stocks s JOIN loads l ON l.id=s.load_id WHERE s.id IN (${stockIds.map(() => '?').join(',')})`).all(...stockIds)
+          if (rows.length !== stockIds.length) return { status: 404, message: 'One or more selected stock items could not be found.' }
+          if (rows.some(stock => stock.stage !== 'Ready to dispatch')) return { status: 409, message: 'Every selected stock item must be ready to dispatch.' }
+          const warehouseIds = [...new Set(rows.map(stock => stock.warehouseId))]
+          if (warehouseIds.length !== 1 || (user.role !== 'super_admin' && warehouseIds[0] !== user.warehouse_id)) return { status: 403, message: 'Select ready stock from one assigned warehouse.' }
+          db.prepare('INSERT INTO dispatch_runs(id,warehouse_id,created_by,dispatch_reference,carrier,notes,dispatched_at) VALUES(?,?,?,?,?,?,?)').run(dispatchId,warehouseIds[0],user.id,reference,carrier,notes,now)
+          const linkStock = db.prepare('INSERT INTO dispatch_run_stocks(run_id,stock_id) VALUES(?,?)')
+          for (const stockId of stockIds) linkStock.run(dispatchId,stockId)
+          const updated = db.prepare(`UPDATE stocks SET stage='Dispatched',updated_at=? WHERE stage='Ready to dispatch' AND id IN (${stockIds.map(() => '?').join(',')})`).run(now,...stockIds)
+          if (updated.changes !== stockIds.length) throw Object.assign(new Error('Some stock changed before dispatch could be recorded. Refresh and review your selection.'), { status: 409 })
+          return null
+        })
+        if (outcome) return fail(res,outcome.status,outcome.message)
+      } catch (error) {
+        if ((error).status) return fail(res,error.status,error.message)
+        throw error
+      }
       return send(res,200,{dispatchId,dispatchedCount:stockIds.length,dispatchedAt:now})
     }
     const stageMatch = route.match(/^\/api\/stocks\/([^/]+)\/stage$/)
@@ -612,7 +663,7 @@ const server = createServer(async (req, res) => {
       const body = await readBody(req), name = clean(body.name,100), email = clean(body.email,200).toLowerCase(), role = body.role, warehouseId = scopeWarehouse(user, body.warehouseId)
       if (name.length < 2 || !validEmail(email) || !warehouseId || !['staff','warehouse_admin'].includes(role) || (user.role === 'warehouse_admin' && role !== 'staff')) return fail(res, 400, 'Check the teammate details and access level.')
       if (!db.prepare('SELECT id FROM warehouses WHERE id=? AND active=1').get(warehouseId)) return fail(res,400,'Choose an active warehouse.')
-      if (process.env.NODE_ENV==='production' && !emailReady()) return fail(res,503,'Email delivery is not configured. The invitation was not created.')
+      if (env.NODE_ENV==='production' && !emailReady()) return fail(res,503,'Email delivery is not configured. The invitation was not created.')
       if (db.prepare('SELECT 1 FROM users WHERE email=?').get(email)) return fail(res, 409, 'A user with that email already exists.')
       if (db.prepare('SELECT 1 FROM invitations WHERE email=? COLLATE NOCASE AND expires_at>?').get(email,Date.now())) return fail(res,409,'An active invitation already exists for that email address.')
       const token = randomBytes(32).toString('base64url'), tokenHash = sha(token)
@@ -672,6 +723,9 @@ const server = createServer(async (req, res) => {
   }
 })
 
-const port = Number(process.env.PORT || 8787)
-const host = process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1'
-server.listen(port, host, () => console.log(`WareDigitise server listening on http://${host}:${port}`))
+const port = Number(env.PORT || 8787)
+const host = env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1'
+if (globalThis.__WAREDIGITISE_CLOUDFLARE__) server.listen(port)
+else server.listen(port, host, () => console.log(`WareDigitise server listening on http://${host}:${port}`))
+
+export { server }
