@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
-import { randomBytes, createHash, scryptSync, timingSafeEqual } from 'node:crypto'
+import { randomBytes, randomInt, createHash, scryptSync, timingSafeEqual } from 'node:crypto'
 import { createReadStream, mkdirSync, statSync } from 'node:fs'
 import { dirname, extname, isAbsolute, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -207,6 +207,26 @@ const createAuthToken = (userId, kind) => {
   db.prepare('INSERT INTO auth_tokens(token_hash,user_id,kind,expires_at,created_at) VALUES(?,?,?,?,?)').run(tokenHash,userId,kind,now + 30 * 60_000,new Date(now).toISOString())
   return token
 }
+
+const createVerificationCode = (userId) => {
+  const code = String(randomInt(100000, 1000000)), now = Date.now()
+  db.prepare('DELETE FROM auth_tokens WHERE expires_at<=?').run(now)
+  db.prepare('DELETE FROM auth_tokens WHERE user_id=? AND kind=?').run(userId, 'verify_email')
+  db.prepare('INSERT INTO auth_tokens(token_hash,user_id,kind,expires_at,created_at) VALUES(?,?,?,?,?)').run(sha(code), userId, 'verify_email', now + 30 * 60_000, now)
+  return code
+}
+
+const deliverVerificationCode = async ({ to, name, code }) => {
+  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:32px auto;padding:32px;color:#17324b;border:1px solid #dbe4ec;border-radius:16px"><p style="font-weight:800;color:#25567c;letter-spacing:.08em">WAREDIGITISE</p><h1 style="font-size:24px">Verify your email</h1><p style="font-size:16px;line-height:1.6;color:#496176">Hello ${escapeHtml(name)}, enter this code to finish creating your WareDigitise account:</p><p style="margin:28px 0;font-size:34px;font-weight:800;letter-spacing:8px;color:#17324b">${escapeHtml(code)}</p><p style="font-size:13px;color:#66798c">This code expires in 30 minutes. If you did not request it, you can ignore this email.</p></div>`
+  if (emailReady()) {
+    const response = await fetch('https://api.resend.com/emails', { method:'POST', headers:{ Authorization:`Bearer ${env.RESEND_API_KEY}`, 'Content-Type':'application/json' }, body:JSON.stringify({ from:env.RESEND_FROM, to:[to], subject:'Your WareDigitise verification code', html }) })
+    if (!response.ok) throw new Error(`Email provider rejected the message (${response.status}).`)
+    return { developmentCode: null }
+  }
+  if (env.NODE_ENV === 'production') throw new Error('Email delivery is not configured.')
+  return { developmentCode: code }
+}
+
 const deliverAuthEmail = async ({ to, subject, heading, message, button, url }) => {
   const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:32px auto;padding:32px;color:#17324b;border:1px solid #dbe4ec;border-radius:16px"><p style="font-weight:800;color:#25567c;letter-spacing:.08em">WAREDIGITISE</p><h1 style="font-size:24px">${escapeHtml(heading)}</h1><p style="font-size:16px;line-height:1.6;color:#496176">${escapeHtml(message)}</p><p style="margin:28px 0"><a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 20px;background:#275a94;color:#fff;text-decoration:none;border-radius:8px;font-weight:700">${escapeHtml(button)}</a></p><p style="font-size:13px;color:#66798c">This link expires in 30 minutes and can only be used once. If you did not request this, you can ignore this email.</p><p style="font-size:12px;color:#8291a0;word-break:break-all">If the button does not work, open this link:<br>${escapeHtml(url)}</p></div>`
   if (emailReady()) {
@@ -240,6 +260,60 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && route === '/api/auth/status') {
       const setupRequired = !db.prepare("SELECT 1 FROM users WHERE role='super_admin'").get()
       return send(res, 200, { setupRequired, setupKeyRequired: setupRequired && env.NODE_ENV === 'production' })
+    }
+    if (req.method === 'POST' && route === '/api/auth/signup/start') {
+      if (!db.prepare("SELECT 1 FROM users WHERE role='super_admin'").get()) return fail(res, 403, 'Complete the initial WareDigitise administrator setup before opening account registration.')
+      const body = await readBody(req)
+      const name = clean(body.name, 100), email = clean(body.email, 200).toLowerCase()
+      if (name.length < 2 || !validEmail(email)) return fail(res, 400, 'Enter your name and a valid email address.')
+      const ip = req.socket.remoteAddress || 'unknown'
+      if (rateLimited(`signup-start:${ip}:${sha(email)}`, 5)) return fail(res, 429, 'Too many signup requests. Wait a few minutes before trying again.')
+      if (env.NODE_ENV === 'production' && !emailReady()) return fail(res, 503, 'Email verification is temporarily unavailable. Please try again later.')
+      if (db.prepare('SELECT 1 FROM users WHERE email=? COLLATE NOCASE').get(email)) return fail(res, 409, 'An account with this email already exists. Sign in instead.')
+      const warehouseId = id('wh'), userId = id('usr'), now = new Date().toISOString()
+      let baseWarehouseName = `${name}'s workspace`, warehouseName = baseWarehouseName
+      let suffix = 2
+      while (db.prepare('SELECT 1 FROM warehouses WHERE name=? COLLATE NOCASE').get(warehouseName)) warehouseName = `${baseWarehouseName} ${suffix++}`
+      let code
+      try {
+        transact(() => {
+          db.prepare('INSERT INTO warehouses(id,name) VALUES(?,?)').run(warehouseId, warehouseName)
+          seedWarehouseCatalog(warehouseId)
+          db.prepare('INSERT INTO users(id,name,username,email,email_verified,role,warehouse_id,password_salt,password_hash,active,created_at) VALUES(?,?,?,?,0,\'warehouse_admin\',?,NULL,NULL,1,?)').run(userId, name, null, email, warehouseId, now)
+          code = createVerificationCode(userId)
+        })
+        const delivery = await deliverVerificationCode({ to: email, name, code })
+        return send(res, 202, { message: 'We sent a 6-digit verification code to your email.', email, developmentCode: delivery.developmentCode })
+      } catch (error) {
+        db.prepare('DELETE FROM auth_tokens WHERE user_id=?').run(userId)
+        db.prepare('DELETE FROM users WHERE id=?').run(userId)
+        db.prepare('DELETE FROM warehouse_catalog WHERE warehouse_id=?').run(warehouseId)
+        db.prepare('DELETE FROM warehouses WHERE id=?').run(warehouseId)
+        console.error('Signup verification code delivery failed:', error)
+        return fail(res, 503, 'We could not send the verification code. Check the email address or try again later.')
+      }
+    }
+    if (req.method === 'POST' && route === '/api/auth/signup/complete') {
+      const body = await readBody(req)
+      const email = clean(body.email, 200).toLowerCase(), code = String(body.code || '').replace(/\D/g, '').slice(0, 6), password = String(body.password || ''), confirmPassword = String(body.confirmPassword || '')
+      if (!validEmail(email) || code.length !== 6) return fail(res, 400, 'Enter the 6-digit code sent to your email.')
+      if (password.length < 12) return fail(res, 400, 'Choose a password with at least 12 characters.')
+      if (password !== confirmPassword) return fail(res, 400, 'The passwords do not match.')
+      const ip = req.socket.remoteAddress || 'unknown'
+      if (rateLimited(`signup-code:${ip}:${sha(email)}`, 10)) return fail(res, 429, 'Too many verification attempts. Request a new code and try again.')
+      const authToken = db.prepare("SELECT user_id FROM auth_tokens WHERE token_hash=? AND kind='verify_email' AND expires_at>?").get(sha(code), Date.now())
+      if (!authToken) return fail(res, 400, 'This verification code is invalid or has expired. Request a new code.')
+      const pendingUser = db.prepare('SELECT * FROM users WHERE id=? AND email=? COLLATE NOCASE AND active=1 AND email_verified=0').get(authToken.user_id, email)
+      if (!pendingUser) return fail(res, 400, 'This verification code does not match the account request.')
+      const credentials = await passwordHash(password)
+      const sessionToken = randomBytes(32).toString('base64url')
+      transact(() => {
+        db.prepare('UPDATE users SET email_verified=1,password_salt=?,password_hash=? WHERE id=?').run(credentials.salt, credentials.hash, pendingUser.id)
+        db.prepare('DELETE FROM auth_tokens WHERE user_id=?').run(pendingUser.id)
+        db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(sha(sessionToken), pendingUser.id, Date.now() + 28_800_000)
+      })
+      const verifiedUser = db.prepare('SELECT * FROM users WHERE id=?').get(pendingUser.id)
+      return send(res, 200, { user: safeUser(verifiedUser) }, { 'Set-Cookie': cookie(sessionToken, 28800) })
     }
     if (req.method === 'POST' && route === '/api/auth/signup') {
       if (!db.prepare("SELECT 1 FROM users WHERE role='super_admin'").get()) return fail(res, 403, 'Complete the initial WareDigitise administrator setup before opening workspace registration.')
@@ -289,17 +363,17 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && route === '/api/auth/resend-verification') {
       const started=Date.now(), email=clean((await readBody(req)).email,200).toLowerCase(), ip=req.socket.remoteAddress || 'unknown'
       if (env.NODE_ENV==='production' && !emailReady()) return fail(res,503,'Email confirmation is temporarily unavailable. Please contact WareDigitise support.')
-      let developmentLink=null
+      let developmentCode=null
       if (validEmail(email) && !rateLimited(`verify-ip:${ip}`,20) && !rateLimited(`verify:${ip}:${sha(email)}`,4)) {
         const pendingUser=db.prepare('SELECT id,name,email FROM users WHERE email=? COLLATE NOCASE AND active=1 AND email_verified=0').get(email)
-        if (pendingUser && (emailReady() || env.NODE_ENV!=='production')) {
-          const token=createAuthToken(pendingUser.id,'verify_email'), url=`${appBaseUrl}/?verify-email=${encodeURIComponent(token)}`
-          try { developmentLink=(await deliverAuthEmail({to:email,subject:'Confirm your WareDigitise email',heading:'Confirm your email address',message:`Hello ${pendingUser.name}, confirm this email address to activate your WareDigitise account.`,button:'Confirm email',url})).developmentLink }
-          catch(error) { db.prepare('DELETE FROM auth_tokens WHERE token_hash=?').run(sha(token)); console.error('Verification email delivery failed:',error) }
+        if (pendingUser) {
+          const code=createVerificationCode(pendingUser.id)
+          try { developmentCode=(await deliverVerificationCode({to:email,name:pendingUser.name,code})).developmentCode }
+          catch(error) { db.prepare('DELETE FROM auth_tokens WHERE user_id=? AND kind=?').run(pendingUser.id,'verify_email'); console.error('Verification code resend failed:',error) }
         }
       }
       await new Promise(resolve=>setTimeout(resolve,Math.max(0,180-(Date.now()-started))))
-      return send(res,200,{message:'If the account needs email confirmation, a new link has been sent.',developmentLink})
+      return send(res,200,{message:'If the account needs email confirmation, a new 6-digit code has been sent.',developmentCode})
     }
     if (req.method === 'POST' && route === '/api/auth/forgot-password') {
       const started=Date.now(), body=await readBody(req), email=clean(body.email,200).toLowerCase(), ip=req.socket.remoteAddress || 'unknown'

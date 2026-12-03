@@ -194,7 +194,12 @@ export default function App() {
       setStatus({ setupRequired: false })
       return result
     }}
-    onSignup={details => apiRequest('/api/auth/signup', { method:'POST', body:JSON.stringify(details) })}
+    onSignupStart={details => apiRequest('/api/auth/signup/start', { method:'POST', body:JSON.stringify(details) })}
+    onSignupComplete={async details => {
+      await apiRequest('/api/auth/signup/complete', { method:'POST', body:JSON.stringify(details) })
+      await loadWorkspace()
+      window.history.replaceState({}, '', window.location.pathname)
+    }}
     onRequestPasswordReset={email => apiRequest('/api/auth/forgot-password', { method:'POST', body:JSON.stringify({email}) })}
     onResendVerification={email => apiRequest('/api/auth/resend-verification', { method:'POST', body:JSON.stringify({email}) })}
     onResetPassword={(resetToken,password) => apiRequest('/api/auth/reset-password', { method:'POST', body:JSON.stringify({token:resetToken,password}) })}
