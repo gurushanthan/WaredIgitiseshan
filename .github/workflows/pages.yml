@@ -40,9 +40,13 @@ jobs:
       - name: Assemble Pages site
         run: |
           mkdir -p _site/app
+          touch _site/.nojekyll _site/app/.nojekyll
           cp index.html blog.html sitemap.xml CNAME Logo.jpeg warehouse-hero-illustration.svg _site/
           cp -R assets posts _site/
           cp -R mainframe-app/dist/. _site/app/
+          test -f _site/app/index.html
+          test -n "$(find _site/app/assets -maxdepth 1 -type f -name '*.js' -print -quit)"
+          find _site/app -maxdepth 2 -type f | sort
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
