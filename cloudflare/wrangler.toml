@@ -7,6 +7,7 @@ workers_dev = true
 [vars]
 NODE_ENV = "production"
 PORT = "8787"
+RESEND_FROM = "WareDigitise <accounts@waredigitise.com>"
 WAREDIGITISE_APP_URL = "https://waredigitise.com/app"
 WAREDIGITISE_ALLOWED_ORIGIN = "https://waredigitise.com"
 
