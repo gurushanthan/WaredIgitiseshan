@@ -4699,7 +4699,8 @@
   <script src="https://js.usebasin.com/v2.11.1.min.js" defer></script>
   <script>
     const localHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-    const appRoot = localHost ? `${window.location.protocol}//${window.location.hostname}:5173` : '/app';
+    const basePath = window.location.pathname.replace(/\/[^/]*$/, '');
+    const appRoot = localHost ? `${window.location.protocol}//${window.location.hostname}:5173` : `${basePath}/app`.replace(/\/+/g, '/');
     document.querySelectorAll('[data-app-signup]').forEach(link => { link.href = `${appRoot}/?signup=1`; });
     document.querySelectorAll('[data-app-login]').forEach(link => { link.href = `${appRoot}/`; });
 
