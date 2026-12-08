@@ -3,7 +3,7 @@ import { Icon } from './Icon'
 import type { Role } from '../api'
 
 type Invitation = { name: string; email: string; role: Exclude<Role, 'super_admin'>; warehouse: string }
-type ActionResult = { message: string; developmentLink?: string | null; deliveryMode?: 'email' | 'preview' | 'none' }
+type ActionResult = { message: string; developmentLink?: string | null; developmentCode?: string | null; deliveryMode?: 'email' | 'preview' | 'none' }
 type AuthMode = 'login' | 'signup' | 'signup-code' | 'forgot' | 'forgot-sent' | 'resend' | 'resend-sent' | 'signup-sent' | 'verify' | 'reset'
 
 export function AuthScreen({ setupRequired, setupKeyRequired, invitation, error, busy, onLogin, onSetup, onAcceptInvite, onSignupStart, onSignupComplete, onRequestPasswordReset, onResendVerification, onResetPassword, onVerifyEmail }: {
@@ -39,12 +39,13 @@ export function AuthScreen({ setupRequired, setupKeyRequired, invitation, error,
   const [localError, setLocalError] = useState('')
   const [message, setMessage] = useState('')
   const [developmentLink, setDevelopmentLink] = useState('')
+  const [developmentCode, setDevelopmentCode] = useState('')
   const [deliveryMode, setDeliveryMode] = useState<'email' | 'preview' | 'none'>('none')
   const actionBusy = busy || localBusy
   const isSignup = mode === 'signup' && !setupRequired && !invitation
   const isLogin = mode === 'login' && !setupRequired && !invitation
   const marketingUrl = ['localhost', '127.0.0.1'].includes(window.location.hostname) ? `${window.location.protocol}//${window.location.hostname}:8080/` : '/'
-  const switchMode = (next: AuthMode) => { setMode(next); setLocalError(''); setMessage(''); setDevelopmentLink(''); setDeliveryMode('none'); setPassword(''); setConfirmPassword('') }
+  const switchMode = (next: AuthMode) => { setMode(next); setLocalError(''); setMessage(''); setDevelopmentLink(''); setDevelopmentCode(''); setDeliveryMode('none'); setPassword(''); setConfirmPassword('') }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -86,6 +87,7 @@ export function AuthScreen({ setupRequired, setupKeyRequired, invitation, error,
         const result = await onSignupStart({ name, email: identifier })
         setMessage(result.message)
         setDevelopmentLink(result.developmentLink || '')
+        setDevelopmentCode(result.developmentCode || '')
         setDeliveryMode(result.deliveryMode || 'email')
         setPassword('')
         setConfirmPassword('')
@@ -138,6 +140,7 @@ export function AuthScreen({ setupRequired, setupKeyRequired, invitation, error,
         {invitation && <label>Choose a username<input autoComplete="username" required minLength={2} maxLength={80} value={username} onChange={event => setUsername(event.target.value)} placeholder="Choose your sign-in username"/></label>}
         {(isLogin || isSignup || mode === 'signup-code' || mode === 'forgot' || mode === 'resend' || invitation || setupRequired) && <label>{invitation || isSignup || mode === 'signup-code' || mode === 'forgot' || mode === 'resend' || setupRequired ? 'Email address' : 'Email address or username'}<input autoComplete={setupRequired || invitation || isSignup || mode === 'signup-code' || mode === 'forgot' || mode === 'resend' ? 'email' : 'username'} type={setupRequired || invitation || isSignup || mode === 'signup-code' || mode === 'forgot' || mode === 'resend' ? 'email' : 'text'} required disabled={!!invitation || mode === 'signup-code'} value={invitation?.email ?? identifier} onChange={event => setIdentifier(event.target.value)} placeholder={setupRequired || invitation || isSignup || mode === 'signup-code' || mode === 'forgot' || mode === 'resend' ? 'you@company.com' : 'Email address or username'}/></label>}
         {mode === 'signup-code' && <label>Verification code<input className="auth-code-input" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={verificationCode} onChange={event => setVerificationCode(event.target.value.replace(/\D/g, '').slice(0,6))} placeholder="6-digit code"/></label>}
+        {mode === 'signup-code' && developmentCode && <p className="auth-delivery-note"><strong>Local preview mode.</strong> Your verification code is <strong>{developmentCode}</strong>.</p>}
         {(isLogin || mode === 'signup-code' || mode === 'reset' || invitation || setupRequired) && <>
           <label>{invitation || setupRequired || isSignup || mode === 'reset' ? 'Create a password' : 'Password'}<input autoComplete={isLogin ? 'current-password' : 'new-password'} type="password" minLength={invitation ? 12 : setupRequired ? 12 : isLogin ? 1 : 12} required value={password} onChange={event => setPassword(event.target.value)} placeholder={invitation || isSignup || mode === 'reset' ? 'At least 12 characters' : 'Enter your password'}/>{(invitation || setupRequired || isSignup || mode === 'reset') && <small>Use at least {setupRequired ? 12 : 12} characters.</small>}</label>
           {(mode === 'signup-code' || mode === 'reset' || invitation || setupRequired) && <label>Confirm password<input autoComplete="new-password" type="password" minLength={12} required value={confirmPassword} onChange={event => { setConfirmPassword(event.target.value); setPasswordMismatch(false) }} placeholder="Enter your password again"/></label>}
