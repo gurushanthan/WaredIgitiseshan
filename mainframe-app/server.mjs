@@ -448,7 +448,7 @@ const server = createServer(async (req, res) => {
         db.prepare('DELETE FROM auth_tokens WHERE user_id=?').run(userId)
         db.prepare('DELETE FROM users WHERE id=?').run(userId)
         console.error('Administrator verification email failed:',error)
-        return fail(res,503,'We could not create the administrator account or send the confirmation email. Please try again.')
+        return fail(res,503,`We could not create the administrator account or send the confirmation email. Please try again. (${error.message})`)
       }
     }
     if (req.method === 'POST' && route === '/api/auth/login') {
