@@ -369,11 +369,19 @@ const server = createServer(async (req, res) => {
       if (env.NODE_ENV==='production' && !emailReady()) return fail(res,503,'Email confirmation is temporarily unavailable. Please contact WareDigitise support.')
       let developmentCode=null
       if (validEmail(email) && !rateLimited(`verify-ip:${ip}`,20) && !rateLimited(`verify:${ip}:${sha(email)}`,4)) {
-        const pendingUser=db.prepare('SELECT id,name,email FROM users WHERE email=? COLLATE NOCASE AND active=1 AND email_verified=0').get(email)
+        const pendingUser=db.prepare('SELECT id,name,email,password_hash FROM users WHERE email=? COLLATE NOCASE AND active=1 AND email_verified=0').get(email)
         if (pendingUser) {
-          const code=createVerificationCode(pendingUser.id)
-          try { developmentCode=(await deliverVerificationCode({to:email,name:pendingUser.name,code})).developmentCode }
-          catch(error) { db.prepare('DELETE FROM auth_tokens WHERE user_id=? AND kind=?').run(pendingUser.id,'verify_email'); console.error('Verification code resend failed:',error) }
+          try {
+            if (pendingUser.password_hash) {
+              const token=createAuthToken(pendingUser.id,'verify_email')
+              const url=`${appBaseUrl}/?verify-email=${encodeURIComponent(token)}`
+              await deliverAuthEmail({to:email,subject:'Confirm your WareDigitise email',heading:'Confirm your email address',message:`Hello ${pendingUser.name}, confirm this email address to activate your WareDigitise account.`,button:'Confirm email',url})
+            } else {
+              const code=createVerificationCode(pendingUser.id)
+              developmentCode=(await deliverVerificationCode({to:email,name:pendingUser.name,code})).developmentCode
+            }
+          }
+          catch(error) { db.prepare('DELETE FROM auth_tokens WHERE user_id=? AND kind=?').run(pendingUser.id,'verify_email'); console.error('Verification resend failed:',error) }
         }
       }
       await new Promise(resolve=>setTimeout(resolve,Math.max(0,180-(Date.now()-started))))
