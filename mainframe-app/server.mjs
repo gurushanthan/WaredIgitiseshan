@@ -94,17 +94,21 @@ const passwordHash = async (password) => {
     const salt = randomBytes(16).toString('hex')
     return { salt, hash: scryptSync(password, salt, 64).toString('hex') }
   }
+  const iterations = 100_000
   const salt = randomBytes(16)
   const key = await globalThis.crypto.subtle.importKey('raw', Buffer.from(password), 'PBKDF2', false, ['deriveBits'])
-  const bits = await globalThis.crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 600_000, hash: 'SHA-256' }, key, 512)
-  return { salt: `pbkdf2-sha256$${salt.toString('hex')}`, hash: Buffer.from(bits).toString('hex') }
+  const bits = await globalThis.crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, key, 512)
+  return { salt: `pbkdf2-sha256$${iterations}$${salt.toString('hex')}`, hash: Buffer.from(bits).toString('hex') }
 }
 const validPassword = async (password, salt, expected) => {
   let actual
   if (salt.startsWith('pbkdf2-sha256$')) {
+    const parts = salt.split('$')
+    const iterations = parts.length === 3 ? Number(parts[1]) : 600_000
+    const saltHex = parts.length === 3 ? parts[2] : parts[1]
     const key = await globalThis.crypto.subtle.importKey('raw', Buffer.from(password), 'PBKDF2', false, ['deriveBits'])
-    const saltBytes = Buffer.from(salt.slice('pbkdf2-sha256$'.length), 'hex')
-    const bits = await globalThis.crypto.subtle.deriveBits({ name: 'PBKDF2', salt: saltBytes, iterations: 600_000, hash: 'SHA-256' }, key, 512)
+    const saltBytes = Buffer.from(saltHex, 'hex')
+    const bits = await globalThis.crypto.subtle.deriveBits({ name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-256' }, key, 512)
     actual = Buffer.from(bits)
   } else {
     actual = scryptSync(password, salt, 64)
