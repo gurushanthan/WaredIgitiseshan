@@ -157,6 +157,6 @@ export function AuthScreen({ setupRequired, setupKeyRequired, invitation, error,
     {mode === 'forgot' && <p className="auth-recovery-hint">Staff without an email address on their account should ask their warehouse admin for help.</p>}
     {(mode === 'reset' || mode === 'forgot' || mode === 'resend') && <button type="button" className="auth-link-button" onClick={() => switchMode('login')}>Back to sign in</button>}
     {isSignup && <div className="auth-switch">Already have an account? <button type="button" onClick={() => switchMode('login')}>Sign in</button></div>}
-    <div className="auth-security"><Icon name="help" size={16}/><span>{isSignup ? 'We’ll verify your email before activating the workspace. It starts with one warehouse.' : mode === 'forgot' ? 'Reset links are single-use and expire after 30 minutes.' : 'Your account and warehouse data are stored on this local WMS server.'}</span></div>
-  </section><footer className="auth-footer">WareDigitise · Local workspace</footer></main>
+    <div className="auth-security"><Icon name="help" size={16}/><span>{isSignup ? 'We’ll verify your email before activating the workspace. It starts with one warehouse.' : mode === 'forgot' ? 'Reset links are single-use and expire after 30 minutes.' : 'Protected sign-in — your connection and warehouse data are encrypted.'}</span></div>
+  </section><footer className="auth-footer">Secure sign-in · WareDigitise</footer></main>
 }

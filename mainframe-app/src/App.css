@@ -136,7 +136,21 @@ body,.app-shell{font-size:15px;color:#172842}
 .auth-brand-logo{height:64px;width:auto;max-width:300px;object-fit:contain;background:#fff;padding:12px 18px;border-radius:14px;box-shadow:0 12px 28px #00000040}
 .auth-brand::after{content:"Run receiving, stock, dispatch and team access from one warehouse workspace.";max-width:400px;font-size:17px;font-weight:500;line-height:1.65;color:#c4d8ea;letter-spacing:0}
 .auth-card{grid-area:card;align-self:center;justify-self:center;width:min(100% - 48px,450px);padding:44px 44px 34px;border:0;border-radius:20px;box-shadow:0 30px 80px #16324d14}
-.auth-footer{grid-area:footer;align-self:end;justify-self:center;margin:0 0 26px}
+.auth-footer{grid-area:footer;align-self:end;justify-self:center;margin:0 0 26px;color:#8aa0b4;font-size:12px;letter-spacing:.04em}
+
+/* Premium auth polish */
+.auth-screen{background:radial-gradient(700px 420px at 85% 8%,#dcecfb 0,transparent 55%),radial-gradient(600px 420px at 70% 100%,#d9f0e8 0,transparent 55%),linear-gradient(180deg,#f7fafc,#eef4f8)}
+.auth-card{position:relative;overflow:hidden;border:1px solid #dde7f0;box-shadow:0 32px 80px #16324d1f,0 4px 16px #16324d0d}
+.auth-card::before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,#3479e8,#13a4a6)}
+.auth-card-icon{width:54px;height:54px;border-radius:16px;background:linear-gradient(145deg,#eaf2ff,#e2f4f1);color:#1d5fb8;box-shadow:inset 0 0 0 1px #d6e6f5}
+.auth-kicker{display:inline-block;padding:5px 11px;border-radius:99px;background:#eef4fb;border:1px solid #dce9f6;font-size:10px;letter-spacing:1.6px}
+.auth-card h1{font-size:29px;letter-spacing:-.8px}
+.auth-form input{background:#fff;border-color:#ccd9e6;transition:border-color .15s,box-shadow .15s}
+.auth-form input:hover{border-color:#a9c2dc}
+.auth-form input:focus{border-color:#3479e8;box-shadow:0 0 0 4px #3479e81f}
+.auth-submit{background:linear-gradient(135deg,#2f7bf0,#2456c9);box-shadow:0 12px 26px #2f6fe033;transition:transform .15s,box-shadow .15s,filter .15s}
+.auth-submit:hover{transform:translateY(-1px);box-shadow:0 16px 32px #2f6fe040;filter:none}
+.auth-error{border-radius:10px}
 .auth-form input{height:50px;border-radius:10px}
 .auth-submit{height:52px;border-radius:11px;font-size:16px}
 @media(max-width:880px){
