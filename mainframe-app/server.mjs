@@ -294,7 +294,7 @@ const server = createServer(async (req, res) => {
         db.prepare('DELETE FROM warehouse_catalog WHERE warehouse_id=?').run(warehouseId)
         db.prepare('DELETE FROM warehouses WHERE id=?').run(warehouseId)
         console.error('Signup verification code delivery failed:', error)
-        return fail(res, 503, 'We could not send the verification code. Check the email address or try again later.')
+        return fail(res, 503, `We could not send the verification code. Check the email address or try again later. (${error.message})`)
       }
     }
     if (req.method === 'POST' && route === '/api/auth/signup/complete') {
