@@ -19,6 +19,16 @@ const nav = [{ id: 'overview', label: 'Overview', icon: 'overview' }, { id: 'sta
 const title: Record<string, string> = { overview: 'Overview', staff: 'Staff App', receiving: 'Receiving', processing: 'Processing', dispatch: 'Dispatch', inventory: 'Inventory', team: 'People & access' }
 const initials = (name: string) => name.split(/\s+/).map(value => value[0]).join('').slice(0, 2).toUpperCase()
 
+const tourSteps = [
+  { page: 'overview' as PageId, selector: '.getting-started', title: 'Welcome to WareDigitise', body: 'This guide walks you through the warehouse workflow. Click Next and follow the highlighted cards — nothing here changes your data.' },
+  { page: 'overview' as PageId, selector: '.workflow-summary-grid', title: 'Your workflow at a glance', body: 'Stock moves in order: 01 Received → 02 Processing → 03 Dispatch. The totals update live as work moves through.' },
+  { page: 'overview' as PageId, selector: '.side-nav', title: 'Navigate from the sidebar', body: 'Overview shows the big picture. Use the sidebar to open Receiving, Processing, Dispatch and Inventory.' },
+  { page: 'receiving' as PageId, selector: '.receiving-desk', title: 'Step 1 — Receive stock', body: 'Enter the supplier and delivery reference, add each item with its weight, then save to create stock with QR labels.' },
+  { page: 'processing' as PageId, selector: '.processing-desk', title: 'Step 2 — Process & label', body: 'Select received stock, review the net weight, and record the products made from it.' },
+  { page: 'dispatch' as PageId, selector: '.dispatch-desk', title: 'Step 3 — Dispatch', body: 'Review ready stock and record the dispatch when it leaves the warehouse.' },
+  { page: 'team' as PageId, selector: '.people-access-page', title: 'Step 4 — Invite your team', body: 'Add warehouse admins and staff here so everyone works in the same system.' },
+]
+
 export default function App() {
   const [status, setStatus] = useState<{ setupRequired: boolean; setupKeyRequired?: boolean } | null>(null)
   const [user, setUser] = useState<User | null>(null)
@@ -40,6 +50,25 @@ export default function App() {
   const [lines, setLines] = useState<DraftLine[]>([])
   const [details, setDetails] = useState<Details>({ supplier: '', reference: '', code: '', productType: '', category: '', notes: '' })
   const [savingLoad, setSavingLoad] = useState(false)
+  const startTour = () => { setTourIndex(0); setPage(tourSteps[0].page) }
+  const goTourStep = (index: number) => { if (index < 0 || index >= tourSteps.length) { setTourIndex(-1); setTourRect(null); return } setTourIndex(index); setPage(tourSteps[index].page) }
+  useEffect(() => {
+    if (tourIndex < 0) return
+    let frame = 0
+    const measure = () => {
+      const timer = window.setTimeout(() => {
+        const el = document.querySelector(tourSteps[tourIndex].selector)
+        if (!el) { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure); return }
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        window.setTimeout(() => setTourRect(el.getBoundingClientRect()), 350)
+      }, 60)
+      return timer
+    }
+    const timer = measure()
+    const onResize = () => { const el = document.querySelector(tourSteps[tourIndex].selector); if (el) setTourRect(el.getBoundingClientRect()) }
+    window.addEventListener('resize', onResize)
+    return () => { window.clearTimeout(timer); cancelAnimationFrame(frame); window.removeEventListener('resize', onResize) }
+  }, [tourIndex, page])
   const [gross, setGross] = useState('')
   const [packaging, setPackaging] = useState('')
   const [stockTotalItems, setStockTotalItems] = useState('')
@@ -255,34 +284,6 @@ export default function App() {
     { number: '4', title: 'Invite your team', hint: 'Add warehouse admins and staff so everyone works in one system.', page: 'team' as PageId, done: (data?.members?.length || 0) > 1 || (data?.invitations?.length || 0) > 0 },
   ].filter(step => canOpenPage(step.page))
   const gettingStartedDone = gettingStartedSteps.filter(step => step.done).length
-  const tourSteps = [
-    { page: 'overview' as PageId, selector: '.getting-started', title: 'Welcome to WareDigitise', body: 'This guide walks you through the warehouse workflow. Click Next and follow the highlighted cards — nothing here changes your data.' },
-    { page: 'overview' as PageId, selector: '.workflow-summary-grid', title: 'Your workflow at a glance', body: 'Stock moves in order: 01 Received → 02 Processing → 03 Dispatch. The totals update live as work moves through.' },
-    { page: 'overview' as PageId, selector: '.side-nav', title: 'Navigate from the sidebar', body: 'Overview shows the big picture. Use the sidebar to open Receiving, Processing, Dispatch and Inventory.' },
-    { page: 'receiving' as PageId, selector: '.receiving-desk', title: 'Step 1 — Receive stock', body: 'Enter the supplier and delivery reference, add each item with its weight, then save to create stock with QR labels.' },
-    { page: 'processing' as PageId, selector: '.processing-desk', title: 'Step 2 — Process & label', body: 'Select received stock, review the net weight, and record the products made from it.' },
-    { page: 'dispatch' as PageId, selector: '.dispatch-desk', title: 'Step 3 — Dispatch', body: 'Review ready stock and record the dispatch when it leaves the warehouse.' },
-    { page: 'team' as PageId, selector: '.people-access-page', title: 'Step 4 — Invite your team', body: 'Add warehouse admins and staff here so everyone works in the same system.' },
-  ]
-  const startTour = () => { setTourIndex(0); setPage(tourSteps[0].page) }
-  const goTourStep = (index: number) => { if (index < 0 || index >= tourSteps.length) { setTourIndex(-1); setTourRect(null); return } setTourIndex(index); setPage(tourSteps[index].page) }
-  useEffect(() => {
-    if (tourIndex < 0) { setTourRect(null); return }
-    let frame = 0
-    const measure = () => {
-      const timer = window.setTimeout(() => {
-        const el = document.querySelector(tourSteps[tourIndex].selector)
-        if (!el) { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure); return }
-        el.scrollIntoView({ block: 'center', behavior: 'smooth' })
-        window.setTimeout(() => setTourRect(el.getBoundingClientRect()), 350)
-      }, 60)
-      return timer
-    }
-    const timer = measure()
-    const onResize = () => { const el = document.querySelector(tourSteps[tourIndex].selector); if (el) setTourRect(el.getBoundingClientRect()) }
-    window.addEventListener('resize', onResize)
-    return () => { window.clearTimeout(timer); cancelAnimationFrame(frame); window.removeEventListener('resize', onResize) }
-  }, [tourIndex, page])
 
   return <div className={'app-shell ' + (collapsed ? 'sidebar-collapsed' : '')}>
     <aside className="sidebar">
