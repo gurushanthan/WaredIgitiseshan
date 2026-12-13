@@ -249,7 +249,7 @@ export default function App() {
 
   return <div className={'app-shell ' + (collapsed ? 'sidebar-collapsed' : '')}>
     <aside className="sidebar">
-      <div className="brand-row"><a className="brand" href="#overview"><span className="brand-symbol">w<span>·</span></span><span>ware<span className="brand-light">digitise</span></span></a><button className="sidebar-toggle" onClick={() => setCollapsed(value => !value)} aria-label="Toggle navigation"><Icon name={collapsed ? 'expand' : 'collapse'}/></button></div>
+      <div className="brand-row"><a className="brand" href="#overview"><img className="brand-logo" src="./header-logo.png" alt="WareDigitise"/></a><button className="sidebar-toggle" onClick={() => setCollapsed(value => !value)} aria-label="Toggle navigation"><Icon name={collapsed ? 'expand' : 'collapse'}/></button></div>
       <div className="workspace-label">WORKSPACE</div>
       {superAdmin ? <WarehousePicker warehouses={data.warehouses} value={warehouseId} onChange={value => { setWarehouseId(value); void refresh(value) }}/> : <div className="warehouse-switch"><span className="warehouse-icon"><Icon name="warehouse"/></span><span className="warehouse-switch-copy"><strong>{currentWarehouse}</strong><small>Assigned warehouse</small></span></div>}
       <div className="side-label">OPERATIONS</div><nav className="side-nav">{visibleNav.map(item => {
