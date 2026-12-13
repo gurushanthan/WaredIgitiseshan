@@ -29,6 +29,8 @@ export default function App() {
   const [dispatchRuns, setDispatchRuns] = useState<DispatchRun[]>([])
   const [warehouseId, setWarehouseId] = useState('all')
   const [page, setPage] = useState('overview')
+  const [tourIndex, setTourIndex] = useState(-1)
+  const [tourRect, setTourRect] = useState<DOMRect | null>(null)
   const [query, setQuery] = useState('')
   const [notice, setNotice] = useState('')
   const [authError, setAuthError] = useState('')
@@ -253,6 +255,34 @@ export default function App() {
     { number: '4', title: 'Invite your team', hint: 'Add warehouse admins and staff so everyone works in one system.', page: 'team' as PageId, done: (data?.members?.length || 0) > 1 || (data?.invitations?.length || 0) > 0 },
   ].filter(step => canOpenPage(step.page))
   const gettingStartedDone = gettingStartedSteps.filter(step => step.done).length
+  const tourSteps = [
+    { page: 'overview' as PageId, selector: '.getting-started', title: 'Welcome to WareDigitise', body: 'This guide walks you through the warehouse workflow. Click Next and follow the highlighted cards — nothing here changes your data.' },
+    { page: 'overview' as PageId, selector: '.workflow-summary-grid', title: 'Your workflow at a glance', body: 'Stock moves in order: 01 Received → 02 Processing → 03 Dispatch. The totals update live as work moves through.' },
+    { page: 'overview' as PageId, selector: '.side-nav', title: 'Navigate from the sidebar', body: 'Overview shows the big picture. Use the sidebar to open Receiving, Processing, Dispatch and Inventory.' },
+    { page: 'receiving' as PageId, selector: '.receiving-desk', title: 'Step 1 — Receive stock', body: 'Enter the supplier and delivery reference, add each item with its weight, then save to create stock with QR labels.' },
+    { page: 'processing' as PageId, selector: '.processing-desk', title: 'Step 2 — Process & label', body: 'Select received stock, review the net weight, and record the products made from it.' },
+    { page: 'dispatch' as PageId, selector: '.dispatch-desk', title: 'Step 3 — Dispatch', body: 'Review ready stock and record the dispatch when it leaves the warehouse.' },
+    { page: 'team' as PageId, selector: '.people-access-page', title: 'Step 4 — Invite your team', body: 'Add warehouse admins and staff here so everyone works in the same system.' },
+  ]
+  const startTour = () => { setTourIndex(0); setPage(tourSteps[0].page) }
+  const goTourStep = (index: number) => { if (index < 0 || index >= tourSteps.length) { setTourIndex(-1); setTourRect(null); return } setTourIndex(index); setPage(tourSteps[index].page) }
+  useEffect(() => {
+    if (tourIndex < 0) { setTourRect(null); return }
+    let frame = 0
+    const measure = () => {
+      const timer = window.setTimeout(() => {
+        const el = document.querySelector(tourSteps[tourIndex].selector)
+        if (!el) { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure); return }
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        window.setTimeout(() => setTourRect(el.getBoundingClientRect()), 350)
+      }, 60)
+      return timer
+    }
+    const timer = measure()
+    const onResize = () => { const el = document.querySelector(tourSteps[tourIndex].selector); if (el) setTourRect(el.getBoundingClientRect()) }
+    window.addEventListener('resize', onResize)
+    return () => { window.clearTimeout(timer); cancelAnimationFrame(frame); window.removeEventListener('resize', onResize) }
+  }, [tourIndex, page])
 
   return <div className={'app-shell ' + (collapsed ? 'sidebar-collapsed' : '')}>
     <aside className="sidebar">
@@ -271,7 +301,7 @@ export default function App() {
       <section className="content">{['receiving', 'processing', 'dispatch'].includes(page) && canOpenStaffApp && <button className="staff-back-link" onClick={() => setPage('staff')}>← Back</button>}{!['receiving', 'processing', 'dispatch'].includes(page) && <div className={'page-heading page-' + page}><div><h1>{title[page]}</h1><p>{page === 'overview' ? 'Current stock position and work moving through ' + currentWarehouse + '.' : page === 'staff' ? 'Follow the numbered steps to receive, process, and dispatch warehouse stock.' : page === 'team' ? 'Manage accounts and warehouse access.' : 'See stock records and move them through their next stage.'}</p></div><div className="heading-actions">{page === 'inventory' && <button className="button secondary" onClick={exportCsv}>Export CSV</button>}{canOpenPage('receiving') && !['receiving', 'team', 'staff'].includes(page) && <button className="button primary" onClick={() => setPage('receiving')}>＋ Receive stock</button>}</div></div>}
         {page === 'overview' && <div className="overview-dashboard">
           <section className="panel getting-started" aria-label="Getting started guide">
-            <div className="getting-started-head"><div><span className="overview-eyebrow">START HERE</span><h2>Learn WareDigitise in 4 steps</h2><p>Follow the warehouse workflow in order — Receiving → Processing → Dispatch — and invite your team. Each step takes about a minute.</p></div><span className="getting-started-progress">{gettingStartedDone} of {gettingStartedSteps.length} done</span></div>
+            <div className="getting-started-head"><div><span className="overview-eyebrow">START HERE</span><h2>Learn WareDigitise in 4 steps</h2><p>Follow the warehouse workflow in order — Receiving → Processing → Dispatch — and invite your team. Each step takes about a minute.</p></div><span className="getting-started-progress">{gettingStartedDone} of {gettingStartedSteps.length} done</span><button type="button" className="getting-started-tour" onClick={startTour}>▶ Take the guided tour</button></div>
             <div className="getting-started-steps">{gettingStartedSteps.map(step => <button key={step.number} className={'getting-started-step' + (step.done ? ' is-done' : '')} onClick={() => setPage(step.page)}><span className="getting-started-number">{step.done ? '✓' : step.number}</span><span className="getting-started-copy"><strong>{step.title}</strong><small>{step.hint}</small></span><span className="getting-started-arrow">→</span></button>)}</div>
           </section>
           <StockStagePieChart stocks={stocks}/>
@@ -329,6 +359,7 @@ export default function App() {
         <footer className="page-footer"><span>WareDigitise · Local workspace</span><span><i className="live-dot"/> Server connected</span></footer>
       </section>
     </main>{notice && <div className="toast"><span>✓</span>{notice}</div>}
+    {tourIndex >= 0 && tourRect && <><div className="tour-spotlight" style={{ left: tourRect.left - 8, top: tourRect.top - 8, width: tourRect.width + 16, height: tourRect.height + 16 }} aria-hidden="true"/><div className="tour-card" style={{ left: Math.max(16, Math.min(tourRect.left, window.innerWidth - 360)), top: tourRect.bottom + 44 > window.innerHeight - 230 ? Math.max(16, tourRect.top - 250) : tourRect.bottom + 36 }} role="dialog" aria-label="Guided tour"><span className="tour-arrow" aria-hidden="true">▼</span><span className="tour-step-label">GUIDED TOUR · STEP {tourIndex + 1} OF {tourSteps.length}</span><h3>{tourSteps[tourIndex].title}</h3><p>{tourSteps[tourIndex].body}</p><div className="tour-dots">{tourSteps.map((step, i) => <span key={i} className={i === tourIndex ? 'active' : ''}/>)}</div><div className="tour-actions"><button type="button" className="tour-skip" onClick={() => goTourStep(-1)}>Skip tour</button><span className="tour-nav"><button type="button" className="tour-back" disabled={tourIndex === 0} onClick={() => goTourStep(tourIndex - 1)}>Back</button><button type="button" className="tour-next" onClick={() => goTourStep(tourIndex + 1)}>{tourIndex === tourSteps.length - 1 ? 'Finish' : 'Next →'}</button></span></div></div></>}
   </div>
 }
 
