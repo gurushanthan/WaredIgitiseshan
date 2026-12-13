@@ -152,6 +152,24 @@ body,.app-shell{font-size:15px;color:#172842}
 .auth-submit{background:linear-gradient(135deg,#2f7bf0,#2456c9);box-shadow:0 12px 26px #2f6fe033;transition:transform .15s,box-shadow .15s,filter .15s}
 .auth-submit:hover{transform:translateY(-1px);box-shadow:0 16px 32px #2f6fe040;filter:none}
 .auth-error{border-radius:10px}
+
+/* Getting-started workflow guide */
+.getting-started{padding:20px 22px;margin-bottom:22px;background:linear-gradient(135deg,#f4f9ff,#f2fbf8);border-color:#d9e7f3}
+.getting-started-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:16px}
+.getting-started-head h2{font-family:Manrope,sans-serif;font-size:19px;letter-spacing:-.5px;color:#1c2940;margin:6px 0 6px}
+.getting-started-head p{font-size:13px;line-height:1.55;color:#52677d;max-width:560px}
+.getting-started-progress{flex:none;font-size:11px;font-weight:800;color:#20604f;background:#e3f4ee;border:1px solid #bfe3d4;border-radius:99px;padding:7px 12px}
+.getting-started-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.getting-started-step{display:flex;align-items:flex-start;gap:11px;text-align:left;background:#fff;border:1px solid #dfe8f1;border-radius:12px;padding:15px;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.getting-started-step:hover{transform:translateY(-2px);box-shadow:0 10px 24px #16324d14}
+.getting-started-number{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#2859d5;color:#fff;font-size:13px;font-weight:800}
+.getting-started-step.is-done .getting-started-number{background:#1d9d74}
+.getting-started-copy{display:grid;gap:4px}
+.getting-started-copy strong{font-size:13px;color:#1c2940}
+.getting-started-copy small{font-size:11px;line-height:1.5;color:#63778b}
+.getting-started-arrow{margin-left:auto;color:#2859d5;font-weight:800}
+@media(max-width:1050px){.getting-started-steps{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.getting-started-steps{grid-template-columns:1fr}.getting-started-head{flex-direction:column}}
 .auth-form input{height:50px;border-radius:10px}
 .auth-submit{height:52px;border-radius:11px;font-size:16px}
 @media(max-width:880px){

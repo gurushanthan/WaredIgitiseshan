@@ -246,6 +246,13 @@ export default function App() {
     { number: '03', eyebrow: 'OUTBOUND', title: 'Dispatch stock', description: 'Review ready items and record when they leave the warehouse.', count: stageCount('Ready to dispatch'), countLabel: 'ready to dispatch', icon: 'dispatch', tone: 'dispatch', pageId: 'dispatch' as PageId, page: 'dispatch' },
   ].filter(step => canOpenPage(step.pageId))
   const visibleNav = nav.filter(item => item.id === 'overview' ? canOpenPage('overview') : item.id === 'staff' ? canOpenStaffApp : canOpenPage('inventory'))
+  const gettingStartedSteps = [
+    { number: '1', title: 'Receive stock', hint: 'Record a delivery with supplier, reference and item weights.', page: 'receiving' as PageId, done: loads.length > 0 },
+    { number: '2', title: 'Process & label', hint: 'Check received items, then print QR labels for each stock item.', page: 'processing' as PageId, done: stocks.some(stock => stock.stage !== 'Received') },
+    { number: '3', title: 'Dispatch', hint: 'Move ready stock out and record the dispatch.', page: 'dispatch' as PageId, done: stocks.some(stock => stock.stage === 'Dispatched') },
+    { number: '4', title: 'Invite your team', hint: 'Add warehouse admins and staff so everyone works in one system.', page: 'team' as PageId, done: (data?.members?.length || 0) > 1 || (data?.invitations?.length || 0) > 0 },
+  ].filter(step => canOpenPage(step.page))
+  const gettingStartedDone = gettingStartedSteps.filter(step => step.done).length
 
   return <div className={'app-shell ' + (collapsed ? 'sidebar-collapsed' : '')}>
     <aside className="sidebar">
@@ -263,6 +270,10 @@ export default function App() {
     <main className="main-area"><header className="topbar"><div className="breadcrumbs"><span>{['receiving', 'processing', 'dispatch'].includes(page) ? 'Staff App' : 'Workspace'}</span><b>/</b><strong>{title[page]}</strong></div><div className="top-actions"><label className="table-search global-search"><Icon name="search"/><input id="global-search" placeholder="Search stock, supplier, reference" value={query} onChange={event => setQuery(event.target.value)}/></label><button className="top-profile" onClick={() => void logout()}><span className="avatar avatar-purple">{initials(user.name)}</span><span><strong>{user.name}</strong><small>{user.role.replaceAll('_', ' ')}</small></span><span>Sign out</span></button></div></header>
       <section className="content">{['receiving', 'processing', 'dispatch'].includes(page) && canOpenStaffApp && <button className="staff-back-link" onClick={() => setPage('staff')}>← Back</button>}{!['receiving', 'processing', 'dispatch'].includes(page) && <div className={'page-heading page-' + page}><div><h1>{title[page]}</h1><p>{page === 'overview' ? 'Current stock position and work moving through ' + currentWarehouse + '.' : page === 'staff' ? 'Follow the numbered steps to receive, process, and dispatch warehouse stock.' : page === 'team' ? 'Manage accounts and warehouse access.' : 'See stock records and move them through their next stage.'}</p></div><div className="heading-actions">{page === 'inventory' && <button className="button secondary" onClick={exportCsv}>Export CSV</button>}{canOpenPage('receiving') && !['receiving', 'team', 'staff'].includes(page) && <button className="button primary" onClick={() => setPage('receiving')}>＋ Receive stock</button>}</div></div>}
         {page === 'overview' && <div className="overview-dashboard">
+          <section className="panel getting-started" aria-label="Getting started guide">
+            <div className="getting-started-head"><div><span className="overview-eyebrow">START HERE</span><h2>Learn WareDigitise in 4 steps</h2><p>Follow the warehouse workflow in order — Receiving → Processing → Dispatch — and invite your team. Each step takes about a minute.</p></div><span className="getting-started-progress">{gettingStartedDone} of {gettingStartedSteps.length} done</span></div>
+            <div className="getting-started-steps">{gettingStartedSteps.map(step => <button key={step.number} className={'getting-started-step' + (step.done ? ' is-done' : '')} onClick={() => setPage(step.page)}><span className="getting-started-number">{step.done ? '✓' : step.number}</span><span className="getting-started-copy"><strong>{step.title}</strong><small>{step.hint}</small></span><span className="getting-started-arrow">→</span></button>)}</div>
+          </section>
           <StockStagePieChart stocks={stocks}/>
           <section className="workflow-summary-grid" aria-label="Workflow totals">
             {([
