@@ -480,24 +480,44 @@ const server = createServer(async (req, res) => {
     }
     const publicStaffMatch = route.match(/^\/api\/public\/staff$/)
     if (req.method === 'GET' && publicStaffMatch) {
-      const warehouseId = clean(new URL(req.url, 'http://localhost').searchParams.get('warehouse') || '',100)
+      const sessionUser = userFromRequest(req)
+      if (!sessionUser) return fail(res,401,'Sign in on this tablet first.')
+      const warehouseId = sessionUser.role === 'super_admin' ? clean(new URL(req.url, 'http://localhost').searchParams.get('warehouse') || '',100) : sessionUser.warehouse_id
       const warehouse = warehouseId ? db.prepare('SELECT id,name FROM warehouses WHERE id=? AND active=1').get(warehouseId) : null
       if (!warehouse) return send(res,200,{warehouse:null,staff:[]})
       return send(res,200,{warehouse:{id:warehouse.id,name:warehouse.name},staff:db.prepare('SELECT id,name FROM staff_pins WHERE warehouse_id=? AND active=1 ORDER BY name').all(warehouseId)})
     }
     if (req.method === 'POST' && route === '/api/staff/clock') {
+      const clockUser = userFromRequest(req)
+      if (!clockUser) return fail(res,401,'Sign in on this tablet first.')
       const body = await readBody(req), staffId = clean(body.staffId,100), pin = String(body.pin || ''), action = clean(body.action,20)
       if (!['clock_in','lunch_out','lunch_in','clock_out'].includes(action)) return fail(res,400,'Choose a valid attendance action.')
       if (!/^\d{4}$/.test(pin)) return fail(res,400,'Enter your 4-digit PIN.')
       if (rateLimited(`pin:${staffId}`,5)) return fail(res,429,'Too many PIN attempts. Please wait 15 minutes or ask your supervisor.')
       const member = db.prepare('SELECT * FROM staff_pins WHERE id=? AND active=1').get(staffId)
-      if (!member || !await validPassword(pin, member.pin_salt, member.pin_hash)) return fail(res,401,'Incorrect PIN. Check and try again.')
+      if (!member || (clockUser.role !== 'super_admin' && member.warehouse_id !== clockUser.warehouse_id) || !await validPassword(pin, member.pin_salt, member.pin_hash)) return fail(res,401,'Incorrect PIN. Check and try again.')
       const at = Date.now(), eventId = id('att')
       db.prepare('INSERT INTO attendance_events(id,staff_id,warehouse_id,type,at) VALUES(?,?,?,?,?)').run(eventId, member.id, member.warehouse_id, action, at)
       const last = db.prepare('SELECT type FROM attendance_events WHERE staff_id=? ORDER BY at DESC LIMIT 1').get(member.id)
       return send(res,200,{ok:true,staffName:member.name,type:action,at:new Date(at).toISOString(),state:last?.type || null})
     }
-    const staffMembersMatch = route.match(/^\/api\/staff-members(?:\/([^/]+))?$/)
+    if (req.method === 'POST' && route === '/api/staff-tablet') {
+      const user = userFromRequest(req)
+      if (!user) return fail(res,401,'Sign in required.')
+      if (!canManage(user)) return fail(res,403,'Warehouse admin access is required to create a time-clock tablet account.')
+      const body = await readBody(req)
+      const username = clean(body.username,50).toLowerCase(), password = String(body.password || '')
+      const warehouseId = user.role === 'super_admin' ? clean(body.warehouseId,100) : user.warehouse_id
+      if (!/^[a-z0-9._-]{3,50}$/.test(username)) return fail(res,400,'Username must be 3–50 characters: letters, numbers, dots, dashes or underscores.')
+      if (password.length < 8) return fail(res,400,'Tablet password must be at least 8 characters.')
+      if (!warehouseId || !db.prepare('SELECT 1 FROM warehouses WHERE id=? AND active=1').get(warehouseId)) return fail(res,400,'Pick a warehouse for this tablet account.')
+      const email = `${username}@local.waredigitise`
+      if (db.prepare('SELECT 1 FROM users WHERE username=? COLLATE NOCASE OR email=? COLLATE NOCASE').get(username, email)) return fail(res,409,'That username is already in use.')
+      const credentials = await passwordHash(password), userId = id('usr'), now = new Date().toISOString()
+      db.prepare('INSERT INTO users(id,name,username,email,email_verified,role,warehouse_id,password_salt,password_hash,active,created_at) VALUES(?,?,?,?,1,\'staff\',?,?,?,1,?)').run(userId, `Time clock tablet (${username})`, username, email, warehouseId, credentials.salt, credentials.hash, now)
+      return send(res,201,{username,warehouseId,message:'Tablet account created. Sign in once on the warehouse tablet with this username and password.'})
+    }
+    const staffMembersMatch = route.match(/^\/api\/staff-members(?:\/([^/]+))?$/) 
     if (staffMembersMatch) {
       const user = userFromRequest(req)
       if (!user) return fail(res,401,'Sign in required.')
