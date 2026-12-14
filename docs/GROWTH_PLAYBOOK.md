@@ -44,3 +44,7 @@ Best regards, Kurushanth — WareDigitise
 
 ## Weekly report template
 Visitors | Demo requests | Demos held | Trials activated | Paid | Cost per demo | Top keyword | Top objection | Next week's single biggest lever.
+## Live assets
+- LinkedIn Company Page: https://www.linkedin.com/company/www.waredigitise.com/ (created by founder 2026-12-14)
+- Yell: company added by founder 2026-12-14 (confirm listing is live/free tier, decline upsells)
+- Next: founder adds growth manager as page/content admin if desired; first 3 posts from docs/MARKETING_ASSETS.md; first 50 prospect DMs from docs/uk-prospects.csv
