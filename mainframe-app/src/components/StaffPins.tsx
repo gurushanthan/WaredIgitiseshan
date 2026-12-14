@@ -40,6 +40,19 @@ export function StaffPins({ superAdmin, warehouses }: { superAdmin: boolean; war
   useEffect(() => { void load() }, [])
   useEffect(() => { if (!warehouseId && warehouses[0]) setWarehouseId(warehouses[0].id) }, [warehouses, warehouseId])
 
+  const exportCsv = () => {
+    const nameOf = (id: string) => staff.find(member => member.id === id)?.name || id
+    const rows = [['Staff', 'Warehouse', 'Action', 'Time'].join(',')]
+    for (const event of events) {
+      const member = staff.find(row => row.id === event.staffId)
+      rows.push([nameOf(event.staffId), member?.warehouse || '', event.type, new Date(event.at).toLocaleString('en-GB')].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+    }
+    const url = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' }))
+    const link = document.createElement('a')
+    link.href = url; link.download = 'warebdigitise-attendance-today.csv'.replace('warebdigitise', 'waredigitise')
+    link.click(); URL.revokeObjectURL(url)
+  }
+
   const createTablet = async (event: FormEvent) => {
     event.preventDefault(); setBusy(true); setError(''); setMessage('')
     try {
@@ -64,7 +77,7 @@ export function StaffPins({ superAdmin, warehouses }: { superAdmin: boolean; war
   }
 
   return <section className="people-card people-members-card">
-    <div className="people-card-heading members-heading"><span className="people-step-number">05</span><div><h3>Floor staff PINs &amp; attendance</h3><p>Create a 4-digit PIN per floor worker. First create ONE tablet username + password below and sign in once on the warehouse tablet (app link + ?staff=1). Workers then clock in/out there with their own name + 4-digit PIN. Lunch breaks are tracked separately, and only your warehouse’s signed-in tablet can see its staff.</p></div><span className="people-member-count">{staff.length} floor staff</span></div>
+    <div className="people-card-heading members-heading"><span className="people-step-number">05</span><div><h3>Floor staff PINs &amp; attendance</h3><p>Create a 4-digit PIN per floor worker. First create ONE tablet username + password below and sign in once on the warehouse tablet (app link + ?staff=1). Workers then clock in/out there with their own name + 4-digit PIN. Lunch breaks are tracked separately, and only your warehouse’s signed-in tablet can see its staff.</p></div><span className="people-member-count">{staff.length} floor staff</span>{!!events.length && <button type="button" className="button secondary" onClick={exportCsv}>Export today’s attendance CSV</button>}</div>
     <form className="people-inline-form" style={{ marginBottom: 14 }} onSubmit={event => void createTablet(event)}>
       {superAdmin && <label>Warehouse<select required value={warehouseId} onChange={event => setWarehouseId(event.target.value)}><option value="">Choose warehouse</option>{warehouses.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}</select></label>}
       <label>Tablet username<input required maxLength={50} value={tabletUsername} onChange={event => setTabletUsername(event.target.value)} placeholder="e.g. clock.leeds"/></label>
