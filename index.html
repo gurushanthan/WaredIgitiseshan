@@ -4630,6 +4630,22 @@
           </div>
           <a data-app-signup href="/app/?signup=1" class="btn btn-primary">Try the workspace</a>
         </div>
+        <form id="demo-form" onsubmit="return submitDemoRequest(event)" style="margin-top:26px;background:#fff;border:1px solid #dfe8f1;border-radius:16px;padding:26px;box-shadow:0 18px 44px rgba(22,50,77,.08)">
+          <h3 style="margin:0 0 6px;font-size:20px;color:#1c2940">Book a free 15-minute demo</h3>
+          <p style="margin:0 0 18px;font-size:13px;line-height:1.6;color:#52677d">Tell us about your warehouse and we will reply within one UK business day with times and a prepared trial workspace.</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px">
+            <label style="display:grid;gap:6px;font-size:12px;font-weight:700;color:#263f58">Full name<input required name="name" autocomplete="name" placeholder="Your full name" style="height:46px;padding:0 12px;border:1px solid #ccd9e6;border-radius:9px;font-size:14px"></label>
+            <label style="display:grid;gap:6px;font-size:12px;font-weight:700;color:#263f58">Company<input required name="company" autocomplete="organization" placeholder="Company name" style="height:46px;padding:0 12px;border:1px solid #ccd9e6;border-radius:9px;font-size:14px"></label>
+            <label style="display:grid;gap:6px;font-size:12px;font-weight:700;color:#263f58">Work email<input required type="email" name="email" autocomplete="email" placeholder="you@company.co.uk" style="height:46px;padding:0 12px;border:1px solid #ccd9e6;border-radius:9px;font-size:14px"></label>
+            <label style="display:grid;gap:6px;font-size:12px;font-weight:700;color:#263f58">Phone (optional)<input name="phone" autocomplete="tel" placeholder="+44 ..." style="height:46px;padding:0 12px;border:1px solid #ccd9e6;border-radius:9px;font-size:14px"></label>
+            <label style="display:grid;gap:6px;font-size:12px;font-weight:700;color:#263f58">Warehouses<select name="warehouses" style="height:46px;padding:0 12px;border:1px solid #ccd9e6;border-radius:9px;font-size:14px;background:#fff"><option>1</option><option>2–5</option><option>6–20</option><option>20+</option></select></label>
+            <label style="display:grid;gap:6px;font-size:12px;font-weight:700;color:#263f58">Currently using<select name="currentSystem" style="height:46px;padding:0 12px;border:1px solid #ccd9e6;border-radius:9px;font-size:14px;background:#fff"><option>Paper / register</option><option>Excel / spreadsheets</option><option>Another WMS</option><option>Not sure yet</option></select></label>
+          </div>
+          <label style="display:grid;gap:6px;font-size:12px;font-weight:700;color:#263f58;margin-top:14px">What is your biggest warehouse headache?<textarea name="message" rows="3" placeholder="e.g. We lose track of stock between receiving and dispatch…" style="padding:10px 12px;border:1px solid #ccd9e6;border-radius:9px;font-size:14px;font-family:inherit"></textarea></label>
+          <label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;color:#52677d;margin-top:14px"><input required type="checkbox" name="consent" style="margin-top:2px"> I agree to WareDigitise contacting me about a demo. We process data under UK GDPR and never sell your details.</label>
+          <button type="submit" class="btn btn-primary" style="margin-top:16px;border:0;cursor:pointer">Request my demo →</button>
+          <p id="demo-form-note" style="font-size:12px;color:#63778b;margin:10px 0 0">Submitting opens your email app addressed to info@waredigitise.com — your details go only to our team.</p>
+        </form>
       </div>
     </section>
   </main>
@@ -5005,6 +5021,17 @@
         }).catch((error) => console.warn('Could not load Sanity news; showing the default stories.', error));
       }
       setInterval(cycleNewsletter, 7000);
+    }
+  </script>
+  <script>
+    function submitDemoRequest(event) {
+      event.preventDefault();
+      const f = event.target;
+      const subject = encodeURIComponent('Demo request — ' + f.company.value);
+      const body = encodeURIComponent(['Name: ' + f.name.value,'Company: ' + f.company.value,'Email: ' + f.email.value,'Phone: ' + (f.phone.value || '-'),'Warehouses: ' + f.warehouses.value,'Currently using: ' + f.currentSystem.value,'','Biggest headache:','',f.message.value || '-'].join('\n'));
+      document.getElementById('demo-form-note').textContent = 'Opening your email app… thank you — we will reply within one UK business day.';
+      window.location.href = 'mailto:info@waredigitise.com?subject=' + subject + '&body=' + body;
+      return false;
     }
   </script>
 </body>
