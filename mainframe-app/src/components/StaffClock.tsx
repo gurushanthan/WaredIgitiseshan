@@ -56,7 +56,7 @@ export function StaffClock() {
       const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date(result.at))
       setDone(`${actionLabel[action]} — ${result.staffName} at ${time}. Thank you.`)
       setPin('')
-    } catch (cause) { setError((cause as Error).message) } finally { setBusy(false) }
+    } catch (cause) { const msg = (cause as Error).message; if (msg.includes('Sign in')) { setSignedIn(false); setError('Tablet session expired — sign in again (it now lasts 24 hours).') } else setError(msg) } finally { setBusy(false) }
   }
 
   return <main className="auth-screen staff-clock-screen">

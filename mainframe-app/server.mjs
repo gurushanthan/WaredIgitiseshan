@@ -470,8 +470,10 @@ const server = createServer(async (req, res) => {
       rateLimits.delete(loginLimitKey)
       if (!user.email_verified) return fail(res,403,'Confirm your email address before signing in. Check your inbox for the confirmation link.')
       const token = randomBytes(32).toString('base64url')
-      db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(sha(token), user.id, Date.now() + 28_800_000)
-      return send(res, 200, { user: safeUser(user) }, { 'Set-Cookie': cookie(token, 28800) })
+      const isTablet = user.name.startsWith('Time clock tablet')
+      const sessionSeconds = isTablet ? 86_400 : 28_800
+      db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(sha(token), user.id, Date.now() + sessionSeconds * 1000)
+      return send(res, 200, { user: safeUser(user) }, { 'Set-Cookie': cookie(token, sessionSeconds) })
     }
     if (req.method === 'POST' && route === '/api/auth/logout') {
       const token = parseCookies(req.headers.cookie).wd_session
@@ -550,9 +552,22 @@ const server = createServer(async (req, res) => {
         return send(res,201,{id:staffId,name,pin,warehouseId,message:`PIN created for ${name}. Share it privately — it is shown only once.`})
       }
       if (req.method === 'PATCH' && staffMembersMatch[1]) {
-        const body = await readBody(req), staffId = decodeURIComponent(staffMembersMatch[1]), active = body.active ? 1 : 0
-        const row = db.prepare('SELECT warehouse_id FROM staff_pins WHERE id=?').get(staffId)
+        const body = await readBody(req), staffId = decodeURIComponent(staffMembersMatch[1])
+        const row = db.prepare('SELECT * FROM staff_pins WHERE id=?').get(staffId)
         if (!row || (user.role !== 'super_admin' && row.warehouse_id !== user.warehouse_id)) return fail(res,404,'Staff member not found.')
+        if (body.resetPin) {
+          let pin = '', credentials = null, tries = 0
+          while (tries++ < 20) {
+            pin = String(randomInt(1000,10000))
+            let taken = false
+            for (const other of db.prepare('SELECT pin_salt,pin_hash FROM staff_pins WHERE warehouse_id=? AND active=1 AND id!=?').all(row.warehouse_id, staffId)) { if (await validPassword(pin, other.pin_salt, other.pin_hash)) { taken = true; break } }
+            if (!taken) { credentials = await passwordHash(pin); break }
+          }
+          if (!credentials) return fail(res,503,'Could not generate a unique PIN. Try again.')
+          db.prepare('UPDATE staff_pins SET pin_salt=?,pin_hash=?,active=1 WHERE id=?').run(credentials.salt, credentials.hash, staffId)
+          return send(res,200,{pin,message:`New PIN for ${row.name}: ${pin}. Share it privately — shown only once.`})
+        }
+        const active = body.active ? 1 : 0
         db.prepare('UPDATE staff_pins SET active=? WHERE id=?').run(active, staffId)
         return send(res,200,{ok:true})
       }

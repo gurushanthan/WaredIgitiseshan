@@ -70,6 +70,14 @@ export function StaffPins({ superAdmin, warehouses }: { superAdmin: boolean; war
       await load()
     } catch (cause) { setError((cause as Error).message) } finally { setBusy(false) }
   }
+  const resetPin = async (member: FloorStaff) => {
+    setBusy(true); setError(''); setMessage('')
+    try {
+      const result = await apiRequest<{ pin: string; message: string }>(`/api/staff-members/${encodeURIComponent(member.id)}`, { method: 'PATCH', body: JSON.stringify({ resetPin: true }) })
+      setNewPin({ name: member.name, pin: result.pin }); setMessage(result.message); await load()
+    } catch (cause) { setError((cause as Error).message) } finally { setBusy(false) }
+  }
+
   const toggle = async (member: FloorStaff) => {
     setBusy(true); setError('')
     try { await apiRequest(`/api/staff-members/${encodeURIComponent(member.id)}`, { method: 'PATCH', body: JSON.stringify({ active: !member.active }) }); await load() }
@@ -84,7 +92,7 @@ export function StaffPins({ superAdmin, warehouses }: { superAdmin: boolean; war
       <label>Tablet password<input required type="password" minLength={8} value={tabletPassword} onChange={event => setTabletPassword(event.target.value)} placeholder="At least 8 characters"/></label>
       <button className="button secondary" disabled={busy || !tabletUsername.trim() || tabletPassword.length < 8 || (superAdmin && !warehouseId)}>{busy ? 'Creating…' : 'Create tablet login'}</button>
     </form>
-    <p className="people-form-error" style={{ color: '#63778b', marginBottom: 12 }}>Tablet link: <code>{typeof window !== 'undefined' ? `${window.location.origin}/app/?staff=1` : '/app/?staff=1'}</code> — open it on the warehouse tablet and sign in with the username + password above (once per day; sessions last 8 hours).</p>
+    <p className="people-form-error" style={{ color: '#63778b', marginBottom: 12 }}>Tablet link: <code>{typeof window !== 'undefined' ? `${window.location.origin}/app/?staff=1` : '/app/?staff=1'}</code> — open it on the warehouse tablet and sign in with the username + password above (once per day; sessions last 24 hours).</p>
     <form className="people-inline-form" onSubmit={event => void create(event)}>
       {superAdmin && <label>Warehouse<select required value={warehouseId} onChange={event => setWarehouseId(event.target.value)}><option value="">Choose warehouse</option>{warehouses.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}</select></label>}
       <label>Staff name<input required maxLength={100} value={name} onChange={event => setName(event.target.value)} placeholder="e.g. Ramesh Kumar"/></label>
@@ -96,7 +104,7 @@ export function StaffPins({ superAdmin, warehouses }: { superAdmin: boolean; war
       <div className="people-account-list">{staff.map(member => { const worked = workedMinutes(events, member.id); return <article className="people-account-row" key={member.id}>
         <div className="people-member-identity"><span className="people-member-avatar">{member.name.split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase()}</span><span><strong>{member.name}</strong><small>{member.warehouse}</small><small>Today: {Math.floor(worked.minutes / 60)}h {worked.minutes % 60}m worked{worked.onClock ? ' · on clock' : ''}</small></span></div>
         <span className={'people-status ' + (member.active ? 'active' : 'disabled')}>{member.active ? 'PIN active' : 'PIN off'}</span>
-        <div className="people-member-actions"><button type="button" className="people-text-button" disabled={busy} onClick={() => void toggle(member)}>{member.active ? 'Turn PIN off' : 'Turn PIN on'}</button></div>
+        <div className="people-member-actions"><button type="button" className="people-text-button" disabled={busy} onClick={() => void resetPin(member)}>Reset PIN</button><button type="button" className="people-text-button" disabled={busy} onClick={() => void toggle(member)}>{member.active ? 'Turn PIN off' : 'Turn PIN on'}</button></div>
       </article> })}</div>}
     <p className="people-form-error" style={{ color: '#63778b', marginTop: 12 }}>Staff sign in with name + PIN only. Each tap (clock in, lunch out/in, clock out) is timestamped against that warehouse.</p>
   </section>
