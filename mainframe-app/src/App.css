@@ -172,6 +172,8 @@ body,.app-shell{font-size:15px;color:#172842}
 @media(max-width:600px){.getting-started-steps{grid-template-columns:1fr}.getting-started-head{flex-direction:column}}
 .getting-started-tour{flex:none;border:0;border-radius:99px;padding:9px 16px;background:linear-gradient(135deg,#2f7bf0,#2456c9);color:#fff;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px #2f6fe033}
 .getting-started-tour:hover{filter:brightness(1.07)}
+.getting-started-sample{flex:none;border:1px solid #bfe3d4;border-radius:99px;padding:9px 16px;background:#e3f4ee;color:#20604f;font-size:12px;font-weight:800;cursor:pointer}
+.getting-started-sample:hover{background:#d3ecdf}
 .tour-spotlight{position:fixed;z-index:60;border-radius:14px;box-shadow:0 0 0 9999px #0a192fd9,0 0 0 2px #4da3ff;pointer-events:none;transition:all .3s ease}
 .tour-card{position:fixed;z-index:61;width:330px;max-width:calc(100vw - 32px);background:#fff;border-radius:16px;padding:20px 20px 16px;box-shadow:0 24px 60px #00000045;border:1px solid #dbe6f2}
 .tour-arrow{position:absolute;top:-26px;left:28px;color:#2f7bf0;font-size:20px;animation:tour-bounce 1.1s ease-in-out infinite}

@@ -170,6 +170,21 @@ export default function App() {
       setNotice(lines.length + ' stock items saved to the receiving list')
     } catch (error) { setNotice((error as Error).message) } finally { setSavingLoad(false) }
   }
+  const loadSampleData = async () => {
+    if (warehouseId === 'all') { setNotice('Pick a specific warehouse first, then load sample data.'); return }
+    try {
+      await apiRequest('/api/loads', { method: 'POST', body: JSON.stringify({
+        supplier: 'Sample Foods Ltd', reference: 'DEMO-001', code: 'SMP', productType: 'Packaged goods', category: 'Grocery', notes: 'Sample delivery — delete from Receiving when ready.', warehouseId,
+        stocks: [
+          { stockNumber: 'SMP-001', grossWeightKg: 120, packageWeightKg: 4, netWeightKg: 116, totalItems: 48, note: 'Sample item' },
+          { stockNumber: 'SMP-002', grossWeightKg: 85, packageWeightKg: 3, netWeightKg: 82, totalItems: 36, note: 'Sample item' },
+          { stockNumber: 'SMP-003', grossWeightKg: 60, packageWeightKg: 2, netWeightKg: 58, totalItems: 24, note: 'Sample item' },
+        ],
+      }) })
+      await refresh(warehouseId)
+      setNotice('Sample delivery loaded — now try Processing, then Dispatch.')
+    } catch (error) { setNotice((error as Error).message) }
+  }
   const addCatalog = async (kind: 'suppliers' | 'categories' | 'productTypes', value: string) => {
     try {
       await apiRequest('/api/catalog/' + kind, { method: 'POST', body: JSON.stringify({ name: value }) })
@@ -302,7 +317,7 @@ export default function App() {
       <section className="content">{['receiving', 'processing', 'dispatch'].includes(page) && canOpenStaffApp && <button className="staff-back-link" onClick={() => setPage('staff')}>← Back</button>}{!['receiving', 'processing', 'dispatch'].includes(page) && <div className={'page-heading page-' + page}><div><h1>{title[page]}</h1><p>{page === 'overview' ? 'Current stock position and work moving through ' + currentWarehouse + '.' : page === 'staff' ? 'Follow the numbered steps to receive, process, and dispatch warehouse stock.' : page === 'team' ? 'Manage accounts and warehouse access.' : 'See stock records and move them through their next stage.'}</p></div><div className="heading-actions">{page === 'inventory' && <button className="button secondary" onClick={exportCsv}>Export CSV</button>}{canOpenPage('receiving') && !['receiving', 'team', 'staff'].includes(page) && <button className="button primary" onClick={() => setPage('receiving')}>＋ Receive stock</button>}</div></div>}
         {page === 'overview' && <div className="overview-dashboard">
           <section className="panel getting-started" aria-label="Getting started guide">
-            <div className="getting-started-head"><div><span className="overview-eyebrow">START HERE</span><h2>Learn WareDigitise in 4 steps</h2><p>Follow the warehouse workflow in order — Receiving → Processing → Dispatch — and invite your team. Each step takes about a minute.</p></div><span className="getting-started-progress">{gettingStartedDone} of {gettingStartedSteps.length} done</span><button type="button" className="getting-started-tour" onClick={startTour}>▶ Take the guided tour</button></div>
+            <div className="getting-started-head"><div><span className="overview-eyebrow">START HERE</span><h2>Learn WareDigitise in 4 steps</h2><p>Follow the warehouse workflow in order — Receiving → Processing → Dispatch — and invite your team. Each step takes about a minute.</p></div><span className="getting-started-progress">{gettingStartedDone} of {gettingStartedSteps.length} done</span><button type="button" className="getting-started-tour" onClick={startTour}>▶ Take the guided tour</button>{loads.length === 0 && canOpenPage('receiving') && <button type="button" className="getting-started-sample" onClick={() => void loadSampleData()}>Load sample data</button>}</div>
             <div className="getting-started-steps">{gettingStartedSteps.map(step => <button key={step.number} className={'getting-started-step' + (step.done ? ' is-done' : '')} onClick={() => setPage(step.page)}><span className="getting-started-number">{step.done ? '✓' : step.number}</span><span className="getting-started-copy"><strong>{step.title}</strong><small>{step.hint}</small></span><span className="getting-started-arrow">→</span></button>)}</div>
           </section>
           <StockStagePieChart stocks={stocks}/>
