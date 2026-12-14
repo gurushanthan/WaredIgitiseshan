@@ -478,14 +478,12 @@ const server = createServer(async (req, res) => {
       if (token) db.prepare('DELETE FROM sessions WHERE token_hash=?').run(sha(token))
       return send(res, 200, { ok: true }, { 'Set-Cookie': cookie('', 0) })
     }
-    if (req.method === 'GET' && route === '/api/public/warehouses') {
-      return send(res,200,{warehouses:db.prepare('SELECT id,name FROM warehouses WHERE active=1 ORDER BY name').all()})
-    }
     const publicStaffMatch = route.match(/^\/api\/public\/staff$/)
     if (req.method === 'GET' && publicStaffMatch) {
       const warehouseId = clean(new URL(req.url, 'http://localhost').searchParams.get('warehouse') || '',100)
-      if (!warehouseId) return send(res,200,{staff:[]})
-      return send(res,200,{staff:db.prepare('SELECT id,name FROM staff_pins WHERE warehouse_id=? AND active=1 ORDER BY name').all(warehouseId)})
+      const warehouse = warehouseId ? db.prepare('SELECT id,name FROM warehouses WHERE id=? AND active=1').get(warehouseId) : null
+      if (!warehouse) return send(res,200,{warehouse:null,staff:[]})
+      return send(res,200,{warehouse:{id:warehouse.id,name:warehouse.name},staff:db.prepare('SELECT id,name FROM staff_pins WHERE warehouse_id=? AND active=1 ORDER BY name').all(warehouseId)})
     }
     if (req.method === 'POST' && route === '/api/staff/clock') {
       const body = await readBody(req), staffId = clean(body.staffId,100), pin = String(body.pin || ''), action = clean(body.action,20)
