@@ -191,6 +191,19 @@ body,.app-shell{font-size:15px;color:#172842}
 .tour-back:disabled{opacity:.45;cursor:default}
 .tour-next{border:0;border-radius:9px;padding:10px 18px;background:linear-gradient(135deg,#2f7bf0,#2456c9);color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px #2f6fe033}
 .tour-next:hover{filter:brightness(1.07)}
+
+/* Staff time clock (public PIN page) */
+.staff-clock-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:36px 20px;background:radial-gradient(700px 420px at 85% 8%,#dcecfb 0,transparent 55%),radial-gradient(600px 420px at 70% 100%,#d9f0e8 0,transparent 55%),linear-gradient(180deg,#f7fafc,#eef4f8)}
+.staff-clock-card{display:grid;justify-items:center;text-align:center}
+.staff-clock-logo{height:52px;margin-bottom:18px}
+.staff-clock-card .auth-form{width:100%;text-align:left}
+.staff-clock-card select{height:50px;padding:0 13px;border:1px solid #ccd9e6;border-radius:10px;background:#fff;font-size:15px;color:#18324d}
+.staff-clock-pin{text-align:center!important;font-size:26px!important;font-weight:800!important;letter-spacing:12px;font-variant-numeric:tabular-nums}
+.staff-clock-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.staff-clock-btn{height:54px;border:0;border-radius:12px;background:linear-gradient(135deg,#2f7bf0,#2456c9);color:#fff;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 10px 22px #2f6fe030}
+.staff-clock-btn:disabled{opacity:.45;cursor:default;box-shadow:none}
+.staff-clock-btn:hover:not(:disabled){filter:brightness(1.07)}
+.staff-clock-done{width:100%;padding:12px 14px;border:1px solid #bfe3d4;border-radius:10px;background:#e9f7f0;color:#14604a;font-size:14px;font-weight:700;margin-bottom:14px}
 .auth-form input{height:50px;border-radius:10px}
 .auth-submit{height:52px;border-radius:11px;font-size:16px}
 @media(max-width:880px){

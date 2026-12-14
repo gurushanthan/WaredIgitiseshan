@@ -9,6 +9,7 @@ import { ReceivingLoadList } from './components/ReceivingLoadList'
 import { StockTable } from './components/StockTable'
 import { StockLabel, type LabelDetails, type LabelLine } from './components/StockLabel'
 import { PeopleAccess } from './components/PeopleAccess'
+import { StaffClock } from './components/StaffClock'
 import { ProcessingDesk } from './components/ProcessingDesk'
 import { DispatchDesk } from './components/DispatchDesk'
 
@@ -232,6 +233,7 @@ export default function App() {
     const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' })); link.download = 'waredigitise-stock.csv'; link.click(); URL.revokeObjectURL(link.href)
   }
 
+  if (new URLSearchParams(window.location.search).has('staff')) return <StaffClock/>
   if (!status) return <main className="auth-screen"><section className="auth-card">Connecting to the local WMS…</section></main>
   if (!user || !data) return <AuthScreen setupRequired={status.setupRequired && !token} setupKeyRequired={Boolean(status.setupKeyRequired)} invitation={invitation} error={authError} busy={busy}
     onLogin={(identifier, password) => void signIn('/api/auth/login', { login: identifier, password })}

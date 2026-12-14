@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT NOT NULL, usern
 CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS auth_tokens (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, kind TEXT NOT NULL CHECK(kind IN ('verify_email','password_reset')), expires_at INTEGER NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS invitations (token_hash TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('warehouse_admin','staff')), warehouse_id TEXT NOT NULL REFERENCES warehouses(id), page_access TEXT NOT NULL DEFAULT '', expires_at INTEGER NOT NULL, created_by TEXT NOT NULL REFERENCES users(id));
+CREATE TABLE IF NOT EXISTS staff_pins (id TEXT PRIMARY KEY, warehouse_id TEXT NOT NULL REFERENCES warehouses(id), name TEXT NOT NULL, pin_salt TEXT NOT NULL, pin_hash TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_by TEXT NOT NULL REFERENCES users(id), created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS attendance_events (id TEXT PRIMARY KEY, staff_id TEXT NOT NULL REFERENCES staff_pins(id) ON DELETE CASCADE, warehouse_id TEXT NOT NULL REFERENCES warehouses(id), type TEXT NOT NULL CHECK(type IN ('clock_in','lunch_out','lunch_in','clock_out')), at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS user_page_access (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, page_id TEXT NOT NULL, PRIMARY KEY(user_id,page_id));
 CREATE TABLE IF NOT EXISTS suppliers (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE);
 CREATE TABLE IF NOT EXISTS categories (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE);
@@ -475,6 +477,68 @@ const server = createServer(async (req, res) => {
       const token = parseCookies(req.headers.cookie).wd_session
       if (token) db.prepare('DELETE FROM sessions WHERE token_hash=?').run(sha(token))
       return send(res, 200, { ok: true }, { 'Set-Cookie': cookie('', 0) })
+    }
+    if (req.method === 'GET' && route === '/api/public/warehouses') {
+      return send(res,200,{warehouses:db.prepare('SELECT id,name FROM warehouses WHERE active=1 ORDER BY name').all()})
+    }
+    const publicStaffMatch = route.match(/^\/api\/public\/staff$/)
+    if (req.method === 'GET' && publicStaffMatch) {
+      const warehouseId = clean(new URL(req.url, 'http://localhost').searchParams.get('warehouse') || '',100)
+      if (!warehouseId) return send(res,200,{staff:[]})
+      return send(res,200,{staff:db.prepare('SELECT id,name FROM staff_pins WHERE warehouse_id=? AND active=1 ORDER BY name').all(warehouseId)})
+    }
+    if (req.method === 'POST' && route === '/api/staff/clock') {
+      const body = await readBody(req), staffId = clean(body.staffId,100), pin = String(body.pin || ''), action = clean(body.action,20)
+      if (!['clock_in','lunch_out','lunch_in','clock_out'].includes(action)) return fail(res,400,'Choose a valid attendance action.')
+      if (!/^\d{4}$/.test(pin)) return fail(res,400,'Enter your 4-digit PIN.')
+      if (rateLimited(`pin:${staffId}`,5)) return fail(res,429,'Too many PIN attempts. Please wait 15 minutes or ask your supervisor.')
+      const member = db.prepare('SELECT * FROM staff_pins WHERE id=? AND active=1').get(staffId)
+      if (!member || !await validPassword(pin, member.pin_salt, member.pin_hash)) return fail(res,401,'Incorrect PIN. Check and try again.')
+      const at = Date.now(), eventId = id('att')
+      db.prepare('INSERT INTO attendance_events(id,staff_id,warehouse_id,type,at) VALUES(?,?,?,?,?)').run(eventId, member.id, member.warehouse_id, action, at)
+      const last = db.prepare('SELECT type FROM attendance_events WHERE staff_id=? ORDER BY at DESC LIMIT 1').get(member.id)
+      return send(res,200,{ok:true,staffName:member.name,type:action,at:new Date(at).toISOString(),state:last?.type || null})
+    }
+    const staffMembersMatch = route.match(/^\/api\/staff-members(?:\/([^/]+))?$/)
+    if (staffMembersMatch) {
+      const user = userFromRequest(req)
+      if (!user) return fail(res,401,'Sign in required.')
+      if (!canManage(user)) return fail(res,403,'Warehouse admin access is required to manage floor staff.')
+      const scoped = user.role === 'super_admin' ? db.prepare('SELECT sp.id,sp.name,sp.warehouse_id AS warehouseId,w.name AS warehouse,sp.active,sp.created_at AS createdAt FROM staff_pins sp JOIN warehouses w ON w.id=sp.warehouse_id ORDER BY w.name,sp.name') : db.prepare('SELECT sp.id,sp.name,sp.warehouse_id AS warehouseId,w.name AS warehouse,sp.active,sp.created_at AS createdAt FROM staff_pins sp JOIN warehouses w ON w.id=sp.warehouse_id WHERE sp.warehouse_id=? ORDER BY sp.name').bind(user.warehouse_id)
+      if (req.method === 'GET' && !staffMembersMatch[1]) {
+        const staff = scoped.all().map(row => ({ ...row, createdAt: row.createdAt ? new Date(row.createdAt).toISOString().slice(0,10) : null }))
+        const startOfDay = new Date(); startOfDay.setHours(0,0,0,0)
+        const events = user.role === 'super_admin'
+          ? db.prepare('SELECT staff_id AS staffId,type,at FROM attendance_events WHERE at>=? ORDER BY at').all(startOfDay.getTime()).map(e => ({ ...e, at: new Date(e.at).toISOString() }))
+          : db.prepare('SELECT staff_id AS staffId,type,at FROM attendance_events WHERE warehouse_id=? AND at>=? ORDER BY at').all(user.warehouse_id, startOfDay.getTime()).map(e => ({ ...e, at: new Date(e.at).toISOString() }))
+        return send(res,200,{staff,events})
+      }
+      if (req.method === 'POST' && !staffMembersMatch[1]) {
+        const body = await readBody(req), name = clean(body.name,100)
+        const warehouseId = user.role === 'super_admin' ? clean(body.warehouseId,100) : user.warehouse_id
+        if (name.length < 2) return fail(res,400,'Enter the staff member name.')
+        if (!warehouseId || !db.prepare('SELECT 1 FROM warehouses WHERE id=? AND active=1').get(warehouseId)) return fail(res,400,'Pick a warehouse for this staff member.')
+        let pin = '', credentials = null, tries = 0
+        while (tries++ < 20) {
+          pin = String(randomInt(1000,10000))
+          const clash = db.prepare('SELECT pin_salt,pin_hash FROM staff_pins WHERE warehouse_id=? AND active=1').all(warehouseId)
+          let taken = false
+          for (const row of clash) { if (await validPassword(pin, row.pin_salt, row.pin_hash)) { taken = true; break } }
+          if (!taken) { credentials = await passwordHash(pin); break }
+        }
+        if (!credentials) return fail(res,503,'Could not generate a unique PIN. Try again.')
+        const staffId = id('staff')
+        db.prepare('INSERT INTO staff_pins(id,warehouse_id,name,pin_salt,pin_hash,created_by,created_at) VALUES(?,?,?,?,?,?,?)').run(staffId, warehouseId, name, credentials.salt, credentials.hash, user.id, new Date().toISOString())
+        return send(res,201,{id:staffId,name,pin,warehouseId,message:`PIN created for ${name}. Share it privately — it is shown only once.`})
+      }
+      if (req.method === 'PATCH' && staffMembersMatch[1]) {
+        const body = await readBody(req), staffId = decodeURIComponent(staffMembersMatch[1]), active = body.active ? 1 : 0
+        const row = db.prepare('SELECT warehouse_id FROM staff_pins WHERE id=?').get(staffId)
+        if (!row || (user.role !== 'super_admin' && row.warehouse_id !== user.warehouse_id)) return fail(res,404,'Staff member not found.')
+        db.prepare('UPDATE staff_pins SET active=? WHERE id=?').run(active, staffId)
+        return send(res,200,{ok:true})
+      }
+      return fail(res,404,'Not found.')
     }
     const publicInviteMatch = route.match(/^\/api\/invitations\/([^/]+)$/)
     if (req.method === 'GET' && publicInviteMatch) {

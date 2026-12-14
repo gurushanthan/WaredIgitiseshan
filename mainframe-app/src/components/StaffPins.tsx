@@ -1,0 +1,72 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { apiRequest, type Warehouse } from '../api'
+
+type FloorStaff = { id: string; name: string; warehouseId: string; warehouse: string; active: number; createdAt: string | null }
+type AttendanceEvent = { staffId: string; type: 'clock_in' | 'lunch_out' | 'lunch_in' | 'clock_out'; at: string }
+
+function workedMinutes(events: AttendanceEvent[], staffId: string) {
+  const mine = events.filter(event => event.staffId === staffId).sort((a, b) => +new Date(a.at) - +new Date(b.at))
+  let total = 0, start: number | null = null, lastIn: number | null = null
+  for (const event of mine) {
+    const at = +new Date(event.at)
+    if (event.type === 'clock_in' || event.type === 'lunch_in') lastIn = at
+    if ((event.type === 'lunch_out' || event.type === 'clock_out') && lastIn !== null) { total += at - lastIn; lastIn = null; start = null }
+    if (event.type === 'clock_in') start = at
+    void start
+  }
+  const onClock = lastIn !== null
+  if (onClock) total += Date.now() - (lastIn as number)
+  return { minutes: Math.round(total / 60000), onClock }
+}
+
+export function StaffPins({ superAdmin, warehouses }: { superAdmin: boolean; warehouses: Warehouse[] }) {
+  const [staff, setStaff] = useState<FloorStaff[]>([])
+  const [events, setEvents] = useState<AttendanceEvent[]>([])
+  const [name, setName] = useState('')
+  const [warehouseId, setWarehouseId] = useState('')
+  const [newPin, setNewPin] = useState<{ name: string; pin: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+
+  const load = async () => {
+    try {
+      const result = await apiRequest<{ staff: FloorStaff[]; events: AttendanceEvent[] }>('/api/staff-members')
+      setStaff(result.staff); setEvents(result.events)
+    } catch (cause) { setError((cause as Error).message) }
+  }
+  useEffect(() => { void load() }, [])
+  useEffect(() => { if (!warehouseId && warehouses[0]) setWarehouseId(warehouses[0].id) }, [warehouses, warehouseId])
+
+  const create = async (event: FormEvent) => {
+    event.preventDefault(); setBusy(true); setError(''); setMessage('')
+    try {
+      const result = await apiRequest<{ name: string; pin: string }>('/api/staff-members', { method: 'POST', body: JSON.stringify({ name, warehouseId }) })
+      setNewPin({ name: result.name, pin: result.pin }); setName(''); setMessage(`PIN created for ${result.name}. Share it privately — it is shown only once.`)
+      await load()
+    } catch (cause) { setError((cause as Error).message) } finally { setBusy(false) }
+  }
+  const toggle = async (member: FloorStaff) => {
+    setBusy(true); setError('')
+    try { await apiRequest(`/api/staff-members/${encodeURIComponent(member.id)}`, { method: 'PATCH', body: JSON.stringify({ active: !member.active }) }); await load() }
+    catch (cause) { setError((cause as Error).message) } finally { setBusy(false) }
+  }
+
+  return <section className="people-card people-members-card">
+    <div className="people-card-heading members-heading"><span className="people-step-number">05</span><div><h3>Floor staff PINs &amp; attendance</h3><p>Create a 4-digit PIN per floor worker. Staff clock in/out at the staff clock page (add <code>?staff=1</code> to the app link) — no email or account needed. Lunch breaks are tracked separately.</p></div><span className="people-member-count">{staff.length} floor staff</span></div>
+    <form className="people-inline-form" onSubmit={event => void create(event)}>
+      {superAdmin && <label>Warehouse<select required value={warehouseId} onChange={event => setWarehouseId(event.target.value)}><option value="">Choose warehouse</option>{warehouses.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}</select></label>}
+      <label>Staff name<input required maxLength={100} value={name} onChange={event => setName(event.target.value)} placeholder="e.g. Ramesh Kumar"/></label>
+      <button className="button primary" disabled={busy || !name.trim() || (superAdmin && !warehouseId)}>{busy ? 'Creating…' : '＋ Create PIN'}</button>
+    </form>
+    {newPin && <div className="credentials-receipt" style={{ marginTop: 14 }}><div className="credentials-receipt-heading"><span className="credentials-success">✓</span><div><h3>PIN for {newPin.name}: {newPin.pin}</h3><p>Shown only once. Write it down and give it to the staff member privately.</p></div><button type="button" className="close-receipt" aria-label="Hide PIN" onClick={() => setNewPin(null)}>×</button></div></div>}
+    {(error || message) && <div className={error ? 'people-inline-message error' : 'people-inline-message'} role="status">{error || message}</div>}
+    {!staff.length ? <div className="people-empty"><strong>No floor staff yet</strong><span>Create a PIN above, then open the staff clock page on a phone or tablet at the warehouse entrance.</span></div> :
+      <div className="people-account-list">{staff.map(member => { const worked = workedMinutes(events, member.id); return <article className="people-account-row" key={member.id}>
+        <div className="people-member-identity"><span className="people-member-avatar">{member.name.split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase()}</span><span><strong>{member.name}</strong><small>{member.warehouse}</small><small>Today: {Math.floor(worked.minutes / 60)}h {worked.minutes % 60}m worked{worked.onClock ? ' · on clock' : ''}</small></span></div>
+        <span className={'people-status ' + (member.active ? 'active' : 'disabled')}>{member.active ? 'PIN active' : 'PIN off'}</span>
+        <div className="people-member-actions"><button type="button" className="people-text-button" disabled={busy} onClick={() => void toggle(member)}>{member.active ? 'Turn PIN off' : 'Turn PIN on'}</button></div>
+      </article> })}</div>}
+    <p className="people-form-error" style={{ color: '#63778b', marginTop: 12 }}>Staff sign in with name + PIN only. Each tap (clock in, lunch out/in, clock out) is timestamped against that warehouse.</p>
+  </section>
+}
