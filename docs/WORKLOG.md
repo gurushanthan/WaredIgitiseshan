@@ -9,3 +9,10 @@ Every weekday 09:00–16:00 an autonomous sprint runs: one task shipped (or anal
 - Product: floor-staff time clock v1 (per-worker PIN) `81a530b` → security fix: removed public warehouse list, private per-warehouse link `eb9db58` → redesigned to user-approved model: single tablet username/password sign-in + per-worker PIN, admin records panel `6e209cc`.
 - Payroll: attendance CSV export `ba9cf72`; 24-hour tablet sessions + PIN reset + expired-session recovery `9bb56de`. Worker deployed each server change; production verified (401s without session, health OK).
 - Autonomous schedule installed: hourly crons 09:00–16:00 Mon–Fri + 18:00 review brief. Next queue: QR scan-to-find stock; LinkedIn Posts 4–6; Clutch/G2 listing submissions; first 50 prospect DMs prep.
+
+## 2026-12-15 — Autonomous dayshift (founder away, machine on)
+- 07:36 Dayshift start (founder left machine on; hourly crons 09:00–16:00 + 18:00 brief active). Queue executed early in founder-present window, then crons continue: QR scan-to-find → LinkedIn posts 4–6 → outreach batch 1 → SEO blog → health check.
+- QR scan-to-find stock (product): "Scan QR" button in app topbar; camera via BarcodeDetector with paste-code fallback; decoded label (supplier/reference/position) filters Inventory and shows a match summary card. Lint warnings only (pre-existing pattern), build clean. Commit `93c9eb0`, pushed.
+- LinkedIn posts 4–6 images created (1200×627, real logo): paper-vs-QR, payroll time clock, Excel-to-live-screen. Outreach batch 1 drafted: 24 personalised openers in `docs/outreach-batch-1.csv` (send via LinkedIn/company forms only).
+- SEO: new guide `posts/warehouse-management-software-uk-guide.html` + sitemap entry (drives free Google traffic to demo form).
+- Next: verify production post-deploy; continue hourly slots (Clutch/G2 listing prep, demo video script, pricing £ section review).
