@@ -14,6 +14,7 @@ export function StaffClock() {
   const warehouseParam = new URLSearchParams(window.location.search).get('warehouse') || ''
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
   const [warehouseName, setWarehouseName] = useState('')
+  const [warehouseId, setWarehouseId] = useState('')
   const [staff, setStaff] = useState<Array<{ id: string; name: string }>>([])
   const [staffId, setStaffId] = useState('')
   const [pin, setPin] = useState('')
@@ -26,7 +27,10 @@ export function StaffClock() {
   const loadStaff = async () => {
     const suffix = warehouseParam ? `?warehouse=${encodeURIComponent(warehouseParam)}` : ''
     const result = await apiRequest<{ warehouse: { id: string; name: string } | null; staff: Array<{ id: string; name: string }> }>(`/api/public/staff${suffix}`)
-    if (result.warehouse) setWarehouseName(result.warehouse.name)
+    if (result.warehouse) {
+      setWarehouseId(result.warehouse.id); setWarehouseName(result.warehouse.name)
+      try { const saved = localStorage.getItem(`wd-clock-staff-${result.warehouse.id}`); if (saved && result.staff.some(member => member.id === saved)) setStaffId(saved) } catch { /* private mode */ }
+    }
     setStaff(result.staff)
   }
 
@@ -55,6 +59,7 @@ export function StaffClock() {
       const result = await apiRequest<{ staffName: string; at: string }>('/api/staff/clock', { method: 'POST', body: JSON.stringify({ staffId, pin, action }) })
       const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date(result.at))
       setDone(`${actionLabel[action]} — ${result.staffName} at ${time}. Thank you.`)
+      try { if (warehouseId) localStorage.setItem(`wd-clock-staff-${warehouseId}`, staffId) } catch { /* ignore */ }
       setPin('')
     } catch (cause) { const msg = (cause as Error).message; if (msg.includes('Sign in')) { setSignedIn(false); setError('Tablet session expired — sign in again (it now lasts 24 hours).') } else setError(msg) } finally { setBusy(false) }
   }
