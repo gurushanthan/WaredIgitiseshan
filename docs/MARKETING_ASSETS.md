@@ -54,3 +54,5 @@ Post 6: "From Excel chaos to one live warehouse screen. Receiving → Processing
 0:52 Inventory QR scan-to-find + CSV export ("Find anything by scanning its label.")
 0:57 CTA: "Try the workspace — link below." End card: waredigitise.com
 Record vertical 9:16 (Shorts/Reels) and 16:9 cuts. Subtitles burned in.
+
+Post 7 (image: docs/linkedin-posts/post-7.png): "Payroll disputes? Hours, on record. 🕐 One tablet login per warehouse — each worker clocks in, takes lunch and clocks out with their own PIN. Admin sees today's hours live and exports to CSV for payroll. No timesheets, no arguments. Built for UK warehouse teams 👉 https://waredigitise.com #WarehouseManagement #Payroll #UKLogistics #3PL"
