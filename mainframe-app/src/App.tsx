@@ -10,6 +10,7 @@ import { StockTable } from './components/StockTable'
 import { StockLabel, type LabelDetails, type LabelLine } from './components/StockLabel'
 import { PeopleAccess } from './components/PeopleAccess'
 import { StaffClock } from './components/StaffClock'
+import { QrScanner, type ScanPayload } from './components/QrScanner'
 import { ProcessingDesk } from './components/ProcessingDesk'
 import { DispatchDesk } from './components/DispatchDesk'
 
@@ -41,6 +42,8 @@ export default function App() {
   const [warehouseId, setWarehouseId] = useState('all')
   const [page, setPage] = useState('overview')
   const [tourIndex, setTourIndex] = useState(-1)
+  const [scanOpen, setScanOpen] = useState(false)
+  const [scanSummary, setScanSummary] = useState('')
   const [tourRect, setTourRect] = useState<DOMRect | null>(null)
   const [query, setQuery] = useState('')
   const [notice, setNotice] = useState('')
@@ -170,6 +173,21 @@ export default function App() {
       setLines([]); setPreviewStockId(null); setPrintTarget(null); setDetails({ supplier: '', reference: '', code: '', productType: '', category: '', notes: '' })
       setNotice(lines.length + ' stock items saved to the receiving list')
     } catch (error) { setNotice((error as Error).message) } finally { setSavingLoad(false) }
+  }
+  const handleScanResult = (payload: ScanPayload) => {
+    setScanOpen(false)
+    const matches = payload.reference
+      ? stocks.filter(stock => stock.reference === payload.reference && (!payload.stockPosition || stock.position === payload.stockPosition))
+      : payload.supplier
+        ? stocks.filter(stock => stock.supplier === payload.supplier && (!payload.stockPosition || stock.position === payload.stockPosition))
+        : stocks.filter(stock => stock.id === payload.stockNumber)
+    setPage('inventory')
+    if (payload.reference) setQuery(payload.reference)
+    else if (payload.supplier) setQuery(payload.supplier)
+    const match = matches[0]
+    setScanSummary(match
+      ? `QR match: ${match.productType || 'Stock'} #${match.position} — ${match.stage} · ${match.warehouse} · ${match.weightKg} kg · Supplier ${match.supplier} · Ref ${match.reference}. Filtered below.`
+      : 'No matching stock found for that label in this workspace. Check the warehouse selection, or type the reference in search.')
   }
   const loadSampleData = async () => {
     if (warehouseId === 'all') { setNotice('Pick a specific warehouse first, then load sample data.'); return }
@@ -315,7 +333,7 @@ export default function App() {
       {canManage && <><div className="side-label manage-label">MANAGE</div><nav className="side-nav"><button onClick={() => setPage('team')} className={page === 'team' ? 'active' : ''}><span className="nav-icon"><Icon name="users"/></span><span className="nav-label">People & access</span></button></nav></>}
       <div className="sidebar-bottom"><div className="profile-row"><span className="avatar avatar-navy">{initials(user.name)}</span><span className="profile-name"><strong>{user.name}</strong><small>{user.role.replaceAll('_', ' ')}</small></span><button className="more-button" onClick={() => void logout()} aria-label="Sign out">↗</button></div></div>
     </aside>
-    <main className="main-area"><header className="topbar"><div className="breadcrumbs"><span>{['receiving', 'processing', 'dispatch'].includes(page) ? 'Staff App' : 'Workspace'}</span><b>/</b><strong>{title[page]}</strong></div><div className="top-actions"><label className="table-search global-search"><Icon name="search"/><input id="global-search" placeholder="Search stock, supplier, reference" value={query} onChange={event => setQuery(event.target.value)}/></label><button className="top-profile" onClick={() => void logout()}><span className="avatar avatar-purple">{initials(user.name)}</span><span><strong>{user.name}</strong><small>{user.role.replaceAll('_', ' ')}</small></span><span>Sign out</span></button></div></header>
+    <main className="main-area"><header className="topbar"><div className="breadcrumbs"><span>{['receiving', 'processing', 'dispatch'].includes(page) ? 'Staff App' : 'Workspace'}</span><b>/</b><strong>{title[page]}</strong></div><div className="top-actions"><label className="table-search global-search"><Icon name="search"/><input id="global-search" placeholder="Search stock, supplier, reference" value={query} onChange={event => setQuery(event.target.value)}/></label><button type="button" className="button secondary" onClick={() => setScanOpen(true)}>▦ Scan QR</button><button className="top-profile" onClick={() => void logout()}><span className="avatar avatar-purple">{initials(user.name)}</span><span><strong>{user.name}</strong><small>{user.role.replaceAll('_', ' ')}</small></span><span>Sign out</span></button></div></header>
       <section className="content">{['receiving', 'processing', 'dispatch'].includes(page) && canOpenStaffApp && <button className="staff-back-link" onClick={() => setPage('staff')}>← Back</button>}{!['receiving', 'processing', 'dispatch'].includes(page) && <div className={'page-heading page-' + page}><div><h1>{title[page]}</h1><p>{page === 'overview' ? 'Current stock position and work moving through ' + currentWarehouse + '.' : page === 'staff' ? 'Follow the numbered steps to receive, process, and dispatch warehouse stock.' : page === 'team' ? 'Manage accounts and warehouse access.' : 'See stock records and move them through their next stage.'}</p></div><div className="heading-actions">{page === 'inventory' && <button className="button secondary" onClick={exportCsv}>Export CSV</button>}{canOpenPage('receiving') && !['receiving', 'team', 'staff'].includes(page) && <button className="button primary" onClick={() => setPage('receiving')}>＋ Receive stock</button>}</div></div>}
         {page === 'overview' && <div className="overview-dashboard">
           <section className="panel getting-started" aria-label="Getting started guide">
@@ -372,11 +390,12 @@ export default function App() {
         </div><div className="intake-footer"><p>{savingLoad ? 'Saving this load…' : canSave ? 'All required details are ready. Save this load to add it to stock records.' : 'Before saving: ' + saveRequirements.join(' · ') + '.'}</p><button className={'button save-load ' + (canSave ? 'ready-to-save' : '')} disabled={savingLoad} onClick={() => void saveLoad()}>{savingLoad ? 'Saving…' : 'Save received load →'}</button></div></section><ReceivingLoadList loads={loads} query={query} onMove={move} canMove={stock => ['Received','Processing'].includes(stock.stage) && canOpenPage('processing')}/></>}
         {page === 'processing' && <ProcessingDesk loads={loads} stocks={stocks} runs={processingRuns} query={query} onRefresh={() => refresh(warehouseId)} onMove={move}/>}
         {page === 'dispatch' && <DispatchDesk loads={loads} dispatches={dispatchRuns} query={query} onRefresh={() => refresh(warehouseId)}/>}
-        {page === 'inventory' && <section className="panel stock-panel"><div className="panel-heading"><div><h2>All stock</h2><p>Tracked stock at every stage.</p></div><span className="load-total">{scopedStocks.length} items</span></div><StockTable stocks={scopedStocks} emptyTitle="No matching stock" emptyText="Change your search or move stock into this stage." onMove={move} canMove={stock => ['Received','Processing'].includes(stock.stage) && canOpenPage('processing')}/></section>}
+        {scanSummary && page === 'inventory' && <div className="scan-summary" role="status">{scanSummary} <button type="button" onClick={() => setScanSummary('')} aria-label="Dismiss">×</button></div>}{page === 'inventory' && <section className="panel stock-panel"><div className="panel-heading"><div><h2>All stock</h2><p>Tracked stock at every stage.</p></div><span className="load-total">{scopedStocks.length} items</span></div><StockTable stocks={scopedStocks} emptyTitle="No matching stock" emptyText="Change your search or move stock into this stage." onMove={move} canMove={stock => ['Received','Processing'].includes(stock.stage) && canOpenPage('processing')}/></section>}
         {page === 'team' && canManage && <PeopleAccess superAdmin={superAdmin} currentUserId={user.id} warehouses={data.warehouses} members={data.members} invitations={data.invitations} onRefresh={refreshPeopleData} onDeactivate={deactivate}/>}
         <footer className="page-footer"><span>WareDigitise · Local workspace</span><span><i className="live-dot"/> Server connected</span></footer>
       </section>
     </main>{notice && <div className="toast"><span>✓</span>{notice}</div>}
+    {scanOpen && <QrScanner onClose={() => setScanOpen(false)} onResult={handleScanResult}/>}
     {tourIndex >= 0 && tourRect && <><div className="tour-spotlight" style={{ left: tourRect.left - 8, top: tourRect.top - 8, width: tourRect.width + 16, height: tourRect.height + 16 }} aria-hidden="true"/><div className="tour-card" style={{ left: Math.max(16, Math.min(tourRect.left, window.innerWidth - 360)), top: tourRect.bottom + 44 > window.innerHeight - 230 ? Math.max(16, tourRect.top - 250) : tourRect.bottom + 36 }} role="dialog" aria-label="Guided tour"><span className="tour-arrow" aria-hidden="true">▼</span><span className="tour-step-label">GUIDED TOUR · STEP {tourIndex + 1} OF {tourSteps.length}</span><h3>{tourSteps[tourIndex].title}</h3><p>{tourSteps[tourIndex].body}</p><div className="tour-dots">{tourSteps.map((_, i) => <span key={i} className={i === tourIndex ? 'active' : ''}/>)}</div><div className="tour-actions"><button type="button" className="tour-skip" onClick={() => goTourStep(-1)}>Skip tour</button><span className="tour-nav"><button type="button" className="tour-back" disabled={tourIndex === 0} onClick={() => goTourStep(tourIndex - 1)}>Back</button><button type="button" className="tour-next" onClick={() => goTourStep(tourIndex + 1)}>{tourIndex === tourSteps.length - 1 ? 'Finish' : 'Next →'}</button></span></div></div></>}
   </div>
 }
