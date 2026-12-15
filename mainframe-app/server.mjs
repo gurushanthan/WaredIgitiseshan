@@ -527,11 +527,12 @@ const server = createServer(async (req, res) => {
       const scoped = user.role === 'super_admin' ? db.prepare('SELECT sp.id,sp.name,sp.warehouse_id AS warehouseId,w.name AS warehouse,sp.active,sp.created_at AS createdAt FROM staff_pins sp JOIN warehouses w ON w.id=sp.warehouse_id ORDER BY w.name,sp.name') : db.prepare('SELECT sp.id,sp.name,sp.warehouse_id AS warehouseId,w.name AS warehouse,sp.active,sp.created_at AS createdAt FROM staff_pins sp JOIN warehouses w ON w.id=sp.warehouse_id WHERE sp.warehouse_id=? ORDER BY sp.name').bind(user.warehouse_id)
       if (req.method === 'GET' && !staffMembersMatch[1]) {
         const staff = scoped.all().map(row => ({ ...row, createdAt: row.createdAt ? new Date(row.createdAt).toISOString().slice(0,10) : null }))
-        const startOfDay = new Date(); startOfDay.setHours(0,0,0,0)
+        const range = new URL(req.url, 'http://localhost').searchParams.get('range'), rangeStart = new Date(); rangeStart.setHours(0,0,0,0)
+        if (range === 'week') { const day = rangeStart.getDay(), diff = (day + 6) % 7; rangeStart.setDate(rangeStart.getDate() - diff) }
         const events = user.role === 'super_admin'
-          ? db.prepare('SELECT staff_id AS staffId,type,at FROM attendance_events WHERE at>=? ORDER BY at').all(startOfDay.getTime()).map(e => ({ ...e, at: new Date(e.at).toISOString() }))
-          : db.prepare('SELECT staff_id AS staffId,type,at FROM attendance_events WHERE warehouse_id=? AND at>=? ORDER BY at').all(user.warehouse_id, startOfDay.getTime()).map(e => ({ ...e, at: new Date(e.at).toISOString() }))
-        return send(res,200,{staff,events})
+          ? db.prepare('SELECT staff_id AS staffId,type,at FROM attendance_events WHERE at>=? ORDER BY at').all(rangeStart.getTime()).map(e => ({ ...e, at: new Date(e.at).toISOString() }))
+          : db.prepare('SELECT staff_id AS staffId,type,at FROM attendance_events WHERE warehouse_id=? AND at>=? ORDER BY at').all(user.warehouse_id, rangeStart.getTime()).map(e => ({ ...e, at: new Date(e.at).toISOString() }))
+        return send(res,200,{staff,events,range: range === 'week' ? 'week' : 'today',rangeStart: rangeStart.toISOString()})
       }
       if (req.method === 'POST' && !staffMembersMatch[1]) {
         const body = await readBody(req), name = clean(body.name,100)

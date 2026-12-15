@@ -31,13 +31,14 @@ export function StaffPins({ superAdmin, warehouses }: { superAdmin: boolean; war
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
-  const load = async () => {
+  const [range, setRange] = useState<'today' | 'week'>('today')
+  const load = async (nextRange: 'today' | 'week' = range) => {
     try {
-      const result = await apiRequest<{ staff: FloorStaff[]; events: AttendanceEvent[] }>('/api/staff-members')
+      const result = await apiRequest<{ staff: FloorStaff[]; events: AttendanceEvent[] }>(`/api/staff-members?range=${nextRange}`)
       setStaff(result.staff); setEvents(result.events)
     } catch (cause) { setError((cause as Error).message) }
   }
-  useEffect(() => { void load() }, [])
+  useEffect(() => { void load('today') }, [])
   useEffect(() => { if (!warehouseId && warehouses[0]) setWarehouseId(warehouses[0].id) }, [warehouses, warehouseId])
 
   const exportCsv = () => {
@@ -49,7 +50,7 @@ export function StaffPins({ superAdmin, warehouses }: { superAdmin: boolean; war
     }
     const url = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' }))
     const link = document.createElement('a')
-    link.href = url; link.download = 'warebdigitise-attendance-today.csv'.replace('warebdigitise', 'waredigitise')
+    link.href = url; link.download = range === 'week' ? 'waredigitise-attendance-week.csv' : 'waredigitise-attendance-today.csv'
     link.click(); URL.revokeObjectURL(url)
   }
 
@@ -85,7 +86,7 @@ export function StaffPins({ superAdmin, warehouses }: { superAdmin: boolean; war
   }
 
   return <section className="people-card people-members-card">
-    <div className="people-card-heading members-heading"><span className="people-step-number">05</span><div><h3>Floor staff PINs &amp; attendance</h3><p>Create a 4-digit PIN per floor worker. First create ONE tablet username + password below and sign in once on the warehouse tablet (app link + ?staff=1). Workers then clock in/out there with their own name + 4-digit PIN. Lunch breaks are tracked separately, and only your warehouse’s signed-in tablet can see its staff.</p></div><span className="people-member-count">{staff.length} floor staff</span>{!!events.length && <button type="button" className="button secondary" onClick={exportCsv}>Export today’s attendance CSV</button>}</div>
+    <div className="people-card-heading members-heading"><span className="people-step-number">05</span><div><h3>Floor staff PINs &amp; attendance</h3><p>Create a 4-digit PIN per floor worker. First create ONE tablet username + password below and sign in once on the warehouse tablet (app link + ?staff=1). Workers then clock in/out there with their own name + 4-digit PIN. Lunch breaks are tracked separately, and only your warehouse’s signed-in tablet can see its staff.</p></div><span className="people-member-count">{staff.length} floor staff</span><span style={{display:'flex',gap:6}}><button type="button" className="button secondary" disabled={range==='today'} onClick={() => { setRange('today'); void load('today') }}>Today</button><button type="button" className="button secondary" disabled={range==='week'} onClick={() => { setRange('week'); void load('week') }}>This week</button></span>{!!events.length && <button type="button" className="button secondary" onClick={exportCsv}>Export attendance CSV</button>}</div>
     <form className="people-inline-form" style={{ marginBottom: 14 }} onSubmit={event => void createTablet(event)}>
       {superAdmin && <label>Warehouse<select required value={warehouseId} onChange={event => setWarehouseId(event.target.value)}><option value="">Choose warehouse</option>{warehouses.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}</select></label>}
       <label>Tablet username<input required maxLength={50} value={tabletUsername} onChange={event => setTabletUsername(event.target.value)} placeholder="e.g. clock.leeds"/></label>
@@ -102,7 +103,7 @@ export function StaffPins({ superAdmin, warehouses }: { superAdmin: boolean; war
     {(error || message) && <div className={error ? 'people-inline-message error' : 'people-inline-message'} role="status">{error || message}</div>}
     {!staff.length ? <div className="people-empty"><strong>No floor staff yet</strong><span>Create the tablet login above, sign in on the entrance tablet, and create a PIN for each worker.</span></div> :
       <div className="people-account-list">{staff.map(member => { const worked = workedMinutes(events, member.id); return <article className="people-account-row" key={member.id}>
-        <div className="people-member-identity"><span className="people-member-avatar">{member.name.split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase()}</span><span><strong>{member.name}</strong><small>{member.warehouse}</small><small>Today: {Math.floor(worked.minutes / 60)}h {worked.minutes % 60}m worked{worked.onClock ? ' · on clock' : ''}</small></span></div>
+        <div className="people-member-identity"><span className="people-member-avatar">{member.name.split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase()}</span><span><strong>{member.name}</strong><small>{member.warehouse}</small><small>{range === 'week' ? 'This week' : 'Today'}: {Math.floor(worked.minutes / 60)}h {worked.minutes % 60}m worked{worked.onClock ? ' · on clock' : ''}</small></span></div>
         <span className={'people-status ' + (member.active ? 'active' : 'disabled')}>{member.active ? 'PIN active' : 'PIN off'}</span>
         <div className="people-member-actions"><button type="button" className="people-text-button" disabled={busy} onClick={() => void resetPin(member)}>Reset PIN</button><button type="button" className="people-text-button" disabled={busy} onClick={() => void toggle(member)}>{member.active ? 'Turn PIN off' : 'Turn PIN on'}</button></div>
       </article> })}</div>}
