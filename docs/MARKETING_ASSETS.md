@@ -39,3 +39,18 @@ Post 3 — Proof habit: "The 9am warehouse check: what arrived, what's stuck in 
 3. Processing → Dispatch with totals moving (45s)
 4. Inventory filter + CSV export (15s)
 Export vertical 9:16 for Shorts/Reels + 16:9 for YouTube/LinkedIn. Subtitle everything.
+
+## LinkedIn posts 4–6 (captions for docs/linkedin-posts/post-4..6.png)
+Post 4: "Paper registers lose stock. QR labels don't. 📦 Scan any WareDigitise label to find the item, its stage and its warehouse — no register hunt, no phone tag. See how: https://waredigitise.com #WarehouseManagement #WMS #UKLogistics"
+Post 5: "Payroll without the payday panic. 🕐 One tablet login per warehouse; each worker clocks in, takes lunch and clocks out with their own PIN. Admin sees hours + breaks live, and exports to CSV for payroll. Built for UK warehouse floor teams: https://waredigitise.com #3PL #WarehouseStaff #HRTech"
+Post 6: "From Excel chaos to one live warehouse screen. Receiving → Processing → Dispatch, in your browser, no installation. New teams are productive on day one with sample data and a guided tour. Try it: https://waredigitise.com/app/?signup=1 #SupplyChain #Startups #UKBusiness"
+
+## Demo video script (60 seconds, phone screen-record)
+0:00 Overview + totals ("This is the warehouse, live.")
+0:10 Guided tour spotlight ("It teaches itself in-app.")
+0:20 Receiving: supplier + items + weights → save → print label ("30 seconds at the gate.")
+0:35 Processing run → net weight ("Processing, with weights that bill fairly.")
+0:45 Dispatch ("Out the door, recorded.")
+0:52 Inventory QR scan-to-find + CSV export ("Find anything by scanning its label.")
+0:57 CTA: "Try the workspace — link below." End card: waredigitise.com
+Record vertical 9:16 (Shorts/Reels) and 16:9 cuts. Subtitles burned in.

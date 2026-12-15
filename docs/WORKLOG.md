@@ -16,3 +16,4 @@ Every weekday 09:00–16:00 an autonomous sprint runs: one task shipped (or anal
 - LinkedIn posts 4–6 images created (1200×627, real logo): paper-vs-QR, payroll time clock, Excel-to-live-screen. Outreach batch 1 drafted: 24 personalised openers in `docs/outreach-batch-1.csv` (send via LinkedIn/company forms only).
 - SEO: new guide `posts/warehouse-management-software-uk-guide.html` + sitemap entry (drives free Google traffic to demo form).
 - Next: verify production post-deploy; continue hourly slots (Clutch/G2 listing prep, demo video script, pricing £ section review).
+- 07:40 Continuation slot (founder check-in): appended LinkedIn Posts 4–6 captions + 60s demo video script to `docs/MARKETING_ASSETS.md`. Next: Clutch/G2 listing submission prep; QR-scan demo clip.
