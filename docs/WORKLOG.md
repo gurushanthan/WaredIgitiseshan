@@ -17,3 +17,4 @@ Every weekday 09:00–16:00 an autonomous sprint runs: one task shipped (or anal
 - SEO: new guide `posts/warehouse-management-software-uk-guide.html` + sitemap entry (drives free Google traffic to demo form).
 - Next: verify production post-deploy; continue hourly slots (Clutch/G2 listing prep, demo video script, pricing £ section review).
 - 07:40 Continuation slot (founder check-in): appended LinkedIn Posts 4–6 captions + 60s demo video script to `docs/MARKETING_ASSETS.md`. Next: Clutch/G2 listing submission prep; QR-scan demo clip.
+- 09:00 Sprint: directory submission pack (`docs/DIRECTORY_SUBMISSIONS.md`) — paste-ready Clutch/G2/Capterra fields, categories, and a pricing-anchor decision for founder (£ figures needed before price fields can be completed). Next: 10:00 slot — demo video recording prep (shot list → captions/subtitle file ready to record).
