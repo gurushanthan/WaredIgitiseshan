@@ -341,40 +341,54 @@ export default function App() {
             <div className="getting-started-steps">{gettingStartedSteps.map(step => <button key={step.number} className={'getting-started-step' + (step.done ? ' is-done' : '')} onClick={() => setPage(step.page)}><span className="getting-started-number">{step.done ? '✓' : step.number}</span><span className="getting-started-copy"><strong>{step.title}</strong><small>{step.hint}</small></span><span className="getting-started-arrow">→</span></button>)}</div>
           </section>
           <StockStagePieChart stocks={stocks}/>
-          <section className="workflow-summary-grid" aria-label="Workflow totals">
-            {([
-              { number: '01', stage: 'Received', title: 'Received', page: 'receiving', icon: 'receiving', tone: 'receive' },
-              { number: '02', stage: 'Processing', title: 'In Process', page: 'processing', icon: 'processing', tone: 'process' },
-              { number: '03', stage: 'Ready to dispatch', title: 'Dispatch', page: 'dispatch', icon: 'dispatch', tone: 'dispatch' },
-            ] as const).filter(step => canOpenPage(step.page)).map(step => {
-              const stageStocks = stocks.filter(stock => stock.stage === step.stage)
-              const stageLoadIds = new Set(stageStocks.map(stock => stock.loadId))
-              const knownNetStocks = stageStocks.filter(stock => stock.netWeightKg !== null)
-              const netWeight = knownNetStocks.reduce((total, stock) => total + (stock.netWeightKg ?? 0), 0)
-              const netWeightLabel = knownNetStocks.length === stageStocks.length ? 'Total net weight' : 'Recorded net weight'
-              return <button className={'workflow-summary-card workflow-summary-' + step.tone} key={step.stage} onClick={() => setPage(step.page)}>
-                <span className="workflow-summary-heading"><span className={'workflow-summary-number workflow-summary-number-' + step.tone}>{step.number}</span><span className="workflow-summary-icon"><Icon name={step.icon} size={19}/></span><strong className="workflow-summary-title">{step.title}</strong><b className="workflow-summary-arrow">→</b></span>
-                <span className="workflow-summary-values">
-                  <span><span>Total loads</span><strong>{stageLoadIds.size.toLocaleString('en-GB')}</strong></span>
-                  <span><span>Total stock</span><strong>{stageStocks.length.toLocaleString('en-GB')}</strong></span>
-                  <span><span>{netWeightLabel}</span><strong>{netWeight.toLocaleString('en-GB', { maximumFractionDigits: 2 })} <small>kg</small></strong>{knownNetStocks.length !== stageStocks.length && <small>{knownNetStocks.length} of {stageStocks.length} items recorded</small>}</span>
-                </span>
-              </button>
-            })}
-          </section>
+           <section className="workflow-summary-grid" aria-label="Workflow totals">
+             {([
+               { number: '01', stage: 'Received', title: 'Received', page: 'receiving', icon: 'receiving', tone: 'receive' },
+               { number: '02', stage: 'Processing', title: 'In Process', page: 'processing', icon: 'processing', tone: 'process' },
+               { number: '03', stage: 'Ready to dispatch', title: 'Dispatch', page: 'dispatch', icon: 'dispatch', tone: 'dispatch' },
+             ] as const).filter(step => canOpenPage(step.page)).map(step => {
+               const stageStocks = stocks.filter(stock => stock.stage === step.stage)
+               const stageLoadIds = new Set(stageStocks.map(stock => stock.loadId))
+               const knownNetStocks = stageStocks.filter(stock => stock.netWeightKg !== null)
+               const netWeight = knownNetStocks.reduce((total, stock) => total + (stock.netWeightKg ?? 0), 0)
+               const netWeightLabel = knownNetStocks.length === stageStocks.length ? 'Total net weight' : 'Recorded net weight'
+               return <button className={'workflow-summary-card workflow-summary-' + step.tone} key={step.stage} onClick={() => setPage(step.page)}>
+                 <span className="workflow-summary-heading"><span className={'workflow-summary-number workflow-summary-number-' + step.tone}>{step.number}</span><span className="workflow-summary-icon"><Icon name={step.icon} size={19}/></span><strong className="workflow-summary-title">{step.title}</strong><b className="workflow-summary-arrow">→</b></span>
+                 <span className="workflow-summary-values">
+                   <span><span>Total loads</span><strong>{stageLoadIds.size.toLocaleString('en-GB')}</strong></span>
+                   <span><span>Total stock</span><strong>{stageStocks.length.toLocaleString('en-GB')}</strong></span>
+                   <span><span>{netWeightLabel}</span><strong>{netWeight.toLocaleString('en-GB', { maximumFractionDigits: 2 })} <small>kg</small></strong>{knownNetStocks.length !== stageStocks.length && <small>{knownNetStocks.length} of {stageStocks.length} items recorded</small>}</span>
+                 </span>
+               </button>
+             })}
+           </section>
+           <section className="overview-alerts panel" aria-label="Stage alerts">
+             <div className="overview-section-heading"><div><span className="overview-eyebrow">ALERTS</span><h2>Stage alerts</h2><p>Stock piling up in one stage slows the whole flow. Threshold: 10+ items stuck.</p></div></div>
+             {(() => {
+               const receivedCount = stocks.filter(stock => stock.stage === 'Received').length
+               const processingCount = stocks.filter(stock => stock.stage === 'Processing').length
+               const dispatchCount = stocks.filter(stock => stock.stage === 'Ready to dispatch').length
+               const alerts = []
+               if (receivedCount >= 10) alerts.push({ stage: 'Received', count: receivedCount, message: receivedCount + ' items awaiting processing — move them forward from Receiving.', page: 'receiving' })
+               if (processingCount >= 10) alerts.push({ stage: 'Processing', count: processingCount, message: processingCount + ' items in processing — check for bottlenecks.', page: 'processing' })
+               if (dispatchCount >= 10) alerts.push({ stage: 'Ready to dispatch', count: dispatchCount, message: dispatchCount + ' items ready to dispatch — schedule outbound.', page: 'dispatch' })
+               if (alerts.length === 0) return <div className="alerts-empty"><Icon name="check" size={20}/><strong>All clear</strong><span>No stage has 10+ items accumulating.</span></div>
+               return <div className="alerts-list">{alerts.map((alert) => <button key={alert.stage} className="alert-card" onClick={() => setPage(alert.page)}><span className="alert-stage">{alert.stage}</span><span className="alert-count">{alert.count}</span><span className="alert-message">{alert.message}</span><span className="alert-action">Open →</span></button>)}</div>
+             })()}
+           </section>
           <section className="overview-loads panel">
             <div className="overview-section-heading"><div><span className="overview-eyebrow">MANAGEMENT VIEW</span><h2>Recent loads</h2><p>Delivery totals and progress at a glance.</p></div><div className="overview-table-actions"><span className="overview-total">{loads.filter(load => load.stocks.some(stock => stock.stage !== 'Dispatched')).length} active loads</span>{canOpenPage('receiving') && <button className="text-button" onClick={() => setPage('receiving')}>Open receiving <span>→</span></button>}</div></div>
-            {loads.length ? <div className="table-wrap"><table className="overview-load-table"><thead><tr><th>RECEIVED</th><th>SUPPLIER / REFERENCE</th><th>PRODUCT</th><th>WAREHOUSE</th><th>STOCKS</th><th>GROSS TOTAL</th><th>STATUS</th></tr></thead><tbody>{loads.slice(0, 8).map(load => {
-              const stages = load.stocks.map(stock => stock.stage)
-              const status = stages.length && stages.every(stage => stage === 'Dispatched') ? 'Dispatched' : stages.length && stages.every(stage => stage === 'Received') ? 'Received' : 'In progress'
-              return <tr key={load.id}>
-                <td>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(load.receivedAt))}</td>
-                <td><span className="overview-cell-stack"><strong>{load.supplier}</strong><small>{load.reference || 'No reference'}</small></span></td>
-                <td>{load.productType || '—'}</td><td>{load.warehouse || '—'}</td>
-                <td>{load.stockCount}</td><td>{Number(load.totalGrossWeight || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 })} kg</td>
-                <td><span className={'overview-status status-' + status.toLowerCase().replaceAll(' ', '-')}>{status}</span></td>
-              </tr>
-            })}</tbody></table></div> : <div className="overview-empty"><span className="overview-empty-icon"><Icon name="receiving" size={20}/></span><strong>No loads recorded</strong><span>Received deliveries will appear here with their totals and progress.</span>{canOpenPage('receiving') && <button className="button primary" onClick={() => setPage('receiving')}>＋ Receive a load</button>}</div>}
+             {loads.length ? <div className="table-wrap"><table className="overview-load-table"><thead><tr><th>RECEIVED</th><th>SUPPLIER / REFERENCE</th><th>PRODUCT</th><th>WAREHOUSE</th><th>STOCKS</th><th>GROSS TOTAL</th><th>STATUS</th></tr></thead><tbody>{loads.slice(0, 8).map(load => {
+               const stages = load.stocks.map(stock => stock.stage)
+               const status = stages.length && stages.every(stage => stage === 'Dispatched') ? 'Dispatched' : stages.length && stages.every(stage => stage === 'Received') ? 'Received' : 'In progress'
+               return <tr key={load.id}>
+                 <td>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(load.receivedAt))}</td>
+                 <td><span className="overview-cell-stack"><strong>{load.supplier}</strong><small>{load.reference || 'No reference'}</small></span></td>
+                 <td>{load.productType || '—'}</td><td>{load.warehouse || '—'}</td>
+                 <td>{load.stockCount}</td><td>{Number(load.totalGrossWeight || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 })} kg</td>
+                 <td><span className={'overview-status status-' + status.toLowerCase().replaceAll(' ', '-')}>{status}</span></td>
+               </tr>
+             })}</tbody></table></div> : stocks.length === 0 && warehouseId !== 'all' ? <div className="overview-empty"><span className="overview-empty-icon"><Icon name="receiving" size={20}/></span><strong>New warehouse — no stock yet</strong><span>Your first delivery starts everything. Enter it at Receiving to create stock, QR labels and live totals.</span><div className="overview-empty-actions">{canOpenPage('receiving') && (<button className="button primary" onClick={() => setPage('receiving')}>＋ Receive your first load →</button>)}{warehouseId && <button className="button secondary" onClick={() => void loadSampleData()}>Load sample data →</button>}</div></div> : <div className="overview-empty"><span className="overview-empty-icon"><Icon name="receiving" size={20}/></span><strong>No loads recorded</strong><span>Received deliveries will appear here with their totals and progress.</span>{canOpenPage('receiving') && <button className="button primary" onClick={() => setPage('receiving')}>＋ Receive a load</button>}</div>}
           </section>
         </div>}
         {page === 'staff' && <section className="staff-app-page">

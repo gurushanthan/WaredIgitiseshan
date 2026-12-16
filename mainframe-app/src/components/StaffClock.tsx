@@ -23,6 +23,7 @@ export function StaffClock() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
+  const [doneTimer, setDoneTimer] = useState<ReturnType<typeof setTimeout> | null>(null)
 
   const loadStaff = async () => {
     const suffix = warehouseParam ? `?warehouse=${encodeURIComponent(warehouseParam)}` : ''
@@ -61,6 +62,8 @@ export function StaffClock() {
       setDone(`${actionLabel[action]} — ${result.staffName} at ${time}. Thank you.`)
       try { if (warehouseId) localStorage.setItem(`wd-clock-staff-${warehouseId}`, staffId) } catch { /* ignore */ }
       setPin('')
+      if (doneTimer) clearTimeout(doneTimer)
+      setDoneTimer(setTimeout(() => { setDone(''); setDoneTimer(null) }, 5000))
     } catch (cause) { const msg = (cause as Error).message; if (msg.includes('Sign in')) { setSignedIn(false); setError('Tablet session expired — sign in again (it now lasts 24 hours).') } else setError(msg) } finally { setBusy(false) }
   }
 
@@ -85,7 +88,7 @@ export function StaffClock() {
         {done && <div className="staff-clock-done" role="status">✓ {done}</div>}
         <div className="auth-form">
           <label>Your name<select required value={staffId} onChange={event => setStaffId(event.target.value)}><option value="">Choose your name</option>{staff.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}</select></label>
-          <label>Your 4-digit PIN<input required inputMode="numeric" autoComplete="off" type="password" maxLength={4} pattern="[0-9]{4}" value={pin} onChange={event => setPin(event.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="••••" className="staff-clock-pin"/></label>
+          <label>Your 4-digit PIN<input required inputMode="numeric" autoComplete="off" type="password" maxLength={4} pattern="[0-9]{4}" value={pin} onChange={event => setPin(event.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="••••" className="staff-clock-pin"/><div className="pin-dots">{pin.split('').map((_, i) => <span key={i} className="pin-dot filled"/>)}</div>{pin.length > 0 && pin.length < 4 && <span className="pin-hint">{4 - pin.length} more digits</span>}</label>
           <div className="staff-clock-actions">{actions.map(action => <button key={action.id} type="button" className="staff-clock-btn" disabled={busy || !staffId || pin.length !== 4} onClick={() => void submit(action.id)}>{action.label}</button>)}</div>
           <p className="auth-delivery-note">Forgot your PIN? Ask your warehouse admin — they can issue a new one in People &amp; access.</p>
         </div>
