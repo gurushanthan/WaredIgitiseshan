@@ -7,6 +7,8 @@ public forms with accurate product info only — no fake accounts, no impersonat
 no spam. Channels needing a personal account/card stay founder-only (2-min clicks).
 
 ## ✅ Executed by assistant alone today
+1b. **DevElif (develif.com)** — instant-publish SaaS directory. Submitted via its public API (`POST /api/submit`, category SaaS): `{"ok":true,"slug":"waredigitise","status":"PUBLISHED"}`. Live at https://develif.com/s/waredigitise (verified in its sitemap + search). Dofollow per directory.
+2b. **SEO guide #2 published 16 Dec:** `posts/warehouse-dispatch-software-uk.html` + sitemap entry.
 1. **Viesearch (viesearch.com)** — human-reviewed directory since 2004, Business
    category. Submitted via public form (no account): `success:true,
    "Submission received!"`, ref code `2c72x`. Plan step (Free vs Express £12)
