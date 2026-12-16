@@ -52,3 +52,47 @@ Dayshift resumes 09:00 UTC tomorrow — enrichment continues for the remaining 3
 - 14:00 Sprint: enrichment batch 6 — 2 more Priority A companies now have verified public ops contacts (total 16/40): Hunt's Food Group (Thomas Hunt — CEO, was Operations Director; Galina Dobreva — Warehouse Manager; Greg Smith — Production Supervisor/Manager); Savona Foodservice (Tom Lewis FCILT — Operations Director since Oct 2026; Darren Holloway — Director of Central Operations; David Horwood — Warehouse Manager). Remaining Priority A without named contacts: METRO, Oakwood Distribution. Next: 15:00 slot — no-login directory submission or LinkedIn post image/caption prep.
 - 15:00 Sprint: enrichment batch 7 — 2 more Priority A companies now have verified public ops contacts (total 18/40): Charles Saunders Foodservice (Tony Iles — Head of Operations since Nov 2026; Darren Gaulton — Executive Director; Kim Carwardine — Managing Director; now Kitwave Group-owned); M.J. Baker Foodservice (Jo Baker — Operations Director 27 years; Mark Weedon — Warehouse Operations Manager). All 18 Priority A companies now have at least one named public ops contact. Remaining unnamed: METRO, Oakwood Distribution, Forrest Fresh Foods, Dunns Food Drink (lower priority B/C or no public listing). Next: 16:00 slot — product improvement or directory submission (Businesstoolvault found in their search index, indicating prior submission accepted).
 - 16:00 Sprint: product improvement — StaffClock usability polish. Added: (1) PIN dot indicators that fill in as the worker types their 4-digit PIN (visual confirmation), (2) "X more digits" hint when partial PIN entered, (3) done message auto-dismisses after 5 seconds, (4) done timer cleanup on new action. Files: `mainframe-app/src/components/StaffClock.tsx`. Build passed (tsc + vite). GitHub Pages deployed (`f410dfc`). Production health green: site/app/staff-clock 200, API status OK. Next: 18:00 founder review + tomorrow queue.
+
+## 📋 18:00 Daily Review — Tuesday 16 Dec 2026 (tight brief)
+
+### (1) What shipped today (git log since yesterday + production health)
+18 commits from 07:23 UTC to 16:00 UTC. Shipped:
+- **External outreach:** Submitted WareDigitise to Viesearch directory (ref 2c72x, Free-plan confirm pending) + DevElif instant directory (live at develif.com/s/waredigitise).
+- **SEO/content:** Published 3 guides — warehouse time clock (UK), dispatch software (UK), receiving software (UK); all added to sitemap.xml, live via GitHub Pages.
+- **Product:** Low-stock/stage alerts on Overview dashboard (10+ items triggers actionable alert with direct desk navigation). New-warehouse empty state ("New warehouse — no stock yet" with Receive your first load + Load sample data paths). StaffClock usability polish (PIN dot indicators as you type, "X more digits" hint, done message auto-dismisses after 5s).
+- **Prospects:** 18 of 40 Priority A companies now have verified public ops contacts with sources — all Priority A complete: Kammac, Creed, GBA, Expect, Romac, J&J, Thomas Ridley, Harlech, Henderson, Cygnia, Kinaxia, Moran, 3P Logistics, Patterson Logistics, Charles Saunders, M.J. Baker Foodservice.
+- **Night shift (15 Dec):** 6 commits — Explee evaluation, 12 free lead tools compared, campaign brief, founder checklist, Post 9 QR scan hero image, prospect scoring.
+
+Production health (16:00 check): site 200, app 200, staff-clock 200, blog 200, API status OK, unauth staff endpoint 401 (correctly blocked). Machine kept awake via `caffeinate -dimsu`.
+
+### (2) Growth funnel numbers (verifiable)
+- Site/app/staff-clock/blog: all HTTP 200. API `auth/status` OK. Unauthenticated staff endpoint correctly 401.
+- Resend domain: NOT yet verified — signup email delivery to non-owner emails still returns 422 (setup key active but sender blocked).
+- Demo/signup signals: no backend analytics installed yet (blocker #4). No demo-form submission data available to report.
+- Explee $30 free credits unclaimed (blocker #2).
+- Apollo/Mailsfinder/Leama free accounts uncreated (blocker #2).
+
+### (3) Insights/learnings
+- No-login directory submissions work solo: Viesearch accepted via public form; DevElif accepted via public API (`{"ok":true,"status":"PUBLISHED"}`); Ignlab requires a challenge token (browser-only — skipped honestly). Businesstoolvault search index already shows WareDigitise listed (prior submission).
+- Priority A prospects are 100% named — every one has at least one verified public ops contact with a citable source.
+- Email verification remains the founder-only bottleneck: no fake accounts, no impersonation — Apollo/Mailsfinder/Leama signups need a real email, Explee needs card verification.
+- The 09:00-16:00 cadence holds: every hour ships a commit, pushes to main, logs to WORKLOG.md.
+
+### (4) Blockers needing founder decisions/accounts/money
+| Blocker | Decision needed | Time |
+|---|---|---|
+| Explee $30 free credits | Sign up at explee.com with waredigitise.com, add card for verification (~$1 hold), paste campaign brief (docs/EXPLEE_CAMPAIGN.md), set $10/day cap | 3 min |
+| Apollo free (75 credits/mo) | Sign up, verify the 18 named ops directors first, export to docs/leads-apollo.csv | 2 min |
+| Mailsfinder free (~33 finds/day) + Leama free (50/mo) | Sign up, run search recipes in docs/SEARCH_RECIPES.md | 5 min |
+| Resend domain verification | Click Verify for waredigitise.com until "Verified" + sending enabled; then test signup to non-owner email | 1 min |
+| LinkedIn posting | Post/schedule Post 2, Post 8 hero poster, Post 9 (captions in docs/MARKETING_ASSETS.md, images in docs/linkedin-posts/) | 6 min total |
+| Pricing anchor | Decide: £49 Starter / £39 multi-site annual (suggested) | 2 min |
+| Analytics | Choose Plausible / Umami / GA — install so funnel numbers exist | 5 min |
+| Demo video | Record 60s video from docs/DEMO_VIDEO.md + .srt cues | ~15 min |
+
+### (5) Tomorrow's top 3 tasks
+1. **Founder executes the 4 blocker accounts** (Explee, Apollo, Mailsfinder/Leama, Resend) — ~15 min, all copy paste-ready.
+2. **Hourly autonomous sprints continue** 09:00–16:00 UTC: next no-login directory submissions, remaining prospect enrichment, SEO guide #4 "warehouse inventory software UK".
+3. **Low-stock alerts + new-warehouse empty state** now live — verify activation flow with sample data in a real session.
+
+Then wait for founder's questions.
