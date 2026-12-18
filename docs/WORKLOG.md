@@ -110,3 +110,8 @@ Then wait for founder's questions.
 - Production health verified: staff scheduling guide 200, site 200, app 200, staff-clock 200, sitemap 200. API `api.waredigitise.com/auth/status` returns 404 (pre-existing Worker/custom-domain not active — not caused by this change).
 - Next: 13:00 sprint — prospect enrichment or another zero-cost marketing asset (directory copy / LinkedIn post image+caption).
 
+## 2026-12-18 — Hourly sprints (continued)
+
+- 13:00 Sprint: zero-cost marketing asset — LinkedIn Post 10 (image `docs/linkedin-posts/post-10.png`, 1200×1200, "From paper registers to one live warehouse screen" 01 Receive → 02 Process → 03 Dispatch flow) + caption added to `docs/MARKETING_ASSETS.md`. Commit `701219c`, pushed to origin/main. No build needed (asset only). Production health unchanged (site/app/staff/blog 200; sitemap 200). API `api.waredigitise.com/auth/status` 404 is pre-existing (Worker custom domain not active — not caused by this change).
+- Next: 14:00 sprint — alternate to prospect enrichment (docs/uk-prospects.csv) or another product/SEO improvement.
+
