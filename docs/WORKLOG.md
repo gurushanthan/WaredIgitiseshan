@@ -121,3 +121,9 @@ Then wait for founder's questions.
 - Verified: 40 companies total, 22 named contacts (was 18), all 18 Priority A now complete. Sources are public LinkedIn/company pages; no emails fabricated — verification via Apollo/Mailsfinder remains founder-only. Production health unchanged (site/app/staff/blog 200; API 404 on `auth/status` is pre-existing Worker-domain issue).
 - Next: 15:00 sprint — LinkedIn post image+caption or another SEO/product improvement.
 
+## 2026-12-18 — 15:00 sprint
+
+- 15:00 Sprint: product improvement — added an **Export CSV** button to the Overview dashboard (previously only Inventory had it). Admins can now pull the full filtered stock position from the dashboard for audits/payroll. Files: `mainframe-app/src/App.tsx` (heading-actions condition). Build clean (tsc + vite). Commit `1c5aac0`, pushed to origin/main → GitHub Pages deploy.
+- Production health verified: app 200, staff-clock 200, site 200. API `api.waredigitise.com/auth/status` 404 is pre-existing (Worker custom domain not active — not caused by this change).
+- Next: 16:00 sprint — end-of-day health check + tomorrow queue + founder daily review prep.
+
