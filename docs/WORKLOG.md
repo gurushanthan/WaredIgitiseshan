@@ -115,3 +115,9 @@ Then wait for founder's questions.
 - 13:00 Sprint: zero-cost marketing asset — LinkedIn Post 10 (image `docs/linkedin-posts/post-10.png`, 1200×1200, "From paper registers to one live warehouse screen" 01 Receive → 02 Process → 03 Dispatch flow) + caption added to `docs/MARKETING_ASSETS.md`. Commit `701219c`, pushed to origin/main. No build needed (asset only). Production health unchanged (site/app/staff/blog 200; sitemap 200). API `api.waredigitise.com/auth/status` 404 is pre-existing (Worker custom domain not active — not caused by this change).
 - Next: 14:00 sprint — alternate to prospect enrichment (docs/uk-prospects.csv) or another product/SEO improvement.
 
+## 2026-12-18 — 14:00 sprint
+
+- 14:00 Sprint: prospect enrichment — added named public ops contacts to 4 Priority A companies in `docs/uk-prospects.csv`: METRO (Mark Barnes, Operations Director UK), Oakwood Distribution (Andy Vallis, General Manager; Mark Vardy, Operations Manager), Forrest Fresh Foods (Jamie Kennedy, Operations Director; Michael Clarke, Group Operations Manager), Dunns Food Drink (Chris McMillan, Warehouse & Facilities Manager; Ian Smith, Operations Manager). Commit `3169844`, pushed to origin/main.
+- Verified: 40 companies total, 22 named contacts (was 18), all 18 Priority A now complete. Sources are public LinkedIn/company pages; no emails fabricated — verification via Apollo/Mailsfinder remains founder-only. Production health unchanged (site/app/staff/blog 200; API 404 on `auth/status` is pre-existing Worker-domain issue).
+- Next: 15:00 sprint — LinkedIn post image+caption or another SEO/product improvement.
+
