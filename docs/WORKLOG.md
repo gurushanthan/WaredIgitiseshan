@@ -127,3 +127,9 @@ Then wait for founder's questions.
 - Production health verified: app 200, staff-clock 200, site 200. API `api.waredigitise.com/auth/status` 404 is pre-existing (Worker custom domain not active — not caused by this change).
 - Next: 16:00 sprint — end-of-day health check + tomorrow queue + founder daily review prep.
 
+## 2026-12-18 — 16:00 sprint (end-of-day)
+
+- 16:00 Sprint: SEO/website polish — linked the 5 UK-targeted guides from the insights page (`blog.html`). Added static article cards for: warehouse management software UK buyer's guide, inventory software UK, time clock UK, dispatch software UK, receiving software UK, and staff scheduling UK. Previously the blog only surfaced 3 legacy articles + a Sanity feed, leaving the new SEO posts undiscoverable from the listing. Commit `c6c19a4`, pushed to origin/main → GitHub Pages deploy.
+- Production health verified: blog 200, staff scheduling guide 200, site 200. API 404 on `auth/status` is pre-existing (Worker custom domain not active — not caused by this change).
+- End-of-day summary: today shipped 6 sprints (12:00 SEO guide #6 staff scheduling, 13:00 LinkedIn Post 10, 14:00 prospect enrichment to 22/40 named, 15:00 Overview Export CSV, 16:00 blog UK guide links). All committed and pushed to origin/main. Founder daily review follows at 18:00.
+
