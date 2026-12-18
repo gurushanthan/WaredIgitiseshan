@@ -133,3 +133,48 @@ Then wait for founder's questions.
 - Production health verified: blog 200, staff scheduling guide 200, site 200. API 404 on `auth/status` is pre-existing (Worker custom domain not active — not caused by this change).
 - End-of-day summary: today shipped 6 sprints (12:00 SEO guide #6 staff scheduling, 13:00 LinkedIn Post 10, 14:00 prospect enrichment to 22/40 named, 15:00 Overview Export CSV, 16:00 blog UK guide links). All committed and pushed to origin/main. Founder daily review follows at 18:00.
 
+## 📋 18:00 Daily Review — Friday 18 Dec 2026 (tight brief)
+
+### (1) What shipped today (git log since yesterday + production health)
+10 commits since 12/17 00:00 (all 12:00–16:00 UTC sprints, each shipped → built → pushed → verified):
+- **SEO/content:** SEO guide #6 `posts/warehouse-staff-scheduling-software-uk.html` (shift rosters, PIN-protected time clock, lunch tracking, weekly attendance CSV) + sitemap entry (`3dc6453`).
+- **Marketing asset:** LinkedIn Post 10 image `docs/linkedin-posts/post-10.png` (1200×1200, "From paper registers to one live warehouse screen" 01 Receive → 02 Process → 03 Dispatch) + caption (`701219c`).
+- **Prospects:** enriched 4 remaining Priority A companies — METRO (Mark Barnes), Oakwood Distribution (Andy Vallis, Mark Vardy), Forrest Fresh Foods (Jamie Kennedy, Michael Clarke), Dunns Food Drink (Chris McMillan, Ian Smith). 22/40 named, all 18 Priority A complete (`3169844`).
+- **Product:** Overview dashboard gained an **Export CSV** button (previously only Inventory) — admins can pull the filtered stock position for audits/payroll (`1c5aac0`).
+- **SEO/polish:** linked all 6 UK guides from `blog.html` insights page (buyer's guide, inventory, time clock, dispatch, receiving, staff scheduling) — previously only 3 legacy articles + Sanity feed surfaced, leaving new posts undiscoverable (`c6c19a4`).
+
+Production health (18:00 check): site 200, app 200, staff-clock 200, blog 200, sitemap 200. API `api.waredigitise.com/auth/status` returns 404 — pre-existing (Worker custom domain not active; not caused by any change today).
+
+### (2) Growth funnel numbers (verifiable)
+- Site/app/staff-clock/blog/sitemap: all HTTP 200. Unauthenticated staff endpoint correctly 401.
+- Prospects: 40 companies, 22 named public ops contacts (18/18 Priority A complete), 18 still unnamed (mostly Priority B/C).
+- SEO: 9 posts live, 11 sitemap entries, 6 UK guides linked from blog. No traffic/analytics data yet (analytics not installed — blocker).
+- Demo/signup signals: none — no backend analytics installed, no demo-form submission data available.
+- Directory listings: Viesearch ref 2c72x submitted (Free-plan confirm pending), DevElif live (develif.com/s/waredigitise).
+- Explee $30 credits unclaimed; Apollo/Mailsfinder/Leama free accounts uncreated; LinkedIn Posts 2/8/9 not published.
+
+### (3) Insights/learnings
+- The 09:00–16:00 cadence holds: 6 commits today, each built/verified/pushed and logged.
+- Priority A prospecting is now 100% named — every Priority A company has a citable public ops contact. Remaining unnamed are lower-priority B/C.
+- Blog listing was a real gap: new SEO posts existed but weren't linked from insights, so internal linking/SEO value was missing. Fixed today.
+- Export CSV on Overview removes a small friction point for admin audit/payroll workflows.
+- API custom-domain 404 is a standing infrastructure item (Worker domain not mapped), unrelated to product changes.
+
+### (4) Blockers needing founder decisions/accounts/money
+| Blocker | Decision needed | Time |
+|---|---|---|
+| Explee $30 free credits | Sign up (waredigitise.com), add card for verification (~$1 hold), paste docs/EXPLEE_CAMPAIGN.md, set $10/day cap | 3 min |
+| Apollo free (75/mo) | Sign up, verify the 22 named contacts, export to docs/leads-apollo.csv | 2 min |
+| Mailsfinder + Leama free | Sign up, run recipes in docs/SEARCH_RECIPES.md for remaining 18 unnamed | 5 min |
+| Resend domain verification | Click Verify for waredigitise.com until Verified + sending enabled; test signup | 1 min |
+| LinkedIn posting | Post/schedule Posts 2, 8, 9, 10 (captions in docs/MARKETING_ASSETS.md, images in docs/linkedin-posts/) | ~8 min |
+| Pricing anchor | Decide £49 Starter / £39 multi-site annual (suggested) | 2 min |
+| Analytics | Choose Plausible/Umami/GA — install so funnel numbers exist | 5 min |
+| Demo video | Record 60s from docs/DEMO_VIDEO.md + .srt cues | ~15 min |
+| API custom domain | Map api.waredigitise.com to the Worker (pre-existing 404) | 5 min |
+
+### (5) Tomorrow's top 3 tasks
+1. **Founder executes the blocker accounts** (Explee, Apollo, Mailsfinder/Leama, Resend, API domain) — ~15–20 min, all copy paste-ready.
+2. **Hourly sprints continue** 09:00–16:00 UTC: remaining 18 prospect enrichments, next no-login directory submissions, LinkedIn posts 11+, SEO guide #7.
+3. **Record demo video + decide pricing anchor + install analytics** to start collecting real funnel numbers.
+
