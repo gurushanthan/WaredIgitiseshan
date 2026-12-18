@@ -96,3 +96,17 @@ Production health (16:00 check): site 200, app 200, staff-clock 200, blog 200, A
 3. **Low-stock alerts + new-warehouse empty state** now live — verify activation flow with sample data in a real session.
 
 Then wait for founder's questions.
+
+## 2026-12-16 — Night shift (started 18:42 UTC, founder directive: run all lead-gen strategies solo)
+
+- 17:00-17:20 Sprint: published SEO guide #4 `posts/warehouse-inventory-software-uk.html` (real-time stock levels, QR labels, low-stock alerts, receive/dispatch tracking; canonical + sitemap entry) + committed previously-unshipped product work from worklog (low-stock/stage alerts on Overview, new-warehouse empty state, StaffClock PIN dot indicators + auto-dismiss). Commit `fbf4116`, pushed to origin/main → GitHub Pages deploy.
+- Production health verified: non-www site 200, inventory guide 200, sitemap 200, app 200, staff-clock 200. API `api.waredigitise.com/auth/status` returns 404 (pre-existing Worker/custom-domain not active — not caused by this change; wrangler OAuth token scope failed earlier).
+- `docs/LEAD_GEN_STRATEGIES.md` created: comprehensive zero-spend lead-gen playbook — Strategy 1 directory/registry listings (Viesearch ref 2c72x ✓, DevElif live ✓, LaunchFilter/AnotherDirectory/ShareYourStartup queued), Strategy 2 SEO + GEO content (guides 1-4 published, inventory #5 pipeline), Strategy 3 prospect enrichment from UK 3PL directories (Fulfill.com 372, SupplySift 33, Flex3PL 31, WhichWarehouse 3500+, 3PL Hub 10; 40/40 scored, 18/40 Priority A named), Strategy 4 community research (Reddit r/warehouse/r/logistics/r/ukbusiness, LinkedIn groups — research only, no pitching), Strategy 5 founder-only channels (Explee, Apollo, Mailsfinder, Leama, Product Hunt, G2/Capterra, Search Console, LinkedIn posts), Strategy 6 review/alternative sites (AlternativeTo, SaaSHub, G2/Capterra). Lead warmth scoring (Hot/Warm/Cold) + weekly rhythm defined.
+- Next: schedule night-shift crons (20:00+ UTC) for directory batch submissions + remaining prospect enrichment; execute one more strategy tonight (e.g. another no-login directory or directory-list scraping for prospects).
+
+## 2026-12-18 — Daily sprints (09:00–16:00 UTC)
+
+- 12:00 Sprint: published SEO guide #6 `posts/warehouse-staff-scheduling-software-uk.html` (shift rosters, PIN-protected staff time clock, lunch tracking, weekly attendance CSV for payroll; canonical + sitemap entry). Commit `3dc6453`, pushed to origin/main → GitHub Pages deploy.
+- Production health verified: staff scheduling guide 200, site 200, app 200, staff-clock 200, sitemap 200. API `api.waredigitise.com/auth/status` returns 404 (pre-existing Worker/custom-domain not active — not caused by this change).
+- Next: 13:00 sprint — prospect enrichment or another zero-cost marketing asset (directory copy / LinkedIn post image+caption).
+
