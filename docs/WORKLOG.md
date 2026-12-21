@@ -178,3 +178,9 @@ Production health (18:00 check): site 200, app 200, staff-clock 200, blog 200, s
 2. **Hourly sprints continue** 09:00–16:00 UTC: remaining 18 prospect enrichments, next no-login directory submissions, LinkedIn posts 11+, SEO guide #7.
 3. **Record demo video + decide pricing anchor + install analytics** to start collecting real funnel numbers.
 
+## 2026-12-21 — Hourly sprints (resumed)
+
+- 10:00 Sprint: prospect enrichment — added named public ops contacts to 2 Priority B companies in `docs/uk-prospects.csv`: Pentagon Food Group (Wasif Munawar — Operations Manager since Sep 2019; Andy James — Group Operations Director UK; Arfat Khan — COO), MKG Foods (Philip Mayling — Director & Founder since Oct 2009). Commit `43a59b7`, pushed to origin/main.
+- Verified: 40 companies total, 24 named contacts (was 22/40). All 18 Priority A complete; 2/16 Priority B named. Sources are public LinkedIn/company pages; no emails fabricated — verification via Apollo/Mailsfinder remains founder-only. Production health verified: site 200, app 200, staff-clock 200, blog 200. API `auth/status` 404 is pre-existing (Worker custom domain not active — not caused by this change).
+- Next: 11:00 sprint — SEO guide #7 or LinkedIn Post 11 image+caption.
+
