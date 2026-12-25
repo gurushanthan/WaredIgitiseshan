@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
-import { randomBytes, createHash, scryptSync, timingSafeEqual } from 'node:crypto'
+import { randomBytes, randomInt, createHash, scryptSync, timingSafeEqual } from 'node:crypto'
 import { createReadStream, mkdirSync, statSync } from 'node:fs'
 import { dirname, extname, isAbsolute, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT NOT NULL, usern
 CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS auth_tokens (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, kind TEXT NOT NULL CHECK(kind IN ('verify_email','password_reset')), expires_at INTEGER NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS invitations (token_hash TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('warehouse_admin','staff')), warehouse_id TEXT NOT NULL REFERENCES warehouses(id), page_access TEXT NOT NULL DEFAULT '', expires_at INTEGER NOT NULL, created_by TEXT NOT NULL REFERENCES users(id));
+CREATE TABLE IF NOT EXISTS staff_pins (id TEXT PRIMARY KEY, warehouse_id TEXT NOT NULL REFERENCES warehouses(id), name TEXT NOT NULL, pin_salt TEXT NOT NULL, pin_hash TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_by TEXT NOT NULL REFERENCES users(id), created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS attendance_events (id TEXT PRIMARY KEY, staff_id TEXT NOT NULL REFERENCES staff_pins(id) ON DELETE CASCADE, warehouse_id TEXT NOT NULL REFERENCES warehouses(id), type TEXT NOT NULL CHECK(type IN ('clock_in','lunch_out','lunch_in','clock_out')), at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS user_page_access (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, page_id TEXT NOT NULL, PRIMARY KEY(user_id,page_id));
 CREATE TABLE IF NOT EXISTS suppliers (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE);
 CREATE TABLE IF NOT EXISTS categories (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE);
@@ -94,17 +96,21 @@ const passwordHash = async (password) => {
     const salt = randomBytes(16).toString('hex')
     return { salt, hash: scryptSync(password, salt, 64).toString('hex') }
   }
+  const iterations = 100_000
   const salt = randomBytes(16)
   const key = await globalThis.crypto.subtle.importKey('raw', Buffer.from(password), 'PBKDF2', false, ['deriveBits'])
-  const bits = await globalThis.crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 600_000, hash: 'SHA-256' }, key, 512)
-  return { salt: `pbkdf2-sha256$${salt.toString('hex')}`, hash: Buffer.from(bits).toString('hex') }
+  const bits = await globalThis.crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, key, 512)
+  return { salt: `pbkdf2-sha256$${iterations}$${salt.toString('hex')}`, hash: Buffer.from(bits).toString('hex') }
 }
 const validPassword = async (password, salt, expected) => {
   let actual
   if (salt.startsWith('pbkdf2-sha256$')) {
+    const parts = salt.split('$')
+    const iterations = parts.length === 3 ? Number(parts[1]) : 600_000
+    const saltHex = parts.length === 3 ? parts[2] : parts[1]
     const key = await globalThis.crypto.subtle.importKey('raw', Buffer.from(password), 'PBKDF2', false, ['deriveBits'])
-    const saltBytes = Buffer.from(salt.slice('pbkdf2-sha256$'.length), 'hex')
-    const bits = await globalThis.crypto.subtle.deriveBits({ name: 'PBKDF2', salt: saltBytes, iterations: 600_000, hash: 'SHA-256' }, key, 512)
+    const saltBytes = Buffer.from(saltHex, 'hex')
+    const bits = await globalThis.crypto.subtle.deriveBits({ name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-256' }, key, 512)
     actual = Buffer.from(bits)
   } else {
     actual = scryptSync(password, salt, 64)
@@ -207,6 +213,26 @@ const createAuthToken = (userId, kind) => {
   db.prepare('INSERT INTO auth_tokens(token_hash,user_id,kind,expires_at,created_at) VALUES(?,?,?,?,?)').run(tokenHash,userId,kind,now + 30 * 60_000,new Date(now).toISOString())
   return token
 }
+
+const createVerificationCode = (userId) => {
+  const code = String(randomInt(100000, 1000000)), now = Date.now()
+  db.prepare('DELETE FROM auth_tokens WHERE expires_at<=?').run(now)
+  db.prepare('DELETE FROM auth_tokens WHERE user_id=? AND kind=?').run(userId, 'verify_email')
+  db.prepare('INSERT INTO auth_tokens(token_hash,user_id,kind,expires_at,created_at) VALUES(?,?,?,?,?)').run(sha(code), userId, 'verify_email', now + 30 * 60_000, now)
+  return code
+}
+
+const deliverVerificationCode = async ({ to, name, code }) => {
+  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:32px auto;padding:32px;color:#17324b;border:1px solid #dbe4ec;border-radius:16px"><p style="font-weight:800;color:#25567c;letter-spacing:.08em">WAREDIGITISE</p><h1 style="font-size:24px">Verify your email</h1><p style="font-size:16px;line-height:1.6;color:#496176">Hello ${escapeHtml(name)}, enter this code to finish creating your WareDigitise account:</p><p style="margin:28px 0;font-size:34px;font-weight:800;letter-spacing:8px;color:#17324b">${escapeHtml(code)}</p><p style="font-size:13px;color:#66798c">This code expires in 30 minutes. If you did not request it, you can ignore this email.</p></div>`
+  if (emailReady()) {
+    const response = await fetch('https://api.resend.com/emails', { method:'POST', headers:{ Authorization:`Bearer ${env.RESEND_API_KEY}`, 'Content-Type':'application/json' }, body:JSON.stringify({ from:env.RESEND_FROM, to:[to], subject:'Your WareDigitise verification code', html }) })
+    if (!response.ok) throw new Error(`Email provider rejected the message (${response.status}).`)
+    return { developmentCode: null }
+  }
+  if (env.NODE_ENV === 'production') throw new Error('Email delivery is not configured.')
+  return { developmentCode: code }
+}
+
 const deliverAuthEmail = async ({ to, subject, heading, message, button, url }) => {
   const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:32px auto;padding:32px;color:#17324b;border:1px solid #dbe4ec;border-radius:16px"><p style="font-weight:800;color:#25567c;letter-spacing:.08em">WAREDIGITISE</p><h1 style="font-size:24px">${escapeHtml(heading)}</h1><p style="font-size:16px;line-height:1.6;color:#496176">${escapeHtml(message)}</p><p style="margin:28px 0"><a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 20px;background:#275a94;color:#fff;text-decoration:none;border-radius:8px;font-weight:700">${escapeHtml(button)}</a></p><p style="font-size:13px;color:#66798c">This link expires in 30 minutes and can only be used once. If you did not request this, you can ignore this email.</p><p style="font-size:12px;color:#8291a0;word-break:break-all">If the button does not work, open this link:<br>${escapeHtml(url)}</p></div>`
   if (emailReady()) {
@@ -240,6 +266,60 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && route === '/api/auth/status') {
       const setupRequired = !db.prepare("SELECT 1 FROM users WHERE role='super_admin'").get()
       return send(res, 200, { setupRequired, setupKeyRequired: setupRequired && env.NODE_ENV === 'production' })
+    }
+    if (req.method === 'POST' && route === '/api/auth/signup/start') {
+      if (!db.prepare("SELECT 1 FROM users WHERE role='super_admin'").get()) return fail(res, 403, 'Complete the initial WareDigitise administrator setup before opening account registration.')
+      const body = await readBody(req)
+      const name = clean(body.name, 100), email = clean(body.email, 200).toLowerCase()
+      if (name.length < 2 || !validEmail(email)) return fail(res, 400, 'Enter your name and a valid email address.')
+      const ip = req.socket.remoteAddress || 'unknown'
+      if (rateLimited(`signup-start:${ip}:${sha(email)}`, 5)) return fail(res, 429, 'Too many signup requests. Wait a few minutes before trying again.')
+      if (env.NODE_ENV === 'production' && !emailReady()) return fail(res, 503, 'Email verification is temporarily unavailable. Please try again later.')
+      if (db.prepare('SELECT 1 FROM users WHERE email=? COLLATE NOCASE').get(email)) return fail(res, 409, 'An account with this email already exists. Sign in instead.')
+      const warehouseId = id('wh'), userId = id('usr'), now = new Date().toISOString()
+      let baseWarehouseName = `${name}'s workspace`, warehouseName = baseWarehouseName
+      let suffix = 2
+      while (db.prepare('SELECT 1 FROM warehouses WHERE name=? COLLATE NOCASE').get(warehouseName)) warehouseName = `${baseWarehouseName} ${suffix++}`
+      let code
+      try {
+        transact(() => {
+          db.prepare('INSERT INTO warehouses(id,name) VALUES(?,?)').run(warehouseId, warehouseName)
+          seedWarehouseCatalog(warehouseId)
+          db.prepare('INSERT INTO users(id,name,username,email,email_verified,role,warehouse_id,password_salt,password_hash,active,created_at) VALUES(?,?,?,?,0,\'warehouse_admin\',?,NULL,NULL,1,?)').run(userId, name, null, email, warehouseId, now)
+          code = createVerificationCode(userId)
+        })
+        const delivery = await deliverVerificationCode({ to: email, name, code })
+        return send(res, 202, { message: 'We sent a 6-digit verification code to your email.', email, developmentCode: delivery.developmentCode })
+      } catch (error) {
+        db.prepare('DELETE FROM auth_tokens WHERE user_id=?').run(userId)
+        db.prepare('DELETE FROM users WHERE id=?').run(userId)
+        db.prepare('DELETE FROM warehouse_catalog WHERE warehouse_id=?').run(warehouseId)
+        db.prepare('DELETE FROM warehouses WHERE id=?').run(warehouseId)
+        console.error('Signup verification code delivery failed:', error)
+        return fail(res, 503, `We could not send the verification code. Check the email address or try again later. (${error.message})`)
+      }
+    }
+    if (req.method === 'POST' && route === '/api/auth/signup/complete') {
+      const body = await readBody(req)
+      const email = clean(body.email, 200).toLowerCase(), code = String(body.code || '').replace(/\D/g, '').slice(0, 6), password = String(body.password || ''), confirmPassword = String(body.confirmPassword || '')
+      if (!validEmail(email) || code.length !== 6) return fail(res, 400, 'Enter the 6-digit code sent to your email.')
+      if (password.length < 12) return fail(res, 400, 'Choose a password with at least 12 characters.')
+      if (password !== confirmPassword) return fail(res, 400, 'The passwords do not match.')
+      const ip = req.socket.remoteAddress || 'unknown'
+      if (rateLimited(`signup-code:${ip}:${sha(email)}`, 10)) return fail(res, 429, 'Too many verification attempts. Request a new code and try again.')
+      const authToken = db.prepare("SELECT user_id FROM auth_tokens WHERE token_hash=? AND kind='verify_email' AND expires_at>?").get(sha(code), Date.now())
+      if (!authToken) return fail(res, 400, 'This verification code is invalid or has expired. Request a new code.')
+      const pendingUser = db.prepare('SELECT * FROM users WHERE id=? AND email=? COLLATE NOCASE AND active=1 AND email_verified=0').get(authToken.user_id, email)
+      if (!pendingUser) return fail(res, 400, 'This verification code does not match the account request.')
+      const credentials = await passwordHash(password)
+      const sessionToken = randomBytes(32).toString('base64url')
+      transact(() => {
+        db.prepare('UPDATE users SET email_verified=1,password_salt=?,password_hash=? WHERE id=?').run(credentials.salt, credentials.hash, pendingUser.id)
+        db.prepare('DELETE FROM auth_tokens WHERE user_id=?').run(pendingUser.id)
+        db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(sha(sessionToken), pendingUser.id, Date.now() + 28_800_000)
+      })
+      const verifiedUser = db.prepare('SELECT * FROM users WHERE id=?').get(pendingUser.id)
+      return send(res, 200, { user: safeUser(verifiedUser) }, { 'Set-Cookie': cookie(sessionToken, 28800) })
     }
     if (req.method === 'POST' && route === '/api/auth/signup') {
       if (!db.prepare("SELECT 1 FROM users WHERE role='super_admin'").get()) return fail(res, 403, 'Complete the initial WareDigitise administrator setup before opening workspace registration.')
@@ -289,17 +369,25 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && route === '/api/auth/resend-verification') {
       const started=Date.now(), email=clean((await readBody(req)).email,200).toLowerCase(), ip=req.socket.remoteAddress || 'unknown'
       if (env.NODE_ENV==='production' && !emailReady()) return fail(res,503,'Email confirmation is temporarily unavailable. Please contact WareDigitise support.')
-      let developmentLink=null
+      let developmentCode=null
       if (validEmail(email) && !rateLimited(`verify-ip:${ip}`,20) && !rateLimited(`verify:${ip}:${sha(email)}`,4)) {
-        const pendingUser=db.prepare('SELECT id,name,email FROM users WHERE email=? COLLATE NOCASE AND active=1 AND email_verified=0').get(email)
-        if (pendingUser && (emailReady() || env.NODE_ENV!=='production')) {
-          const token=createAuthToken(pendingUser.id,'verify_email'), url=`${appBaseUrl}/?verify-email=${encodeURIComponent(token)}`
-          try { developmentLink=(await deliverAuthEmail({to:email,subject:'Confirm your WareDigitise email',heading:'Confirm your email address',message:`Hello ${pendingUser.name}, confirm this email address to activate your WareDigitise account.`,button:'Confirm email',url})).developmentLink }
-          catch(error) { db.prepare('DELETE FROM auth_tokens WHERE token_hash=?').run(sha(token)); console.error('Verification email delivery failed:',error) }
+        const pendingUser=db.prepare('SELECT id,name,email,password_hash FROM users WHERE email=? COLLATE NOCASE AND active=1 AND email_verified=0').get(email)
+        if (pendingUser) {
+          try {
+            if (pendingUser.password_hash) {
+              const token=createAuthToken(pendingUser.id,'verify_email')
+              const url=`${appBaseUrl}/?verify-email=${encodeURIComponent(token)}`
+              await deliverAuthEmail({to:email,subject:'Confirm your WareDigitise email',heading:'Confirm your email address',message:`Hello ${pendingUser.name}, confirm this email address to activate your WareDigitise account.`,button:'Confirm email',url})
+            } else {
+              const code=createVerificationCode(pendingUser.id)
+              developmentCode=(await deliverVerificationCode({to:email,name:pendingUser.name,code})).developmentCode
+            }
+          }
+          catch(error) { db.prepare('DELETE FROM auth_tokens WHERE user_id=? AND kind=?').run(pendingUser.id,'verify_email'); console.error('Verification resend failed:',error) }
         }
       }
       await new Promise(resolve=>setTimeout(resolve,Math.max(0,180-(Date.now()-started))))
-      return send(res,200,{message:'If the account needs email confirmation, a new link has been sent.',developmentLink})
+      return send(res,200,{message:'If the account needs email confirmation, a new 6-digit code has been sent.',developmentCode})
     }
     if (req.method === 'POST' && route === '/api/auth/forgot-password') {
       const started=Date.now(), body=await readBody(req), email=clean(body.email,200).toLowerCase(), ip=req.socket.remoteAddress || 'unknown'
@@ -370,7 +458,7 @@ const server = createServer(async (req, res) => {
         db.prepare('DELETE FROM auth_tokens WHERE user_id=?').run(userId)
         db.prepare('DELETE FROM users WHERE id=?').run(userId)
         console.error('Administrator verification email failed:',error)
-        return fail(res,503,'We could not create the administrator account or send the confirmation email. Please try again.')
+        return fail(res,503,`We could not create the administrator account or send the confirmation email. Please try again. (${error.message})`)
       }
     }
     if (req.method === 'POST' && route === '/api/auth/login') {
@@ -382,13 +470,109 @@ const server = createServer(async (req, res) => {
       rateLimits.delete(loginLimitKey)
       if (!user.email_verified) return fail(res,403,'Confirm your email address before signing in. Check your inbox for the confirmation link.')
       const token = randomBytes(32).toString('base64url')
-      db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(sha(token), user.id, Date.now() + 28_800_000)
-      return send(res, 200, { user: safeUser(user) }, { 'Set-Cookie': cookie(token, 28800) })
+      const isTablet = user.name.startsWith('Time clock tablet')
+      const sessionSeconds = isTablet ? 86_400 : 28_800
+      db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').run(sha(token), user.id, Date.now() + sessionSeconds * 1000)
+      return send(res, 200, { user: safeUser(user) }, { 'Set-Cookie': cookie(token, sessionSeconds) })
     }
     if (req.method === 'POST' && route === '/api/auth/logout') {
       const token = parseCookies(req.headers.cookie).wd_session
       if (token) db.prepare('DELETE FROM sessions WHERE token_hash=?').run(sha(token))
       return send(res, 200, { ok: true }, { 'Set-Cookie': cookie('', 0) })
+    }
+    const publicStaffMatch = route.match(/^\/api\/public\/staff$/)
+    if (req.method === 'GET' && publicStaffMatch) {
+      const sessionUser = userFromRequest(req)
+      if (!sessionUser) return fail(res,401,'Sign in on this tablet first.')
+      const warehouseId = sessionUser.role === 'super_admin' ? clean(new URL(req.url, 'http://localhost').searchParams.get('warehouse') || '',100) : sessionUser.warehouse_id
+      const warehouse = warehouseId ? db.prepare('SELECT id,name FROM warehouses WHERE id=? AND active=1').get(warehouseId) : null
+      if (!warehouse) return send(res,200,{warehouse:null,staff:[]})
+      return send(res,200,{warehouse:{id:warehouse.id,name:warehouse.name},staff:db.prepare('SELECT id,name FROM staff_pins WHERE warehouse_id=? AND active=1 ORDER BY name').all(warehouseId)})
+    }
+    if (req.method === 'POST' && route === '/api/staff/clock') {
+      const clockUser = userFromRequest(req)
+      if (!clockUser) return fail(res,401,'Sign in on this tablet first.')
+      const body = await readBody(req), staffId = clean(body.staffId,100), pin = String(body.pin || ''), action = clean(body.action,20)
+      if (!['clock_in','lunch_out','lunch_in','clock_out'].includes(action)) return fail(res,400,'Choose a valid attendance action.')
+      if (!/^\d{4}$/.test(pin)) return fail(res,400,'Enter your 4-digit PIN.')
+      if (rateLimited(`pin:${staffId}`,5)) return fail(res,429,'Too many PIN attempts. Please wait 15 minutes or ask your supervisor.')
+      const member = db.prepare('SELECT * FROM staff_pins WHERE id=? AND active=1').get(staffId)
+      if (!member || (clockUser.role !== 'super_admin' && member.warehouse_id !== clockUser.warehouse_id) || !await validPassword(pin, member.pin_salt, member.pin_hash)) return fail(res,401,'Incorrect PIN. Check and try again.')
+      const at = Date.now(), eventId = id('att')
+      db.prepare('INSERT INTO attendance_events(id,staff_id,warehouse_id,type,at) VALUES(?,?,?,?,?)').run(eventId, member.id, member.warehouse_id, action, at)
+      const last = db.prepare('SELECT type FROM attendance_events WHERE staff_id=? ORDER BY at DESC LIMIT 1').get(member.id)
+      return send(res,200,{ok:true,staffName:member.name,type:action,at:new Date(at).toISOString(),state:last?.type || null})
+    }
+    if (req.method === 'POST' && route === '/api/staff-tablet') {
+      const user = userFromRequest(req)
+      if (!user) return fail(res,401,'Sign in required.')
+      if (!canManage(user)) return fail(res,403,'Warehouse admin access is required to create a time-clock tablet account.')
+      const body = await readBody(req)
+      const username = clean(body.username,50).toLowerCase(), password = String(body.password || '')
+      const warehouseId = user.role === 'super_admin' ? clean(body.warehouseId,100) : user.warehouse_id
+      if (!/^[a-z0-9._-]{3,50}$/.test(username)) return fail(res,400,'Username must be 3–50 characters: letters, numbers, dots, dashes or underscores.')
+      if (password.length < 8) return fail(res,400,'Tablet password must be at least 8 characters.')
+      if (!warehouseId || !db.prepare('SELECT 1 FROM warehouses WHERE id=? AND active=1').get(warehouseId)) return fail(res,400,'Pick a warehouse for this tablet account.')
+      const email = `${username}@local.waredigitise`
+      if (db.prepare('SELECT 1 FROM users WHERE username=? COLLATE NOCASE OR email=? COLLATE NOCASE').get(username, email)) return fail(res,409,'That username is already in use.')
+      const credentials = await passwordHash(password), userId = id('usr'), now = new Date().toISOString()
+      db.prepare('INSERT INTO users(id,name,username,email,email_verified,role,warehouse_id,password_salt,password_hash,active,created_at) VALUES(?,?,?,?,1,\'staff\',?,?,?,1,?)').run(userId, `Time clock tablet (${username})`, username, email, warehouseId, credentials.salt, credentials.hash, now)
+      return send(res,201,{username,warehouseId,message:'Tablet account created. Sign in once on the warehouse tablet with this username and password.'})
+    }
+    const staffMembersMatch = route.match(/^\/api\/staff-members(?:\/([^/]+))?$/)
+    if (staffMembersMatch) {
+      const user = userFromRequest(req)
+      if (!user) return fail(res,401,'Sign in required.')
+      if (!canManage(user)) return fail(res,403,'Warehouse admin access is required to manage floor staff.')
+      const scoped = user.role === 'super_admin' ? db.prepare('SELECT sp.id,sp.name,sp.warehouse_id AS warehouseId,w.name AS warehouse,sp.active,sp.created_at AS createdAt FROM staff_pins sp JOIN warehouses w ON w.id=sp.warehouse_id ORDER BY w.name,sp.name') : db.prepare('SELECT sp.id,sp.name,sp.warehouse_id AS warehouseId,w.name AS warehouse,sp.active,sp.created_at AS createdAt FROM staff_pins sp JOIN warehouses w ON w.id=sp.warehouse_id WHERE sp.warehouse_id=? ORDER BY sp.name').bind(user.warehouse_id)
+      if (req.method === 'GET' && !staffMembersMatch[1]) {
+        const staff = scoped.all().map(row => ({ ...row, createdAt: row.createdAt ? new Date(row.createdAt).toISOString().slice(0,10) : null }))
+        const range = new URL(req.url, 'http://localhost').searchParams.get('range'), rangeStart = new Date(); rangeStart.setHours(0,0,0,0)
+        if (range === 'week') { const day = rangeStart.getDay(), diff = (day + 6) % 7; rangeStart.setDate(rangeStart.getDate() - diff) }
+        const events = user.role === 'super_admin'
+          ? db.prepare('SELECT staff_id AS staffId,type,at FROM attendance_events WHERE at>=? ORDER BY at').all(rangeStart.getTime()).map(e => ({ ...e, at: new Date(e.at).toISOString() }))
+          : db.prepare('SELECT staff_id AS staffId,type,at FROM attendance_events WHERE warehouse_id=? AND at>=? ORDER BY at').all(user.warehouse_id, rangeStart.getTime()).map(e => ({ ...e, at: new Date(e.at).toISOString() }))
+        return send(res,200,{staff,events,range: range === 'week' ? 'week' : 'today',rangeStart: rangeStart.toISOString()})
+      }
+      if (req.method === 'POST' && !staffMembersMatch[1]) {
+        const body = await readBody(req), name = clean(body.name,100)
+        const warehouseId = user.role === 'super_admin' ? clean(body.warehouseId,100) : user.warehouse_id
+        if (name.length < 2) return fail(res,400,'Enter the staff member name.')
+        if (!warehouseId || !db.prepare('SELECT 1 FROM warehouses WHERE id=? AND active=1').get(warehouseId)) return fail(res,400,'Pick a warehouse for this staff member.')
+        let pin = '', credentials = null, tries = 0
+        while (tries++ < 20) {
+          pin = String(randomInt(1000,10000))
+          const clash = db.prepare('SELECT pin_salt,pin_hash FROM staff_pins WHERE warehouse_id=? AND active=1').all(warehouseId)
+          let taken = false
+          for (const row of clash) { if (await validPassword(pin, row.pin_salt, row.pin_hash)) { taken = true; break } }
+          if (!taken) { credentials = await passwordHash(pin); break }
+        }
+        if (!credentials) return fail(res,503,'Could not generate a unique PIN. Try again.')
+        const staffId = id('staff')
+        db.prepare('INSERT INTO staff_pins(id,warehouse_id,name,pin_salt,pin_hash,created_by,created_at) VALUES(?,?,?,?,?,?,?)').run(staffId, warehouseId, name, credentials.salt, credentials.hash, user.id, new Date().toISOString())
+        return send(res,201,{id:staffId,name,pin,warehouseId,message:`PIN created for ${name}. Share it privately — it is shown only once.`})
+      }
+      if (req.method === 'PATCH' && staffMembersMatch[1]) {
+        const body = await readBody(req), staffId = decodeURIComponent(staffMembersMatch[1])
+        const row = db.prepare('SELECT * FROM staff_pins WHERE id=?').get(staffId)
+        if (!row || (user.role !== 'super_admin' && row.warehouse_id !== user.warehouse_id)) return fail(res,404,'Staff member not found.')
+        if (body.resetPin) {
+          let pin = '', credentials = null, tries = 0
+          while (tries++ < 20) {
+            pin = String(randomInt(1000,10000))
+            let taken = false
+            for (const other of db.prepare('SELECT pin_salt,pin_hash FROM staff_pins WHERE warehouse_id=? AND active=1 AND id!=?').all(row.warehouse_id, staffId)) { if (await validPassword(pin, other.pin_salt, other.pin_hash)) { taken = true; break } }
+            if (!taken) { credentials = await passwordHash(pin); break }
+          }
+          if (!credentials) return fail(res,503,'Could not generate a unique PIN. Try again.')
+          db.prepare('UPDATE staff_pins SET pin_salt=?,pin_hash=?,active=1 WHERE id=?').run(credentials.salt, credentials.hash, staffId)
+          return send(res,200,{pin,message:`New PIN for ${row.name}: ${pin}. Share it privately — shown only once.`})
+        }
+        const active = body.active ? 1 : 0
+        db.prepare('UPDATE staff_pins SET active=? WHERE id=?').run(active, staffId)
+        return send(res,200,{ok:true})
+      }
+      return fail(res,404,'Not found.')
     }
     const publicInviteMatch = route.match(/^\/api\/invitations\/([^/]+)$/)
     if (req.method === 'GET' && publicInviteMatch) {
@@ -719,7 +903,7 @@ const server = createServer(async (req, res) => {
     return fail(res,404,'Endpoint not found.')
   } catch (error) {
     console.error(error)
-    return fail(res,500,'The local WMS server could not complete that request.')
+    return fail(res,500,'The workspace server could not complete that request.')
   }
 })
 

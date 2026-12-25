@@ -1,0 +1,112 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { apiRequest, type Warehouse } from '../api'
+
+type FloorStaff = { id: string; name: string; warehouseId: string; warehouse: string; active: number; createdAt: string | null }
+type AttendanceEvent = { staffId: string; type: 'clock_in' | 'lunch_out' | 'lunch_in' | 'clock_out'; at: string }
+
+function workedMinutes(events: AttendanceEvent[], staffId: string) {
+  const mine = events.filter(event => event.staffId === staffId).sort((a, b) => +new Date(a.at) - +new Date(b.at))
+  let total = 0, start: number | null = null, lastIn: number | null = null
+  for (const event of mine) {
+    const at = +new Date(event.at)
+    if (event.type === 'clock_in' || event.type === 'lunch_in') lastIn = at
+    if ((event.type === 'lunch_out' || event.type === 'clock_out') && lastIn !== null) { total += at - lastIn; lastIn = null; start = null }
+    if (event.type === 'clock_in') start = at
+    void start
+  }
+  const onClock = lastIn !== null
+  if (onClock) total += Date.now() - (lastIn as number)
+  return { minutes: Math.round(total / 60000), onClock }
+}
+
+export function StaffPins({ superAdmin, warehouses }: { superAdmin: boolean; warehouses: Warehouse[] }) {
+  const [staff, setStaff] = useState<FloorStaff[]>([])
+  const [events, setEvents] = useState<AttendanceEvent[]>([])
+  const [name, setName] = useState('')
+  const [warehouseId, setWarehouseId] = useState('')
+  const [tabletUsername, setTabletUsername] = useState('')
+  const [tabletPassword, setTabletPassword] = useState('')
+  const [newPin, setNewPin] = useState<{ name: string; pin: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+
+  const [range, setRange] = useState<'today' | 'week'>('today')
+  const load = async (nextRange: 'today' | 'week' = range) => {
+    try {
+      const result = await apiRequest<{ staff: FloorStaff[]; events: AttendanceEvent[] }>(`/api/staff-members?range=${nextRange}`)
+      setStaff(result.staff); setEvents(result.events)
+    } catch (cause) { setError((cause as Error).message) }
+  }
+  useEffect(() => { void load('today') }, [])
+  useEffect(() => { if (!warehouseId && warehouses[0]) setWarehouseId(warehouses[0].id) }, [warehouses, warehouseId])
+
+  const exportCsv = () => {
+    const nameOf = (id: string) => staff.find(member => member.id === id)?.name || id
+    const rows = [['Staff', 'Warehouse', 'Action', 'Time'].join(',')]
+    for (const event of events) {
+      const member = staff.find(row => row.id === event.staffId)
+      rows.push([nameOf(event.staffId), member?.warehouse || '', event.type, new Date(event.at).toLocaleString('en-GB')].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+    }
+    const url = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' }))
+    const link = document.createElement('a')
+    link.href = url; link.download = range === 'week' ? 'waredigitise-attendance-week.csv' : 'waredigitise-attendance-today.csv'
+    link.click(); URL.revokeObjectURL(url)
+  }
+
+  const createTablet = async (event: FormEvent) => {
+    event.preventDefault(); setBusy(true); setError(''); setMessage('')
+    try {
+      const result = await apiRequest<{ username: string }>('/api/staff-tablet', { method: 'POST', body: JSON.stringify({ username: tabletUsername, password: tabletPassword, warehouseId }) })
+      setMessage(`Tablet login created: ${result.username}. Sign in on the warehouse tablet with it — workers clock in with their own PINs after that.`)
+      setTabletPassword('')
+    } catch (cause) { setError((cause as Error).message) } finally { setBusy(false) }
+  }
+
+  const create = async (event: FormEvent) => {
+    event.preventDefault(); setBusy(true); setError(''); setMessage('')
+    try {
+      const result = await apiRequest<{ name: string; pin: string }>('/api/staff-members', { method: 'POST', body: JSON.stringify({ name, warehouseId }) })
+      setNewPin({ name: result.name, pin: result.pin }); setName(''); setMessage(`PIN created for ${result.name}. Share it privately — it is shown only once.`)
+      await load()
+    } catch (cause) { setError((cause as Error).message) } finally { setBusy(false) }
+  }
+  const resetPin = async (member: FloorStaff) => {
+    setBusy(true); setError(''); setMessage('')
+    try {
+      const result = await apiRequest<{ pin: string; message: string }>(`/api/staff-members/${encodeURIComponent(member.id)}`, { method: 'PATCH', body: JSON.stringify({ resetPin: true }) })
+      setNewPin({ name: member.name, pin: result.pin }); setMessage(result.message); await load()
+    } catch (cause) { setError((cause as Error).message) } finally { setBusy(false) }
+  }
+
+  const toggle = async (member: FloorStaff) => {
+    setBusy(true); setError('')
+    try { await apiRequest(`/api/staff-members/${encodeURIComponent(member.id)}`, { method: 'PATCH', body: JSON.stringify({ active: !member.active }) }); await load() }
+    catch (cause) { setError((cause as Error).message) } finally { setBusy(false) }
+  }
+
+  return <section className="people-card people-members-card">
+    <div className="people-card-heading members-heading"><span className="people-step-number">05</span><div><h3>Floor staff PINs &amp; attendance</h3><p>Create a 4-digit PIN per floor worker. First create ONE tablet username + password below and sign in once on the warehouse tablet (app link + ?staff=1). Workers then clock in/out there with their own name + 4-digit PIN. Lunch breaks are tracked separately, and only your warehouse’s signed-in tablet can see its staff.</p></div><span className="people-member-count">{staff.length} floor staff</span><span style={{display:'flex',gap:6}}><button type="button" className="button secondary" disabled={range==='today'} onClick={() => { setRange('today'); void load('today') }}>Today</button><button type="button" className="button secondary" disabled={range==='week'} onClick={() => { setRange('week'); void load('week') }}>This week</button></span>{!!events.length && <button type="button" className="button secondary" onClick={exportCsv}>Export attendance CSV</button>}</div>
+    <form className="people-inline-form" style={{ marginBottom: 14 }} onSubmit={event => void createTablet(event)}>
+      {superAdmin && <label>Warehouse<select required value={warehouseId} onChange={event => setWarehouseId(event.target.value)}><option value="">Choose warehouse</option>{warehouses.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}</select></label>}
+      <label>Tablet username<input required maxLength={50} value={tabletUsername} onChange={event => setTabletUsername(event.target.value)} placeholder="e.g. clock.leeds"/></label>
+      <label>Tablet password<input required type="password" minLength={8} value={tabletPassword} onChange={event => setTabletPassword(event.target.value)} placeholder="At least 8 characters"/></label>
+      <button className="button secondary" disabled={busy || !tabletUsername.trim() || tabletPassword.length < 8 || (superAdmin && !warehouseId)}>{busy ? 'Creating…' : 'Create tablet login'}</button>
+    </form>
+    <p className="people-form-error" style={{ color: '#63778b', marginBottom: 12 }}>Tablet link: <code>{typeof window !== 'undefined' ? `${window.location.origin}/app/?staff=1` : '/app/?staff=1'}</code> — open it on the warehouse tablet and sign in with the username + password above (once per day; sessions last 24 hours).</p>
+    <form className="people-inline-form" onSubmit={event => void create(event)}>
+      {superAdmin && <label>Warehouse<select required value={warehouseId} onChange={event => setWarehouseId(event.target.value)}><option value="">Choose warehouse</option>{warehouses.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}</select></label>}
+      <label>Staff name<input required maxLength={100} value={name} onChange={event => setName(event.target.value)} placeholder="e.g. Ramesh Kumar"/></label>
+      <button className="button primary" disabled={busy || !name.trim() || (superAdmin && !warehouseId)}>{busy ? 'Creating…' : '＋ Create PIN'}</button>
+    </form>
+    {newPin && <div className="credentials-receipt" style={{ marginTop: 14 }}><div className="credentials-receipt-heading"><span className="credentials-success">✓</span><div><h3>PIN for {newPin.name}: {newPin.pin}</h3><p>Shown only once. Write it down and give it to the staff member privately.</p></div><button type="button" className="close-receipt" aria-label="Hide PIN" onClick={() => setNewPin(null)}>×</button></div></div>}
+    {(error || message) && <div className={error ? 'people-inline-message error' : 'people-inline-message'} role="status">{error || message}</div>}
+    {!staff.length ? <div className="people-empty"><strong>No floor staff yet</strong><span>Create the tablet login above, sign in on the entrance tablet, and create a PIN for each worker.</span></div> :
+      <div className="people-account-list">{staff.map(member => { const worked = workedMinutes(events, member.id); return <article className="people-account-row" key={member.id}>
+        <div className="people-member-identity"><span className="people-member-avatar">{member.name.split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase()}</span><span><strong>{member.name}</strong><small>{member.warehouse}</small><small>{range === 'week' ? 'This week' : 'Today'}: {Math.floor(worked.minutes / 60)}h {worked.minutes % 60}m worked{worked.onClock ? ' · on clock' : ''}</small></span></div>
+        <span className={'people-status ' + (member.active ? 'active' : 'disabled')}>{member.active ? 'PIN active' : 'PIN off'}</span>
+        <div className="people-member-actions"><button type="button" className="people-text-button" disabled={busy} onClick={() => void resetPin(member)}>Reset PIN</button><button type="button" className="people-text-button" disabled={busy} onClick={() => void toggle(member)}>{member.active ? 'Turn PIN off' : 'Turn PIN on'}</button></div>
+      </article> })}</div>}
+    <p className="people-form-error" style={{ color: '#63778b', marginTop: 12 }}>Staff sign in with name + PIN only. Each tap (clock in, lunch out/in, clock out) is timestamped against that warehouse.</p>
+  </section>
+}

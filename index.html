@@ -3,8 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WareDigitise — Complete Warehouse Digitisation Platform</title>
-  <meta name="description" content="Warehouse digitisation software, QR labels, live dashboards and AI insights for smarter warehouse operations." />
+  <title>Warehouse stock tracking for small UK warehouses | WareDigitise</title>
+  <meta name="description" content="Track stock in small UK warehouses with QR labels, receiving and dispatch tools. Replace paper and spreadsheets with clear stock visibility." />
+  <link rel="canonical" href="https://waredigitise.com/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="WareDigitise" />
+  <meta property="og:title" content="WareDigitise — Warehouse management software for UK warehouses" />
+  <meta property="og:description" content="QR-labelled receiving, live stock visibility and dispatch tracking for small UK warehouses." />
+  <meta property="og:url" content="https://waredigitise.com/" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"WareDigitise","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://waredigitise.com/","description":"Warehouse digitisation platform: QR-labelled receiving, live stock visibility and dispatch tracking for small UK warehouses."}
+  </script>
   <meta name="theme-color" content="#0f172a" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -37,7 +47,7 @@
     }
 
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; overflow-x: clip; }
+    html { scroll-behavior: smooth; scroll-padding-top: 100px; overflow-x: clip; }
     body {
       margin: 0;
       font-family: var(--body);
@@ -56,6 +66,8 @@
       50% { transform: translateY(-8px); }
     }
     a { color: inherit; text-decoration: none; }
+    :where(a, button, input, select, textarea, summary):focus-visible { outline: 3px solid #1264d8; outline-offset: 3px; }
+    :where(main section)[id] { scroll-margin-top: 100px; }
     img, svg { display: block; max-width: 100%; }
     ul { list-style: none; margin: 0; padding: 0; }
     h1, h2, h3, h4, h5, h6 {
@@ -224,6 +236,8 @@
       color: #f8fafc;
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.2);
     }
+
+    .mobile-header-demo { display: none; }
 
     .mobile-toggle {
       display: none;
@@ -707,15 +721,12 @@
     }
 
     .feature-track {
-      display: flex;
-      contain: paint;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
-      width: max-content;
-      animation: slideCards 18s linear infinite;
+      width: 100%;
       padding: 0 8px;
     }
-
-    .feature-track:hover { animation-play-state: paused; }
 
     @keyframes slideCards {
       0% { transform: translateX(0); }
@@ -723,7 +734,8 @@
     }
 
     .feature-mini-card {
-      width: 162px;
+      width: auto;
+      min-width: 0;
       min-height: 110px;
       padding: 10px 10px 8px;
       border-radius: 12px;
@@ -958,7 +970,6 @@
     .proof-grid,
     .feature-grid,
     .workflow-grid,
-    .testimonial-grid,
     .pricing-grid,
     .faq-grid {
       display: grid;
@@ -981,8 +992,7 @@
     .proof-card:hover,
     .feature-card:hover,
     .pricing-card:hover,
-    .workflow-step:hover,
-    .quote-card:hover {
+    .workflow-step:hover {
       transform: translateY(-6px);
       box-shadow: 0 28px 52px -30px rgba(17,24,39,0.28);
       border-color: rgba(33,73,222,0.12);
@@ -1027,16 +1037,6 @@
       inset: 0;
       background: linear-gradient(180deg, rgba(15, 23, 42, 0.02) 38%, rgba(15, 23, 42, 0.42));
     }
-
-    #industries .industry-image img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: transform 0.45s ease;
-    }
-
-    #industries .proof-card:hover .industry-image img { transform: scale(1.045); }
 
     #industries .industry-icon {
       position: absolute;
@@ -1914,6 +1914,13 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
+    .roadmap-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .roadmap-card { padding: 0 0 20px; gap: 12px; background: #fff !important; }
+    .roadmap-card h3, .roadmap-card p { margin-left: 18px; margin-right: 18px; }
+    .roadmap-card h3 { color: #1e2d49; }
+    .roadmap-card p { color: #52677d; }
+    .roadmap-illustration { width: 100%; height: 152px; object-fit: cover; background: #edf3fb; }
+
     .reveal {
       opacity: 0;
       will-change: opacity, transform;
@@ -2044,45 +2051,28 @@
       box-shadow: 0 20px 38px -24px rgba(10, 14, 42, 0.44);
     }
 
-    #features .feature-card::before { z-index: 2; background: linear-gradient(90deg, rgba(191, 219, 254, 0.82), rgba(196, 181, 253, 0.18), transparent); }
+    #industries .industry-image { display: grid; place-items: center; height: 132px; background: linear-gradient(135deg, #e7efff, #f3f0ff); }
+    #industries .industry-image::after { display: none; }
+    #industries .proof-card:nth-child(2) .industry-image { background: linear-gradient(135deg, #e7f5ff, #edf8ff); }
+    #industries .proof-card:nth-child(3) .industry-image { background: linear-gradient(135deg, #e8f8ef, #f0fbf5); }
+    #industries .proof-card:nth-child(4) .industry-image { background: linear-gradient(135deg, #f1edff, #f8f5ff); }
+    #industries .industry-illustration { display: block; width: 100%; height: 100%; object-fit: cover; }
 
-    #features .feature-card::after {
-      content: "";
-      position: absolute;
-      z-index: 0;
-      inset: 0 0 auto;
-      height: 160px;
-      background: linear-gradient(180deg, rgba(15, 23, 42, 0.02), rgba(15, 23, 42, 0.2));
-      pointer-events: none;
-    }
+    #features .feature-card::before { z-index: 2; background: linear-gradient(90deg, #5b79e6, #a195ed 55%, transparent); height: 3px; }
 
-    #features .feature-card .card-head { position: absolute; z-index: 1; top: 16px; left: 18px; right: 18px; }
+    #features .feature-card::after { display: none; }
 
-    #features .feature-bg-image {
-      position: absolute;
-      z-index: 0;
-      inset: 0 0 auto;
-      width: 100%;
-      height: 160px;
-      object-fit: cover;
-      transition: transform 0.5s ease;
-    }
+    #features .feature-card .card-head { position: relative; z-index: 1; inset: auto; margin: 0; }
+    #features .feature-illustration { display: block; width: 100%; height: 120px; object-fit: cover; border: 1px solid #e1e8f3; border-radius: 14px; }
 
-    #features .feature-card:hover .feature-bg-image { transform: scale(1.045); }
-
-    #features .feature-card .icon-wrap { background: rgba(255, 255, 255, 0.96); border-color: rgba(255, 255, 255, 0.8); box-shadow: 0 5px 16px rgba(15, 23, 42, 0.18); }
+    #features .feature-card .icon-wrap { background: #edf2ff; border-color: #dbe4fb; box-shadow: none; }
     #features .feature-card .icon-wrap svg [stroke] { stroke: #2149de; }
     #features .feature-card .icon-wrap svg [fill] { fill: #2149de; }
 
-    #features .feature-card .mini-badge {
-      color: #263c85;
-      background: rgba(255, 255, 255, 0.94);
-      border-color: rgba(255, 255, 255, 0.86);
-      box-shadow: 0 5px 16px rgba(15, 23, 42, 0.14);
-    }
+    #features .feature-card .mini-badge { color: #405787; background: #f2f5fb; border-color: #e2e8f2; box-shadow: none; }
 
-    #features .feature-card h3 { margin: 160px 0 0; padding: 0 20px; color: #172554; }
-    #features .feature-card p { padding: 0 20px; color: #475569; }
+    #features .feature-card h3 { margin: 2px 0 0; padding: 0; color: #172554; }
+    #features .feature-card p { padding: 0; color: #475569; }
 
     #features .feature-card .mini-tags span {
       color: #334155;
@@ -2090,13 +2080,13 @@
       border-color: #dbe4f3;
     }
 
-    #features .feature-card .mini-tags { padding: 0 20px; }
+    #features .feature-card .mini-tags { padding: 0; }
+    #features .feature-card { min-height: 285px; padding: 22px; gap: 14px; background: #fff; }
 
     @media (prefers-reduced-motion: reduce) {
-      #features .feature-card,
-      #features .feature-bg-image { transition: none !important; }
+      #features .feature-card { transition: none !important; }
       #features .feature-card:hover,
-      #features .feature-card:hover .feature-bg-image { transform: none !important; }
+      #features .feature-card:hover { transform: none !important; }
     }
 
     .metric-grid {
@@ -2305,27 +2295,25 @@
 
     #workflow .workflow-visual {
       position: relative;
+      display: grid;
+      place-items: center;
       height: 164px;
       overflow: hidden;
-      background: #cbd5e1;
+      background: linear-gradient(135deg, #e8efff, #f0efff);
     }
+
+    #workflow .workflow-step:nth-child(2) .workflow-visual { background: linear-gradient(135deg, #e5f6ff, #eef7ff); }
+    #workflow .workflow-step:nth-child(3) .workflow-visual { background: linear-gradient(135deg, #e5f8ee, #f0fbf4); }
+    #workflow .workflow-step:nth-child(4) .workflow-visual { background: linear-gradient(135deg, #f0edff, #f8f5ff); }
 
     #workflow .workflow-visual::after {
       content: "";
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, rgba(15, 23, 42, 0.02) 35%, rgba(15, 23, 42, 0.5));
+      display: none;
     }
 
-    #workflow .workflow-visual img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: transform 0.45s ease;
-    }
-
-    #workflow .workflow-step:hover .workflow-visual img { transform: scale(1.045); }
+    #workflow .workflow-visual img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
     #workflow .workflow-step .step-no {
       position: absolute;
@@ -2847,64 +2835,6 @@
       background: #fbbf24;
     }
 
-    .testimonial-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .quote-card {
-      background: rgba(255,255,255,0.72);
-      border: 1px solid rgba(17,24,39,0.06);
-      border-radius: 22px;
-      padding: 22px 18px;
-      box-shadow: 0 18px 42px -34px rgba(17,24,39,0.2);
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-    }
-
-    .stars {
-      letter-spacing: 0.14em;
-      color: #f4b31b;
-      font-size: 0.9rem;
-      margin-bottom: 12px;
-    }
-
-    .quote-card p {
-      color: var(--muted);
-      font-size: 1rem;
-      line-height: 1.72;
-      margin-bottom: 18px;
-    }
-
-    .person {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .avatar {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(33,73,222,0.08);
-      color: var(--accent);
-      font-weight: 700;
-      font-family: var(--display);
-    }
-
-    .person strong {
-      display: block;
-      font-size: 0.9rem;
-      margin-bottom: 2px;
-    }
-
-    .person span {
-      display: block;
-      font-size: 0.75rem;
-      color: var(--muted);
-    }
-
     .pricing-grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
       align-items: stretch;
@@ -2929,21 +2859,6 @@
       position: relative;
       overflow: hidden;
       box-shadow: 0 26px 54px -34px rgba(40, 54, 135, 0.68);
-    }
-
-    .pricing-card.featured::after {
-      content: "Expanded visibility";
-      position: absolute;
-      top: 20px;
-      right: 20px;
-      font-size: 0.58rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.94);
-      background: rgba(255, 255, 255, 0.13);
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      border-radius: 999px;
-      padding: 0.42rem 0.62rem;
     }
 
     .plan-tag {
@@ -3045,6 +2960,13 @@
       outline: 3px solid #a5b4fc;
       outline-offset: 3px;
     }
+
+    .price-amount { display: flex; align-items: baseline; gap: 8px; margin: 2px 0 4px; color: #172554; }
+    .price-amount strong { font-size: clamp(2.2rem, 4vw, 3rem); line-height: 1; letter-spacing: -.06em; }
+    .price-amount span { color: #536078; font-size: .9rem; font-weight: 650; }
+    .pricing-card.featured .price-amount, .pricing-card.featured .price-amount span { color: #fff; }
+    .pricing-note { margin-top: 20px; color: #e5ebff; font-size: .92rem; line-height: 1.65; }
+    .package-todo { font-weight: 700; }
 
     .cta-block {
       background: linear-gradient(180deg, rgba(255,255,255,0.72), rgba(246,246,243,0.92));
@@ -3235,13 +3157,16 @@
 
     @media (max-width: 980px) {
       .site-header-inner {
-        grid-template-columns: minmax(0, 1fr) auto;
+        position: relative;
+        grid-template-columns: minmax(0, 1fr) auto auto;
         min-height: 74px;
+        gap: 8px;
       }
 
-      .brand img { width: min(218px, calc(100vw - 92px)); }
+      .brand img { width: min(190px, calc(100vw - 172px)); }
       .nav-links,
       .nav-actions { display: none; }
+      .mobile-header-demo { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 12px; border-radius: 999px; background: #142b4d; color: #fff; font-size: .78rem; font-weight: 750; white-space: nowrap; }
       .mobile-toggle { display: inline-flex; align-items: center; justify-content: center; }
 
       .product-preview-layout { grid-template-columns: minmax(0, 1fr); }
@@ -3308,7 +3233,6 @@
       .feature-grid,
       .metric-grid,
       .workflow-grid,
-      .testimonial-grid,
       .kpi-strip,
       .proof-grid,
       .newsletter-grid {
@@ -3320,6 +3244,7 @@
       .newsletter-feature { grid-column: 1 / -1; }
       .newsletter-header { flex-direction: column; align-items: flex-start; }
       .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .roadmap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .workflow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -3331,8 +3256,8 @@
       .feature-grid,
       .metric-grid,
       .workflow-grid,
-      .testimonial-grid,
       .pricing-grid,
+      .roadmap-grid,
       .newsletter-grid,
       .footer-grid,
       .panel-body {
@@ -3350,8 +3275,21 @@
         align-items: flex-start;
       }
 
-      .hero { padding-top: 52px; }
-      .hero h1 { font-size: clamp(2.8rem, 14vw, 4.5rem); }
+      .hero { padding-top: 36px; padding-bottom: 52px; }
+      .hero-grid { width: 100%; max-width: 100%; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+      .hero-copy { width: 100%; max-width: 100%; min-width: 0; padding-top: 0; box-sizing: border-box; }
+      .hero-label { max-width: 100%; font-size: .74rem; padding: .65rem .8rem; }
+      .hero h1 { width: 100%; max-width: 100%; min-width: 0; font-size: clamp(1.85rem, 8vw, 2rem); line-height: 1.08; letter-spacing: -0.05em; text-wrap: pretty; }
+      .hero-sub { width: 100%; max-width: 100%; font-size: 1rem; line-height: 1.55; }
+      .hero-actions { width: 100%; max-width: 100%; min-width: 0; flex-direction: column; align-items: stretch; gap: 10px; margin-top: 20px; }
+      .hero-actions .btn { width: 100%; max-width: 100%; box-sizing: border-box; min-height: 46px; padding: 0.75rem 1rem; }
+      .hero-notes { margin-top: 18px; }
+      .hero-notes li { align-items: flex-start; }
+      .hero-panel { width: 100%; min-width: 0; padding: 12px; border-radius: 22px; box-sizing: border-box; }
+      .hero-panel-shell { min-width: 0; }
+      .hero-panel .panel-top { gap: 8px; padding: 11px 12px; }
+      .hero-panel .panel-live { gap: 5px; padding: .35rem .5rem; font-size: .55rem; letter-spacing: .03em; }
+      .hero-panel .panel-body { padding: 10px; gap: 8px; }
       .footer-bottom { flex-direction: column; align-items: flex-start; }
     }
 
@@ -3679,6 +3617,7 @@
     #demo-form-success { color: #087653; }
     #demo-form-error { color: #a33b47; }
 
+
     @media (max-width: 520px) {
       .demo-form-grid { grid-template-columns: 1fr; gap: 13px; }
       .demo-field-full { grid-column: auto; }
@@ -3695,21 +3634,21 @@
 
       <nav class="nav-links" id="site-nav" aria-label="Main navigation">
         <a href="#solution">Platform</a>
-        <a href="#features">Solutions</a>
-        <a href="#workflow">Workflow</a>
-        <a href="#industries">Industries</a>
+        <a href="#features">Features</a>
         <a href="#pricing">Pricing</a>
-        <a href="/blog.html">Daily News</a>
+        <a href="/blog.html">Blog</a>
         <a href="#faq">FAQ</a>
-        <a class="mobile-demo" data-app-signup href="/app/?signup=1">Try the workspace</a>
+        <a href="#contact">Contact</a>
         <a class="mobile-demo" data-app-login href="/app/">Sign in</a>
+        <a class="mobile-demo" data-demo-open data-track-event="book-demo" href="#demo-request-dialog">Book a demo</a>
       </nav>
 
       <div class="nav-actions">
         <a class="nav-signin" data-app-login href="/app/">Sign in</a>
-        <a class="btn btn-primary" data-app-signup href="/app/?signup=1">Try the workspace</a>
+        <a class="btn btn-primary" data-demo-open data-track-event="book-demo" href="#demo-request-dialog">Book a demo</a>
       </div>
 
+      <a class="mobile-header-demo" data-demo-open data-track-event="book-demo" href="#demo-request-dialog">Book a demo</a>
       <button class="mobile-toggle" type="button" aria-label="Open menu" aria-controls="site-nav" aria-expanded="false"><span class="menu-icon" aria-hidden="true"></span></button>
     </div>
   </header>
@@ -3720,17 +3659,19 @@
       <p class="demo-dialog-eyebrow">Request a demo</p>
       <h2 id="demo-dialog-title">Let’s talk about your warehouse.</h2>
       <p class="demo-dialog-intro">Share a few details and our team can tailor the conversation to your operation.</p>
+      <p class="demo-privacy" id="demo-package-context" hidden></p>
 
-      <form id="demo-request-form" action="https://usebasin.com/f/e869dfcaaefe" method="POST" data-basin-form data-basin-success-action="render" data-basin-success-id="demo-form-success" data-basin-error-id="demo-form-error">
+      <form id="demo-request-form" data-track-submit="demo-request" action="https://usebasin.com/f/e869dfcaaefe" method="POST" data-basin-form data-basin-success-action="render" data-basin-success-id="demo-form-success" data-basin-error-id="demo-form-error">
         <input type="hidden" name="subject" value="New WareDigitise demo request" />
+        <input type="hidden" id="demo-package" name="package" value="" />
         <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;opacity:0" />
         <div class="demo-form-grid">
           <div class="demo-field">
-            <label for="demo-name">Your name</label>
+            <label for="demo-name">Full name</label>
             <input id="demo-name" name="name" autocomplete="name" required autofocus />
           </div>
           <div class="demo-field">
-            <label for="demo-email">Email</label>
+            <label for="demo-email">Work email</label>
             <input id="demo-email" name="email" type="email" autocomplete="email" required />
           </div>
           <div class="demo-field">
@@ -3738,14 +3679,16 @@
             <input id="demo-company" name="company" autocomplete="organization" required />
           </div>
           <div class="demo-field">
-            <label for="demo-sector">Market sector <span>(optional)</span></label>
-            <select id="demo-sector" name="sector">
-              <option value="">Choose a sector</option>
-              <option>Warehousing</option>
-              <option>Distribution</option>
-              <option>Food</option>
-              <option>Manufacturing</option>
-              <option>Other</option>
+            <label for="demo-warehouses">Number of warehouses</label>
+            <input id="demo-warehouses" name="warehouses" type="number" min="1" step="1" inputmode="numeric" required />
+          </div>
+          <div class="demo-field">
+            <label for="demo-system">Current system</label>
+            <select id="demo-system" name="currentSystem" required>
+              <option value="">Choose one</option>
+              <option value="paper">Paper</option>
+              <option value="spreadsheets">Spreadsheets</option>
+              <option value="other">Other</option>
             </select>
           </div>
           <div class="demo-field demo-field-full">
@@ -3753,48 +3696,38 @@
             <input id="demo-phone" name="phone" type="tel" autocomplete="tel" />
           </div>
           <div class="demo-field demo-field-full">
-            <label for="demo-needs">Anything else we should know? <span>(optional)</span></label>
-            <textarea id="demo-needs" name="needs" rows="3" maxlength="500" placeholder="Share a priority, challenge, or anything that would help us prepare."></textarea>
+            <label for="demo-needs">Biggest warehouse headache</label>
+            <textarea id="demo-needs" name="needs" rows="3" maxlength="500" required placeholder="What would you most like to make easier?"></textarea>
           </div>
         </div>
         <button class="btn btn-primary demo-form-submit" type="submit">Request my demo</button>
-        <p class="demo-privacy">We’ll use these details only to follow up about your demo.</p>
+        <p class="demo-privacy">We use these details to respond to your request. Read our <a href="/privacy.html">Privacy Policy</a>.</p>
+        <p class="demo-privacy" id="demo-privacy-notice">Form submissions are sent through Basin, the form service used by this site.</p>
         <p class="demo-form-status" id="demo-form-status" role="status" aria-live="polite"></p>
-        <p class="demo-privacy">Having trouble? <a href="mailto:info@waredigitise.com?subject=Request%20a%20demo">Email us directly</a>.</p>
       </form>
       <div class="demo-form-status" id="demo-form-success" role="status" aria-live="polite" style="display:none">
-        <p>Thank you. Your demo request has been received, and our team will be in touch.</p>
+        <p>Thanks — your demo request has been received. I'll reply within one UK working day.</p>
         <button class="btn btn-primary demo-form-submit" id="demo-submit-another" type="button">Send another request</button>
       </div>
-      <div class="demo-form-status" id="demo-form-error" role="alert" aria-live="assertive" style="display:none">We couldn’t send your request just now. Your details are still here; please try again or email info@waredigitise.com.</div>
+      <div class="demo-form-status" id="demo-form-error" role="alert" aria-live="assertive" style="display:none">We couldn’t send your request just now. Your details are still here; please try again.</div>
     </div>
   </dialog>
-
-  <section class="newsletter-section">
-    <div class="container">
-      <div class="newsletter-grid">
-        <article class="newsletter-feature" id="newsletter-feature" aria-live="polite"></article>
-      </div>
-    </div>
-  </section>
 
   <main id="top">
     <section class="hero">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <div class="hero-label"><span></span> Trusted by warehouse and distribution teams</div>
-          <h1>Digitise your warehouse.<br>Simplify <span class="accent">every</span> operation.</h1>
-          <p class="hero-sub">WareDigitise replaces paperwork and spreadsheets with one connected warehouse system — mobile scanning, QR labels, live dashboards and AI insight, all installed and supported by one team.</p>
+          <div class="hero-label"><span></span> For small, single-site UK warehouses</div>
+          <h1>Know exactly what stock you have, where it is, and what has left.</h1>
+          <p class="hero-sub">WareDigitise replaces paper and spreadsheets for small UK warehouses with QR-labelled receiving, live stock visibility and dispatch tracking.</p>
 
           <div class="hero-actions">
-            <a data-app-signup href="/app/?signup=1" class="btn btn-primary">Try the workspace</a>
-            <a data-demo-open href="mailto:info@waredigitise.com?subject=Request%20Demo" class="btn btn-secondary">Book a demo</a>
+            <a data-demo-open data-track-event="book-demo" href="#demo-request-dialog" class="btn btn-primary">Book a free 15-minute demo</a>
+            <a data-app-sample href="/app/?sample=1" class="btn btn-secondary">View sample workspace</a>
           </div>
 
           <ul class="hero-notes">
-            <li>Works offline</li>
-            <li>Software + hardware in one setup</li>
-            <li>Live dashboards with AI insight</li>
+            <li>Now onboarding our first single-site pilot warehouses in the North West. Setup and training included.</li>
           </ul>
         </div>
 
@@ -3802,33 +3735,33 @@
           <div class="hero-panel-shell">
             <div class="panel-top">
               <div class="traffic"><span></span><span></span><span></span></div>
-              <div class="panel-title">Live warehouse</div>
-              <div class="panel-live">Live</div>
+              <div class="panel-title">Warehouse overview</div>
+              <div class="panel-live">Sample data</div>
             </div>
 
             <div class="panel-body">
               <div class="stat-box">
-                <div class="label">Received stocks</div>
+                <div class="label">Received stock</div>
                 <strong>1,284</strong>
-                <div class="delta">+12% vs yesterday</div>
+                <div class="delta">Sample data</div>
               </div>
 
               <div class="stat-box">
-                <div class="label">Dispatched stocks</div>
+                <div class="label">Dispatched stock</div>
                 <strong>986</strong>
-                <div class="delta">+8% stronger</div>
+                <div class="delta">Sample data</div>
               </div>
 
               <div class="screen-preview" aria-label="Warehouse app preview">
                 <div class="screen-head">
-                  <span>Live warehouse</span>
-                  <span class="status">live</span>
+                  <span>Warehouse overview</span>
+                  <span class="status">sample data</span>
                 </div>
                 <div class="screen-body-ui">
                   <div class="screen-badges">
                     <span class="screen-badge">Received stocks</span>
                     <span class="screen-badge">Processed stocks</span>
-                    <span class="screen-badge">Graded stocks</span>
+                    <span class="screen-badge">Ready to dispatch</span>
                   </div>
 
                   <div class="screen-row">
@@ -3871,7 +3804,7 @@
                     </div>
                   </div>
 
-                  <div class="feature-slider" aria-label="Feature cards">
+                  <div class="feature-slider" aria-label="Sample workflow features">
                     <div class="feature-track">
                       <div class="feature-mini-card">
                         <span class="tag">Receiving</span>
@@ -3883,50 +3816,22 @@
                       <div class="feature-mini-card">
                         <span class="tag">Dispatch</span>
                         <div>
-                          <strong>Dock control</strong>
-                          <small>Live status</small>
+                          <strong>Dispatch record</strong>
+                          <small>Record saved</small>
                         </div>
                       </div>
                       <div class="feature-mini-card">
                         <span class="tag">Trace</span>
                         <div>
                           <strong>Batch tracking</strong>
-                          <small>Audit ready</small>
+                          <small>QR labelled</small>
                         </div>
                       </div>
                       <div class="feature-mini-card">
                         <span class="tag">Insights</span>
                         <div>
-                          <strong>AI forecasting</strong>
-                          <small>Fewer surprises</small>
-                        </div>
-                      </div>
-                      <div class="feature-mini-card">
-                        <span class="tag">Receiving</span>
-                        <div>
-                          <strong>QR check-in</strong>
-                          <small>Fast intake</small>
-                        </div>
-                      </div>
-                      <div class="feature-mini-card">
-                        <span class="tag">Dispatch</span>
-                        <div>
-                          <strong>Dock control</strong>
-                          <small>Live status</small>
-                        </div>
-                      </div>
-                      <div class="feature-mini-card">
-                        <span class="tag">Trace</span>
-                        <div>
-                          <strong>Batch tracking</strong>
-                          <small>Audit ready</small>
-                        </div>
-                      </div>
-                      <div class="feature-mini-card">
-                        <span class="tag">Insights</span>
-                        <div>
-                          <strong>AI forecasting</strong>
-                          <small>Fewer surprises</small>
+                          <strong>Stock location</strong>
+                          <small>Find stock</small>
                         </div>
                       </div>
                     </div>
@@ -3941,72 +3846,11 @@
     </section>
 
     <section class="section-gradient-indigo" style="padding-top: 20px; padding-bottom: 52px;">
-      <div class="container">
-        <div class="section-head">
-          <div class="eyebrow">Operational performance</div>
-          <h2>See the difference in real time.</h2>
-          <p>From receiving to dispatch, teams move faster when every scan, load and stock movement is visible immediately.</p>
-        </div>
-
-        <div class="kpi-strip">
-          <article class="kpi-pill">
-            <div class="kpi-header">
-              <span class="kpi-label">Stock accuracy</span>
-              <span class="kpi-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12 2.3 2.3 4.8-5"/></svg>
-              </span>
-            </div>
-            <strong class="kpi-value">98.7%</strong>
-            <div class="kpi-chart" aria-hidden="true">
-              <div class="kpi-chart-head"><span>Accuracy</span><span>100% scale</span></div>
-              <div class="kpi-chart-track"><span class="kpi-chart-fill" style="--kpi-value: 98.7%"></span></div>
-            </div>
-            <span class="kpi-detail">Fewer mismatches and faster cycle counts.</span>
-          </article>
-          <article class="kpi-pill">
-            <div class="kpi-header">
-              <span class="kpi-label">Receiving wait time</span>
-              <span class="kpi-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>
-              </span>
-            </div>
-            <strong class="kpi-value">42% less</strong>
-            <div class="kpi-chart" aria-hidden="true">
-              <div class="kpi-chart-head"><span>Wait reduction</span><span>42%</span></div>
-              <div class="kpi-chart-track"><span class="kpi-chart-fill" style="--kpi-value: 42%"></span></div>
-            </div>
-            <span class="kpi-detail">Waiting and manual checks at intake.</span>
-          </article>
-          <article class="kpi-pill">
-            <div class="kpi-header">
-              <span class="kpi-label">Dispatch visibility</span>
-              <span class="kpi-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10v11H4zM14 11h4l2 3v4h-6z"/><circle cx="8" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>
-              </span>
-            </div>
-            <strong class="kpi-value">24/7</strong>
-            <div class="kpi-chart" aria-hidden="true">
-              <div class="kpi-chart-head"><span>Live visibility</span><span>All day</span></div>
-              <div class="kpi-chart-track"><span class="kpi-chart-fill" style="--kpi-value: 100%"></span></div>
-            </div>
-            <span class="kpi-detail">Live stock and dispatch movement updates.</span>
-          </article>
-          <article class="kpi-pill">
-            <div class="kpi-header">
-              <span class="kpi-label">Admin time</span>
-              <span class="kpi-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 4.5h6M9 10h6M9 14h3"/></svg>
-              </span>
-            </div>
-            <strong class="kpi-value">31% less</strong>
-            <div class="kpi-chart" aria-hidden="true">
-              <div class="kpi-chart-head"><span>Admin time reduction</span><span>31%</span></div>
-              <div class="kpi-chart-track"><span class="kpi-chart-fill" style="--kpi-value: 31%"></span></div>
-            </div>
-            <span class="kpi-detail">Admin work across each receiving shift.</span>
-          </article>
-        </div>
-      </div>
+      <div class="container"><div class="section-head">
+        <div class="eyebrow">What you can see</div>
+        <h2>Follow stock from receiving to dispatch.</h2>
+        <p>Record incoming stock with QR labels, check its location and status, then keep a record when it leaves.</p>
+      </div></div>
     </section>
 
     <section class="section-gradient-violet">
@@ -4044,7 +3888,7 @@
         <div class="section-head">
           <div class="eyebrow">Product preview</div>
           <h2>Built for the way warehouse teams actually work.</h2>
-          <p>Simple screens, real-time status and the operational clarity your team needs from receiving to dispatch.</p>
+          <p>Example dashboard view. All figures and records shown here are sample data.</p>
         </div>
 
         <div class="product-preview-layout">
@@ -4052,7 +3896,7 @@
             <div class="product-device">
               <div class="device-topbar">
                 <div class="device-dots"><span></span><span></span><span></span></div>
-                <div class="device-badge">Live operations</div>
+                <div class="device-badge">Sample data</div>
               </div>
 
               <div class="device-grid">
@@ -4107,12 +3951,12 @@
                 <div class="mini-stat-stack">
                   <div class="mini-stat">
                     <div class="mini-stat-header">
-                      <small>Stock accuracy</small>
-                      <span class="delta">+4.3%</span>
+                      <small>Stock visibility</small>
+                      <span class="delta">Sample</span>
                     </div>
-                    <strong>98.7%</strong>
-                    <div class="mini-stat-chart" role="img" aria-label="Stock accuracy: 98.7 percent">
-                      <span style="width: 98.7%"></span>
+                    <strong>Location view</strong>
+                    <div class="mini-stat-chart" role="img" aria-label="Sample stock location view">
+                      <span style="width: 72%"></span>
                     </div>
                   </div>
                   <div class="mini-stat">
@@ -4133,24 +3977,24 @@
 
           <div class="preview-side-stack">
             <div class="preview-side-card">
-              <div class="mini-label">Shift overview</div>
-              <h3>Warehouse flow is visible in real time.</h3>
+              <div class="mini-label">Stock overview · Sample data</div>
+              <h3>Warehouse flow at a glance.</h3>
               <ul>
                 <li><strong>Receiving</strong><span>48 loads</span></li>
-                <li><strong>QA review</strong><span>18 in queue</span></li>
-                <li><strong>Dispatch</strong><span>7 vehicles</span></li>
-                <li><strong>Exceptions</strong><span>3 flagged</span></li>
+                <li><strong>In process</strong><span>18 stocks</span></li>
+                <li><strong>Ready to dispatch</strong><span>7 stocks</span></li>
+                <li><strong>Dispatched</strong><span>3 records</span></li>
               </ul>
             </div>
 
             <div class="preview-side-card">
-              <div class="mini-label">What teams see</div>
-              <h3>Operational clarity without the admin drag.</h3>
+              <div class="mini-label">What teams see · Sample data</div>
+              <h3>Stock and dispatch status in one view.</h3>
               <ul>
                 <li><strong>Scan trace</strong><span>Live</span></li>
                 <li><strong>Load status</strong><span>Updated</span></li>
-                <li><strong>Dock timing</strong><span>On track</span></li>
-                <li><strong>Alerts</strong><span>Prioritised</span></li>
+                <li><strong>Current stage</strong><span>Visible</span></li>
+                <li><strong>Dispatch record</strong><span>Saved</span></li>
               </ul>
             </div>
           </div>
@@ -4194,13 +4038,13 @@
           <div class="console-window">
             <div class="console-head">
               <div class="left"><span></span><span></span><span></span></div>
-              <div class="right">Operations desk</div>
+                <div class="right">Sample dashboard · Sample data</div>
             </div>
             <div class="console-body">
               <div class="mini-box">
                 <small>Received loads</small>
                 <strong>1,284</strong>
-                <div class="delta">+4.3% improvement</div>
+                <div class="delta">Sample data</div>
               </div>
               <div class="mini-box">
                 <small>Pending loads</small>
@@ -4212,7 +4056,7 @@
                 <div class="load-card">
                   <div class="load-header">
                     <span class="load-title">Load details</span>
-                    <span class="live-pill">live</span>
+                    <span class="live-pill">sample</span>
                   </div>
 
                   <div class="load-grid">
@@ -4264,7 +4108,7 @@
                     <div class="progress-track" aria-hidden="true">
                       <span class="progress-bar"></span>
                     </div>
-                    <span class="progress-label">74%</span>
+                    <span class="progress-label">In progress</span>
                   </div>
                 </div>
 
@@ -4294,7 +4138,7 @@
 
         <div class="feature-grid">
           <article class="feature-card">
-            <img class="feature-bg-image" src="/assets/images/bg-warehouse-1.jpg" alt="" aria-hidden="true" loading="lazy">
+            <img class="feature-illustration" src="/assets/images/cards/workflow-receive.jpg" alt="" aria-hidden="true" loading="lazy">
             <div class="card-head">
               <div class="icon-wrap">
                 <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><rect x="5" y="2" width="12" height="18" rx="2" stroke="#2149de" stroke-width="1.5"/><circle cx="11" cy="16.5" r="0.9" fill="#2149de"/></svg>
@@ -4302,16 +4146,16 @@
               <span class="mini-badge">Floor ops</span>
             </div>
             <h3>Mobile worker app</h3>
-            <p>Scan items, receive stock and update movement while working on the floor.</p>
+            <p>Three numbered steps for receiving, processing and dispatch — plus a tablet time clock where floor staff clock in and take lunch with a personal PIN.</p>
             <div class="mini-tags">
               <span>Receiving</span>
               <span>Dispatch</span>
-              <span>Offline</span>
+              <span>Staff time clock</span>
             </div>
           </article>
 
           <article class="feature-card">
-            <img class="feature-bg-image" src="/assets/images/bg-warehouse-2.jpg" alt="" aria-hidden="true" loading="lazy">
+            <img class="feature-illustration" src="/assets/images/cards/workflow-label.jpg" alt="" aria-hidden="true" loading="lazy">
             <div class="card-head">
               <div class="icon-wrap">
                 <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><rect x="2" y="2" width="7" height="7" stroke="#2149de" stroke-width="1.5"/><rect x="13" y="2" width="7" height="7" stroke="#2149de" stroke-width="1.5"/><rect x="2" y="13" width="7" height="7" stroke="#2149de" stroke-width="1.5"/><path d="M13 16h7M16 13v7" stroke="#2149de" stroke-width="1.5"/></svg>
@@ -4319,7 +4163,7 @@
               <span class="mini-badge">Trace</span>
             </div>
             <h3>QR label system</h3>
-            <p>Generate labels and track every item, batch and location across the warehouse.</p>
+            <p>Print a QR label for every item, then scan any label to jump straight to that stock, its stage and its warehouse.</p>
             <div class="mini-tags">
               <span>Item scan</span>
               <span>Batch</span>
@@ -4328,7 +4172,7 @@
           </article>
 
           <article class="feature-card">
-            <img class="feature-bg-image" src="/assets/images/bg-warehouse-3.jpg" alt="" aria-hidden="true" loading="lazy">
+            <img class="feature-illustration" src="/assets/images/cards/workflow-track.jpg" alt="" aria-hidden="true" loading="lazy">
             <div class="card-head">
               <div class="icon-wrap">
                 <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M2 8l9-6 9 6v10l-9 6-9-6z" stroke="#2149de" stroke-width="1.5" stroke-linejoin="round"/><path d="M2 8l9 6 9-6" stroke="#2149de" stroke-width="1.5"/></svg>
@@ -4340,12 +4184,12 @@
             <div class="mini-tags">
               <span>Bin view</span>
               <span>Search</span>
-              <span>Multi-site</span>
+              <span>Location view</span>
             </div>
           </article>
 
           <article class="feature-card">
-            <img class="feature-bg-image" src="/assets/images/bg-warehouse-4.jpg" alt="" aria-hidden="true" loading="lazy">
+            <img class="feature-illustration" src="/assets/images/cards/workflow-dispatch.jpg" alt="" aria-hidden="true" loading="lazy">
             <div class="card-head">
               <div class="icon-wrap">
                 <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><rect x="2" y="2" width="18" height="18" rx="2" stroke="#2149de" stroke-width="1.5"/><path d="M6 15V9M11 15v-4M16 15V7" stroke="#2149de" stroke-width="1.5"/></svg>
@@ -4362,24 +4206,24 @@
           </article>
 
           <article class="feature-card">
-            <img class="feature-bg-image" src="/assets/images/bg-warehouse-1.jpg" alt="" aria-hidden="true" loading="lazy">
+            <img class="feature-illustration" src="/assets/images/cards/feature-flow.svg" alt="" aria-hidden="true" loading="lazy">
             <div class="card-head">
               <div class="icon-wrap">
                 <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M11 2v3M11 17v3M2 11h3M17 11h3M4.5 4.5l2 2M15.5 15.5l2 2M4.5 17.5l2-2M15.5 6.5l2-2" stroke="#2149de" stroke-width="1.5"/><circle cx="11" cy="11" r="4" stroke="#2149de" stroke-width="1.5"/></svg>
               </div>
-              <span class="mini-badge">AI</span>
+            <span class="mini-badge">Stock</span>
             </div>
-            <h3>AI insights</h3>
-            <p>Forecast shortages, identify anomalies and turn warehouse data into action.</p>
+            <h3>Stock movement</h3>
+            <p>Review stock as it moves through receiving, processing and dispatch.</p>
             <div class="mini-tags">
-              <span>Forecast</span>
-              <span>Trends</span>
-              <span>Ask</span>
+              <span>Receiving</span>
+              <span>Processing</span>
+              <span>Dispatch</span>
             </div>
           </article>
 
           <article class="feature-card">
-            <img class="feature-bg-image" src="/assets/images/bg-warehouse-2.jpg" alt="" aria-hidden="true" loading="lazy">
+            <img class="feature-illustration" src="/assets/images/cards/feature-access.svg" alt="" aria-hidden="true" loading="lazy">
             <div class="card-head">
               <div class="icon-wrap">
                 <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="7" r="3.5" stroke="#2149de" stroke-width="1.5"/><path d="M4 19c0-4 3-6 7-6s7 2 7 6" stroke="#2149de" stroke-width="1.5"/></svg>
@@ -4387,10 +4231,9 @@
               <span class="mini-badge">Secure</span>
             </div>
             <h3>User permissions</h3>
-            <p>Keep your warehouse secure with role-based access and full audit visibility.</p>
+            <p>Set roles and control who can access the warehouse workspace.</p>
             <div class="mini-tags">
               <span>Roles</span>
-              <span>Audit</span>
               <span>Access</span>
             </div>
           </article>
@@ -4400,53 +4243,85 @@
 
     <section id="workflow" class="section-gradient-blue">
       <div class="container">
-        <div class="eyebrow">Implementation roadmap</div>
+        <div class="eyebrow">Simple warehouse workflow</div>
         <div class="section-head">
-          <h2>From consultation to go-live.</h2>
-          <p>A clear rollout plan designed to reduce risk, protect daily operations, and keep the team moving with confidence.</p>
+          <h2>From receiving to dispatch, in four clear steps.</h2>
+          <p>Receive stock → Print or scan a QR label → Track stock live → Dispatch with proof.</p>
         </div>
 
         <div class="workflow-grid">
           <div class="workflow-step reveal reveal-up" style="--delay: 50ms;">
             <div class="workflow-visual">
-              <img src="/assets/images/bg-warehouse-1.jpg" alt="Operations team discussing warehouse needs" loading="lazy">
+              <img src="/assets/images/cards/workflow-receive.jpg" alt="Warehouse worker scanning a QR label on incoming stock" loading="lazy">
               <div class="step-no">01</div>
             </div>
             <div class="workflow-copy">
-              <h3>Consultation</h3>
-              <p>We learn how your warehouse actually works today, where it slows down, and what success looks like on the floor.</p>
+              <h3>Receive stock</h3>
+              <p>Record the delivery, supplier and stock details as goods arrive.</p>
             </div>
           </div>
           <div class="workflow-step reveal reveal-up" style="--delay: 120ms;">
             <div class="workflow-visual">
-              <img src="/assets/images/bg-warehouse-2.jpg" alt="Warehouse shelves and stock flow" loading="lazy">
+              <img src="/assets/images/cards/workflow-label.jpg" alt="Warehouse worker placing a QR-labelled carton on a stock shelf" loading="lazy">
               <div class="step-no">02</div>
             </div>
             <div class="workflow-copy">
-              <h3>Assessment</h3>
-              <p>We review layout, workflows, bottlenecks, stock flow and the systems already in place to identify the biggest gains.</p>
+              <h3>Print or scan a QR label</h3>
+              <p>Give stock a QR label so the team can find its record quickly.</p>
             </div>
           </div>
           <div class="workflow-step reveal reveal-up" style="--delay: 190ms;">
             <div class="workflow-visual">
-              <img src="/assets/images/bg-warehouse-3.jpg" alt="Planning workflow and operational requirements" loading="lazy">
+              <img src="/assets/images/cards/workflow-track.jpg" alt="Warehouse worker checking and tracking stock on a handheld device" loading="lazy">
               <div class="step-no">03</div>
             </div>
             <div class="workflow-copy">
-              <h3>Design</h3>
-              <p>Roles, inventory flow, hardware and KPIs are configured around your operation to keep the process practical and scalable.</p>
+              <h3>Track stock live</h3>
+              <p>Check what stock you have and its current stage from the workspace.</p>
             </div>
           </div>
           <div class="workflow-step reveal reveal-up" style="--delay: 260ms;">
             <div class="workflow-visual">
-              <img src="/assets/images/bg-warehouse-4.jpg" alt="Production floor ready for equipment deployment" loading="lazy">
+              <img src="/assets/images/cards/workflow-dispatch.jpg" alt="Warehouse dispatch shown with delivery stock and an operations dashboard" loading="lazy">
               <div class="step-no">04</div>
             </div>
             <div class="workflow-copy">
-              <h3>Install</h3>
-              <p>Hardware is deployed on-site, the platform is configured, and the launch is tested before go-live.</p>
+              <h3>Dispatch with proof</h3>
+              <p>Save who dispatched stock and when, so your team can check what left.</p>
             </div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="roadmap" class="section-gradient-blue">
+      <div class="container">
+        <div class="eyebrow">Implementation roadmap</div>
+        <div class="section-head">
+          <h2>From consultation to a practical pilot setup.</h2>
+          <p>We learn how your warehouse works, agree a straightforward setup, and prepare your team to use the workspace.</p>
+        </div>
+        <div class="feature-grid roadmap-grid">
+          <article class="feature-card roadmap-card">
+            <img class="roadmap-illustration" src="/assets/images/cards/roadmap-consultation.svg" alt="" aria-hidden="true" loading="lazy">
+            <h3>Consultation</h3>
+            <p>Talk through your current warehouse routine, where stock information gets lost, and what you want to improve.</p>
+          </article>
+          <article class="feature-card roadmap-card">
+            <img class="roadmap-illustration" src="/assets/images/cards/roadmap-assessment.svg" alt="" aria-hidden="true" loading="lazy">
+            <h3>Assessment</h3>
+            <p>Review your layout, stock flow and current paper or spreadsheet process with your warehouse lead.</p>
+          </article>
+          <article class="feature-card roadmap-card">
+            <img class="roadmap-illustration" src="/assets/images/cards/roadmap-design.svg" alt="" aria-hidden="true" loading="lazy">
+            <h3>Configure</h3>
+            <p>Agree how locations, roles and receiving, processing and dispatch steps should appear in your workspace.</p>
+          </article>
+          <article class="feature-card roadmap-card">
+            <img class="roadmap-illustration" src="/assets/images/cards/roadmap-golive.svg" alt="" aria-hidden="true" loading="lazy">
+            <h3>Prepare your team</h3>
+            <p>Set up the workspace with your lead, walk the team through the workflow and use pilot feedback to shape improvements.</p>
+          </article>
         </div>
       </div>
     </section>
@@ -4461,31 +4336,19 @@
 
         <div class="proof-grid">
           <article class="proof-card">
-            <div class="industry-image">
-              <img src="/assets/images/bg-warehouse-2.jpg" alt="Organised warehouse storage aisles" loading="lazy">
-              <span class="industry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21V7l9-4 9 4v14"/><path d="M3 11h18M7 11v10m5-10v10m5-10v10M2 21h20"/></svg></span>
-            </div>
+            <div class="industry-image"><img class="industry-illustration" src="/assets/images/cards/industry-warehouse.svg" alt="" aria-hidden="true" loading="lazy"></div>
             <div class="industry-copy"><h3 class="value">Warehousing</h3><p class="meta"><strong>Receiving, stock and dispatch control</strong></p></div>
           </article>
           <article class="proof-card">
-            <div class="industry-image">
-              <img src="/assets/images/bg-warehouse-1.jpg" alt="Packages moving through a distribution operation" loading="lazy">
-              <span class="industry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h11v11H3zM14 11h4l3 3v4h-7z"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="18" cy="19" r="1.5"/><path d="M6 10h5m-5 3h5"/></svg></span>
-            </div>
+            <div class="industry-image"><img class="industry-illustration" src="/assets/images/cards/industry-distribution.svg" alt="" aria-hidden="true" loading="lazy"></div>
             <div class="industry-copy"><h3 class="value">Distribution</h3><p class="meta"><strong>Fast movement across sites and teams</strong></p></div>
           </article>
           <article class="proof-card">
-            <div class="industry-image">
-              <img src="/assets/images/bg-warehouse-3.jpg" alt="Fresh produce in a food market" loading="lazy">
-              <span class="industry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21c-4.4 0-7-2.8-7-7 0-3.8 2.4-6.5 6-7 .5 3 2.4 4.3 5 4.7 1.7.3 3 1.1 3 3.3 0 3.5-2.8 6-7 6Z"/><path d="M11 7c.2-2.5 2-4 5-4-.1 2.7-1.7 4.3-4.7 4.7M8 14c1.2 1.4 2.4 2.1 4 2.5"/></svg></span>
-            </div>
+            <div class="industry-image"><img class="industry-illustration" src="/assets/images/cards/industry-food.svg" alt="" aria-hidden="true" loading="lazy"></div>
             <div class="industry-copy"><h3 class="value">Food</h3><p class="meta"><strong>Traceability and stock visibility</strong></p></div>
           </article>
           <article class="proof-card">
-            <div class="industry-image">
-              <img src="/assets/images/bg-warehouse-4.jpg" alt="Production line inside a manufacturing facility" loading="lazy">
-              <span class="industry-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21V9l6 3V8l6 4V5l6 3v13H3Z"/><path d="M7 17h2m3 0h2m3 0h2M7 21v-2m5 2v-2m5 2v-2"/></svg></span>
-            </div>
+            <div class="industry-image"><img class="industry-illustration" src="/assets/images/cards/industry-manufacturing.svg" alt="" aria-hidden="true" loading="lazy"></div>
             <div class="industry-copy"><h3 class="value">Manufacturing</h3><p class="meta"><strong>Inventory checks and live reporting</strong></p></div>
           </article>
         </div>
@@ -4494,100 +4357,52 @@
 
     <section id="pricing" class="section-gradient-blue">
       <div class="container">
-        <div class="eyebrow">Pricing</div>
+        <div class="eyebrow">Simple pricing</div>
         <div class="section-head">
-          <h2>Simple packages for growing operations.</h2>
-          <p>Every package includes setup support, training and operational guidance.</p>
+          <h2>Clear monthly rates for your warehouse team.</h2>
+          <p>For a single-site pilot: £12 per month for each warehouse admin and £8 per month for each basic user. Workflow customisation, setup and team training are included.</p>
         </div>
-
         <div class="pricing-grid">
           <article class="pricing-card">
-            <div class="plan-tag">Starter</div>
-            <h3>Single site</h3>
-            <p>For small to mid-sized warehouses that want to replace paper and spreadsheets.</p>
+            <div class="plan-tag">Admin</div>
+            <h3>Warehouse admin</h3>
+            <div class="price-amount"><strong>£12</strong><span>per admin / month</span></div>
+            <p>For the person managing warehouse settings, staff access and day-to-day visibility.</p>
             <ul>
-              <li>1 warehouse</li>
-              <li>Up to 10 users</li>
-              <li>QR labels & mobile app</li>
-              <li>Live dashboard</li>
+              <li>Manage workspace users and roles</li>
+              <li>View receiving, stock and dispatch activity</li>
+              <li>Access stock records and movement history</li>
             </ul>
-            <a href="mailto:info@waredigitise.com?subject=Request%20Quote" class="btn btn-secondary">Request quote</a>
+            <a data-demo-open data-track-event="pricing-demo" data-demo-package="Warehouse admin" href="#demo-request-dialog" class="btn btn-secondary">Discuss with us</a>
+          </article>
+
+          <article class="pricing-card">
+            <div class="plan-tag">Floor team</div>
+            <h3>Basic user</h3>
+            <div class="price-amount"><strong>£8</strong><span>per basic user / month</span></div>
+            <p>For warehouse staff using the stock workflow on the floor.</p>
+            <ul>
+              <li>Receive and process stock</li>
+              <li>Scan QR labels to open stock records</li>
+              <li>Record dispatch activity</li>
+            </ul>
+            <a data-demo-open data-track-event="pricing-demo" data-demo-package="Basic user" href="#demo-request-dialog" class="btn btn-secondary">Discuss with us</a>
           </article>
 
           <article class="pricing-card featured">
-            <div class="plan-tag">Growing</div>
-            <h3>Multi-site</h3>
-            <p>For operations that need better visibility across multiple sites and teams.</p>
+            <div class="plan-tag">Included in pilot</div>
+            <h3>Workflow customisation</h3>
+            <div class="price-amount"><strong>Free</strong></div>
+            <p>Shape the warehouse workflow around the information your team needs to capture.</p>
             <ul>
-              <li>Up to 5 warehouses</li>
-              <li>Unlimited users</li>
-              <li>AI insight & forecasting</li>
-              <li>Support included</li>
+              <li>Discuss your receiving, processing and dispatch steps</li>
+              <li>Customise workflow fields for your required data</li>
+              <li>No extra charge for the single-site pilot</li>
             </ul>
-            <a href="mailto:info@waredigitise.com?subject=Request%20Quote" class="btn btn-primary">Request quote</a>
-          </article>
-
-          <article class="pricing-card">
-            <div class="plan-tag">Enterprise</div>
-            <h3>Custom rollout</h3>
-            <p>For larger operations with custom integrations, advanced workflows and on-site support.</p>
-            <ul>
-              <li>Unlimited warehouses</li>
-              <li>Custom integrations</li>
-              <li>Dedicated rollout plan</li>
-              <li>Priority assistance</li>
-            </ul>
-            <a href="mailto:info@waredigitise.com?subject=Request%20Quote" class="btn btn-secondary">Request quote</a>
+            <a data-demo-open data-track-event="pricing-demo" data-demo-package="Free warehouse workflow customisation" href="#demo-request-dialog" class="btn btn-primary">Book a free 15-minute demo</a>
           </article>
         </div>
-      </div>
-    </section>
-
-    <section id="testimonials" class="section-gradient-violet">
-      <div class="container">
-        <div class="eyebrow">Feedback</div>
-        <div class="section-head">
-          <h2>Trusted by the people running the floor.</h2>
-          <p>Warehouse teams choose WareDigitise to improve visibility and reduce daily friction.</p>
-        </div>
-
-        <div class="testimonial-grid">
-          <article class="quote-card">
-            <div class="stars">★★★★★</div>
-            <p>“We stopped losing stock the week we went live. Every item is easier to trace and the team has more confidence in daily reporting.”</p>
-            <div class="person">
-              <div class="avatar">RW</div>
-              <div>
-                <strong>R. Whitfield</strong>
-                <span>Warehouse owner</span>
-              </div>
-            </div>
-          </article>
-
-          <article class="quote-card">
-            <div class="stars">★★★★★</div>
-            <p>“Reporting used to take a full day at month end. Now it is automatic and the numbers are far more reliable.”</p>
-            <div class="person">
-              <div class="avatar">MK</div>
-              <div>
-                <strong>M. Karim</strong>
-                <span>Factory manager</span>
-              </div>
-            </div>
-          </article>
-
-          <article class="quote-card">
-            <div class="stars">★★★★★</div>
-            <p>“The move from paper and spreadsheets to a single view made the daily workflow much smoother for everyone.”</p>
-            <div class="person">
-              <div class="avatar">SL</div>
-              <div>
-                <strong>S. Lindqvist</strong>
-                <span>Distribution lead</span>
-              </div>
-            </div>
-          </article>
-        </div>
+        <p class="pricing-note">The £12 and £8 rates are monthly per user for a single warehouse site. Setup, team training, direct pilot support and workflow customisation are included. Hardware pricing is separate from these user rates. We’ll confirm hardware needs, support arrangements, billing terms, VAT treatment and any minimum user count with you before you commit.</p>
       </div>
     </section>
 
@@ -4595,26 +4410,22 @@
       <div class="container">
         <div class="eyebrow">FAQ</div>
         <div class="section-head">
-          <h2>Questions people ask before they switch.</h2>
-          <p>Everything here is designed to reduce uncertainty before the first conversation.</p>
+          <h2>Before your demo.</h2>
+          <p>What to expect from a first conversation about a pilot.</p>
         </div>
 
         <div class="faq-grid">
           <div class="faq-item open">
-            <button class="faq-q" type="button">Does the app work offline? <span aria-hidden="true"></span></button>
-            <div class="faq-a"><p>Yes. The mobile app keeps working during connectivity issues and syncs automatically when the connection is restored.</p></div>
+            <button class="faq-q" id="faq-question-demo" type="button" aria-expanded="true" aria-controls="faq-answer-demo">What can I see in the demo? <span aria-hidden="true"></span></button>
+            <div class="faq-a" id="faq-answer-demo" role="region" aria-labelledby="faq-question-demo"><p>We’ll walk through QR-labelled receiving, stock visibility and dispatch tracking using sample data.</p></div>
           </div>
           <div class="faq-item">
-            <button class="faq-q" type="button">Can the system be customised to our workflow? <span aria-hidden="true"></span></button>
-            <div class="faq-a"><p>Yes. Roles, permissions, labels and reports are configured around how your warehouse actually operates.</p></div>
+            <button class="faq-q" id="faq-question-pilot" type="button" aria-expanded="false" aria-controls="faq-answer-pilot">Who is the pilot for? <span aria-hidden="true"></span></button>
+            <div class="faq-a" id="faq-answer-pilot" role="region" aria-labelledby="faq-question-pilot"><p>We’re onboarding our first single-site pilot warehouses in the North West.</p></div>
           </div>
           <div class="faq-item">
-            <button class="faq-q" type="button">Can you install the hardware for us? <span aria-hidden="true"></span></button>
-            <div class="faq-a"><p>Yes. Our team handles hardware installation, printers, scanners, network setup and training on-site.</p></div>
-          </div>
-          <div class="faq-item">
-            <button class="faq-q" type="button">How long does rollout take? <span aria-hidden="true"></span></button>
-            <div class="faq-a"><p>Most single-site rollouts happen within a few weeks, depending on warehouse size and complexity.</p></div>
+            <button class="faq-q" id="faq-question-includes" type="button" aria-expanded="false" aria-controls="faq-answer-includes">What does a pilot include? <span aria-hidden="true"></span></button>
+            <div class="faq-a" id="faq-answer-includes" role="region" aria-labelledby="faq-question-includes"><p>WareDigitise handles setup with your warehouse lead, provides practical team training and offers direct support during the pilot. Feedback will help shape the product.</p></div>
           </div>
         </div>
       </div>
@@ -4624,11 +4435,17 @@
       <div class="container">
         <div class="cta-block">
           <div>
-            <div class="eyebrow" style="margin-bottom: 12px;">Ready to get started?</div>
-            <h2>Explore your warehouse workflow.</h2>
-            <p>Create a WareDigitise workspace and see how receiving, processing and dispatch fit together.</p>
+            <div class="eyebrow" style="margin-bottom: 12px;">See the product</div>
+            <h2>Talk through your warehouse workflow.</h2>
+            <p>Book a free 15-minute demo to see how receiving, stock visibility and dispatch tracking work.</p>
           </div>
-          <a data-app-signup href="/app/?signup=1" class="btn btn-primary">Try the workspace</a>
+          <a data-demo-open data-track-event="book-demo" href="#demo-request-dialog" class="btn btn-primary">Book a free 15-minute demo</a>
+        </div>
+        <div style="margin-top:26px;padding:24px;background:#fff;border:1px solid #dfe8f1;border-radius:16px;box-shadow:0 18px 44px rgba(22,50,77,.08)">
+          <h3 style="margin:0 0 6px;font-size:20px;color:#1c2940">Book a free 15-minute demo</h3>
+          <p style="margin:0 0 18px;font-size:13px;line-height:1.6;color:#52677d">Tell us a little about your warehouse so we can understand what you need.</p>
+          <a data-demo-open data-track-event="book-demo" href="#demo-request-dialog" class="btn btn-primary">Open the demo request form</a>
+          <p style="margin:14px 0 0;font-size:13px;color:#52677d">Email: info@waredigitise.com</p>
         </div>
       </div>
     </section>
@@ -4639,7 +4456,7 @@
       <div class="footer-grid">
         <div class="footer-col">
           <div class="footer-brand">WareDigitise</div>
-          <p>Warehouse digitisation software, hardware and support from one operational partner.</p>
+          <p>QR-labelled receiving, live stock visibility and dispatch tracking for small UK warehouses.</p>
         </div>
 
         <div class="footer-col">
@@ -4649,6 +4466,8 @@
             <li><a href="#solution">Platform</a></li>
             <li><a href="#features">Features</a></li>
             <li><a href="#contact">Contact</a></li>
+            <li><a href="/privacy.html">Privacy Policy</a></li>
+            <li><a href="/terms.html">Terms</a></li>
           </ul>
         </div>
 
@@ -4658,7 +4477,7 @@
             <li><a href="#features">Inventory management</a></li>
             <li><a href="#features">QR labels</a></li>
             <li><a href="#features">Dashboards</a></li>
-            <li><a href="#pricing">Pricing</a></li>
+            <li><a href="#pricing">Pilot programme</a></li>
           </ul>
         </div>
 
@@ -4675,6 +4494,10 @@
         <div class="footer-col">
           <h3>Connect</h3>
           <ul>
+            <li>Email: info@waredigitise.com</li>
+            <li>Location: [Add business location]</li>
+            <li>Legal business name: [Add legal business name]</li>
+            <li><a data-demo-open data-track-event="book-demo" href="#demo-request-dialog">Book a demo</a></li>
             <li><a href="mailto:info@waredigitise.com">Email</a></li>
             <li><a href="https://www.linkedin.com/company/waredigitise/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
             <li><a href="https://www.instagram.com/waredigitise/" target="_blank" rel="noopener noreferrer">Instagram</a></li>
@@ -4699,9 +4522,11 @@
   <script src="https://js.usebasin.com/v2.11.1.min.js" defer></script>
   <script>
     const localHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-    const appRoot = localHost ? `${window.location.protocol}//${window.location.hostname}:5173` : '/app';
+    const basePath = window.location.pathname.replace(/\/[^/]*$/, '');
+    const appRoot = localHost ? `${window.location.protocol}//${window.location.hostname}:5173` : `${basePath}/app`.replace(/\/+/g, '/');
     document.querySelectorAll('[data-app-signup]').forEach(link => { link.href = `${appRoot}/?signup=1`; });
     document.querySelectorAll('[data-app-login]').forEach(link => { link.href = `${appRoot}/`; });
+    document.querySelectorAll('[data-app-sample]').forEach(link => { link.href = `${appRoot}/?sample=1`; });
 
     const mobileToggle = document.querySelector('.mobile-toggle');
     const siteNav = document.getElementById('site-nav');
@@ -4742,6 +4567,13 @@
         demoFormStatus.textContent = '';
         delete demoFormStatus.dataset.state;
       }
+      const packageInput = demoForm.querySelector('[name="package"]');
+      if (packageInput) packageInput.value = '';
+      const packageContext = document.getElementById('demo-package-context');
+      if (packageContext) {
+        packageContext.textContent = '';
+        packageContext.hidden = true;
+      }
       ['demo-form-success', 'demo-form-error'].forEach(id => {
         const message = document.getElementById(id);
         if (message) message.style.display = 'none';
@@ -4755,6 +4587,14 @@
         if (!demoDialog || typeof demoDialog.showModal !== 'function') return;
         event.preventDefault();
         resetDemoRequest();
+        const selectedPackage = trigger.dataset.demoPackage || '';
+        const packageInput = demoForm?.querySelector('[name="package"]');
+        const packageContext = document.getElementById('demo-package-context');
+        if (packageInput) packageInput.value = selectedPackage;
+        if (packageContext && selectedPackage) {
+          packageContext.textContent = `Package: ${selectedPackage}`;
+          packageContext.hidden = false;
+        }
         demoDialog.showModal();
       });
     });
@@ -4783,7 +4623,26 @@
         if (!submitButton) return;
         submitButton.disabled = false;
         submitButton.textContent = 'Request my demo';
+        demoForm.setAttribute('aria-busy', 'false');
       };
+
+      demoForm.addEventListener('invalid', event => {
+        event.target.setAttribute('aria-invalid', 'true');
+        showStatus('Please complete the required fields and check your email address.', 'error');
+      }, true);
+
+      demoForm.querySelectorAll('input, select, textarea').forEach(field => {
+        const clearInvalidState = () => {
+          if (field.checkValidity()) field.removeAttribute('aria-invalid');
+          const requiredFieldsAreValid = [...demoForm.elements].every(control => !control.willValidate || control.checkValidity());
+          if (requiredFieldsAreValid && demoFormStatus?.dataset.state === 'error') {
+            demoFormStatus.textContent = '';
+            delete demoFormStatus.dataset.state;
+          }
+        };
+        field.addEventListener('input', clearInvalidState);
+        field.addEventListener('change', clearInvalidState);
+      });
 
       demoForm.addEventListener('submit', event => {
         const endpoint = demoForm.action;
@@ -4791,13 +4650,17 @@
         if (!/^https:\/\/usebasin\.com\/f\/[a-z0-9]+$/i.test(endpoint)) {
           event.preventDefault();
           event.stopImmediatePropagation();
-          showStatus('This form is not configured. Please email info@waredigitise.com to request a demo.', 'error');
+          showStatus('This demo form is not configured yet. Please try again later.', 'error');
+          const errorMessage = document.getElementById('demo-form-error');
+          if (errorMessage) errorMessage.style.display = 'block';
           return;
         }
 
         const company = String(new FormData(demoForm).get('company') || '').trim();
         demoForm.querySelector('[name="subject"]').value = `New WareDigitise demo request${company ? ` - ${company}` : ''}`;
+        document.getElementById('demo-form-error').style.display = 'none';
         showStatus('Sending your request…', 'sending');
+        demoForm.setAttribute('aria-busy', 'true');
         if (submitButton) {
           submitButton.disabled = true;
           submitButton.textContent = 'Sending request…';
@@ -4813,7 +4676,7 @@
 
       document.addEventListener('basinjsFormError', event => {
         if (event.detail?.form !== demoForm) return;
-        showStatus('', 'error');
+        showStatus('We couldn’t send your request just now. Your details are still here; please try again.', 'error');
         restoreSubmitButton();
       });
     }
@@ -4839,7 +4702,7 @@
       });
     });
 
-    const revealItems = document.querySelectorAll('.section-head, .feature-card, .metric-card, .workflow-step, .quote-card, .pricing-card, .cta-block, .faq-item, .eyebrow');
+    const revealItems = document.querySelectorAll('.section-head, .feature-card, .metric-card, .workflow-step, .pricing-card, .cta-block, .faq-item, .eyebrow');
     const directionMap = ['up', 'right', 'left', 'down'];
 
     revealItems.forEach((item, index) => {
@@ -4848,35 +4711,44 @@
       item.style.setProperty('--delay', `${index * 20}ms`);
     });
 
-    const revealObserver = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          revealObserver.unobserve(entry.target);
-        }
+    if ('IntersectionObserver' in window) {
+      const revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      }, {
+        threshold: 0.08,
+        rootMargin: '0px 0px -4% 0px'
       });
-    }, {
-      threshold: 0.08,
-      rootMargin: '0px 0px -4% 0px'
-    });
 
-    revealItems.forEach((item) => revealObserver.observe(item));
+      revealItems.forEach((item) => revealObserver.observe(item));
+    } else {
+      revealItems.forEach(item => item.classList.add('is-visible'));
+    }
 
     document.querySelectorAll('.faq-item').forEach(item => {
       const btn = item.querySelector('.faq-q');
       const answer = item.querySelector('.faq-a');
       if (!btn || !answer) return;
 
+      btn.setAttribute('aria-expanded', String(item.classList.contains('open')));
+      answer.style.maxHeight = item.classList.contains('open') ? answer.scrollHeight + 'px' : null;
+
       btn.addEventListener('click', () => {
         const isOpen = item.classList.contains('open');
         document.querySelectorAll('.faq-item').forEach(el => {
           el.classList.remove('open');
+          el.querySelector('.faq-q')?.setAttribute('aria-expanded', 'false');
           const a = el.querySelector('.faq-a');
           if (a) a.style.maxHeight = null;
         });
 
         if (!isOpen) {
           item.classList.add('open');
+          btn.setAttribute('aria-expanded', 'true');
           answer.style.maxHeight = answer.scrollHeight + 'px';
         }
       });

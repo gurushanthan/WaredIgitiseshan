@@ -1,27 +1,62 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://www.waredigitise.com/</loc>
+    <loc>https://waredigitise.com/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://www.waredigitise.com/blog.html</loc>
+    <loc>https://waredigitise.com/blog.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.waredigitise.com/posts/warehouse-digitisation.html</loc>
+    <loc>https://waredigitise.com/posts/warehouse-digitisation.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.waredigitise.com/posts/qr-labels-stock-traceability.html</loc>
+    <loc>https://waredigitise.com/posts/qr-labels-stock-traceability.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.waredigitise.com/posts/ai-warehouse-forecasting.html</loc>
+    <loc>https://waredigitise.com/posts/ai-warehouse-forecasting.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://waredigitise.com/posts/warehouse-management-software-uk-guide.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://waredigitise.com/posts/warehouse-time-clock-software-uk.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://waredigitise.com/posts/warehouse-dispatch-software-uk.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://waredigitise.com/posts/warehouse-receiving-software-uk.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://waredigitise.com/posts/warehouse-inventory-software-uk.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://waredigitise.com/posts/warehouse-staff-scheduling-software-uk.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://waredigitise.com/posts/warehouse-barcode-scanning-uk.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { apiRequest } from '../api'
 import type { Member, PageId, PendingInvitation, Warehouse } from '../api'
 import { accessPages } from '../api'
+import { StaffPins } from './StaffPins'
 
 type InvitationReceipt = { name: string; email: string; role: string; warehouse: string; invitationLink: string; deliveryMode: 'email' | 'preview' }
 
@@ -127,5 +128,6 @@ export function PeopleAccess({ superAdmin, currentUserId, warehouses, members, i
         {editingMember === member.id && member.role === 'staff' && <div className="member-access-editor"><strong>Page access for {member.name}</strong><div className="page-access-options">{accessPages.map(page => <label className="page-access-option" key={page.id}><input type="checkbox" checked={editingPages.includes(page.id)} onChange={() => togglePage(page.id, editingPages, setEditingPages)}/><span>{page.label}</span></label>)}</div><button type="button" className="button primary" disabled={busy || !editingPages.length} onClick={() => void saveAccess(member)}>{busy ? 'Saving…' : 'Save access'}</button></div>}
       </article>)}</div>}
     </section>
+    <StaffPins superAdmin={superAdmin} warehouses={warehouses}/>
   </div>
 }

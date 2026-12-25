@@ -414,6 +414,34 @@ await test('account setup, verification, signup, reset, and token reuse', async 
   assert.equal(throttledLogin.response.status, 429)
 })
 
+await test('code-based account signup verifies email before password and creates a session', async () => {
+  await startServer()
+  const email = `code-user-${Date.now()}@example.com`
+  const started = await request('/api/auth/signup/start', {
+    method: 'POST',
+    body: JSON.stringify({ name: 'Code Signup User', email }),
+  })
+  assert.equal(started.response.status, 202)
+  assert.match(started.body.message, /6-digit/)
+  assert.match(String(started.body.developmentCode), /^\d{6}$/)
+
+  const mismatch = await request('/api/auth/signup/complete', {
+    method: 'POST',
+    body: JSON.stringify({ email, code: started.body.developmentCode, password: 'CodeSignupPassword123!', confirmPassword: 'DifferentPassword123!' }),
+  })
+  assert.equal(mismatch.response.status, 400)
+
+  const completed = await request('/api/auth/signup/complete', {
+    method: 'POST',
+    body: JSON.stringify({ email, code: started.body.developmentCode, password: 'CodeSignupPassword123!', confirmPassword: 'CodeSignupPassword123!' }),
+  })
+  assert.equal(completed.response.status, 200)
+  assert.equal(completed.body.user.email, email)
+  assert.ok(completed.response.headers.getSetCookie().some(value => value.startsWith('wd_session=')))
+
+  await stopServer()
+})
+
 await test('production recovery requires a configured public HTTPS app URL', async () => {
   const productionDirectory = mkdtempSync(join(tmpdir(), 'waredigitise-production-test-'))
   const productionPort = 8794

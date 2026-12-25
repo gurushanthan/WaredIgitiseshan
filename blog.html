@@ -6,7 +6,7 @@
   <title>Warehouse Digitisation Blog | WareDigitise</title>
   <meta name="description" content="Read practical articles on warehouse digitisation, stock control, inventory management, warehouse automation, AI insights and operational efficiency.">
   <meta name="robots" content="index, follow">
-  <link rel="canonical" href="https://www.waredigitise.com/blog.html">
+  <link rel="canonical" href="https://waredigitise.com/blog.html">
   <style>
     :root{--navy:#10213d;--ink:#162844;--muted:#66758d;--blue:#4e6ef2;--purple:#713cce;--line:#e2e8f3;--paper:#fff;--canvas:#f4f7fc;--max:1200px;--body:Inter,Arial,sans-serif;--display:'Segoe UI',Arial,sans-serif}
     *{box-sizing:border-box;margin:0;padding:0}
@@ -16,12 +16,14 @@
     button,input{font:inherit}
     .wrap{width:min(var(--max),calc(100% - 48px));margin:0 auto}
     .site-header{position:sticky;top:0;z-index:20;background:linear-gradient(100deg,#e4d9f5 0%,#d7dcf7 52%,#d0e8f7 100%);border-bottom:1px solid rgba(75,82,146,.16);box-shadow:0 8px 24px -20px rgba(33,43,83,.55);backdrop-filter:blur(14px)}
-    .site-nav{min-height:78px;display:flex;align-items:center;justify-content:space-between;gap:28px}
-    .brand img{width:218px;height:auto}
-    .nav-links{display:flex;align-items:center;gap:clamp(14px,2vw,26px);color:#273453;font-size:.91rem;font-weight:650}
-    .nav-links a:not(.nav-cta){transition:color .2s ease}
-    .nav-links a:not(.nav-cta):hover,.nav-links a[aria-current="page"]{color:#4b42c5}
-    .nav-cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;background:linear-gradient(120deg,#4e6ef2,#713cce);color:white;box-shadow:0 9px 22px -14px #354ab0;font-weight:700}
+    .site-nav{position:relative;min-height:78px;display:flex;align-items:center;justify-content:space-between;gap:22px}
+    .brand img{width:200px;height:auto}
+    .nav-links{display:flex;align-items:center;gap:clamp(10px,1.45vw,19px);color:#273453;font-size:.83rem;font-weight:650}
+    .nav-links a{transition:color .2s ease;white-space:nowrap}
+    .nav-links a:hover,.nav-links a[aria-current="page"]{color:#4b42c5}
+    .nav-cta{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 14px;border-radius:12px;background:linear-gradient(120deg,#4e6ef2,#713cce);color:white;box-shadow:0 9px 22px -14px #354ab0;font-weight:700}
+    .mobile-demo-cta,.nav-toggle{display:none}
+    .nav-toggle{width:42px;height:42px;border:1px solid #cbd4e5;border-radius:11px;background:white;color:#23375c;font-size:1.25rem;cursor:pointer}
     .hero{position:relative;overflow:hidden;padding:76px 0 82px;color:white;background:linear-gradient(112deg,#263a9b 0%,#5143b8 49%,#286dc4 100%)}
     .hero:before,.hero:after{content:"";position:absolute;pointer-events:none;border-radius:50%;filter:blur(1px)}
     .hero:before{width:520px;height:520px;right:-120px;top:-280px;border:1px solid rgba(255,255,255,.16);box-shadow:0 0 0 48px rgba(255,255,255,.035),0 0 0 96px rgba(255,255,255,.025)}
@@ -48,6 +50,7 @@
     .section-kicker{color:#5d5ac9;margin-bottom:9px}
     .section-heading h2{font-size:clamp(1.8rem,3.5vw,2.65rem);line-height:1.1;color:var(--navy)}
     .section-heading p{max-width:410px;color:var(--muted);font-size:.95rem}
+    .editorial-disclaimer{margin:-12px 0 22px;color:#66758d;font-size:.82rem;line-height:1.55}
     .article-tools{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 25px;padding:14px;border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.84);box-shadow:0 12px 28px -28px #23365b}
     .topic-filters{display:flex;flex-wrap:wrap;gap:8px}
     .filter-button{min-height:37px;padding:0 14px;border:1px solid transparent;border-radius:999px;background:transparent;color:#65738a;font-size:.84rem;font-weight:700;cursor:pointer;transition:all .18s ease}
@@ -102,10 +105,11 @@
     .sanity-article-body blockquote{border-left:3px solid var(--blue);padding:5px 0 5px 19px;color:#53637d}
     .site-footer{padding:34px 0;background:#111f3b;color:#dce5f6}
     .footer-inner{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
-    .footer-brand{font-weight:800;letter-spacing:-.03em}.footer-note{color:#9eacc3;font-size:.88rem}
+    .footer-brand{font-weight:800;letter-spacing:-.03em}.footer-note{color:#9eacc3;font-size:.88rem}.footer-links{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:10px}.footer-links a{color:#dce5f6;text-decoration:underline;text-underline-offset:2px}.footer-location{display:block;margin-top:7px;color:#9eacc3;font-size:.82rem}
     .footer-email{color:#dce5f6;font-weight:650}
-    @media(max-width:900px){.hero-inner{grid-template-columns:1fr .8fr;gap:32px}.article-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.article-card.featured{grid-column:span 2}}
-    @media(max-width:680px){.wrap{width:min(var(--max),calc(100% - 32px))}.site-nav{min-height:68px;gap:12px}.brand img{width:174px}.nav-links{gap:12px}.nav-links a:not(.nav-cta){display:none}.nav-cta{min-height:40px;padding:0 13px;font-size:.83rem}.hero{padding:58px 0 62px}.hero-inner{grid-template-columns:1fr;gap:34px}h1{font-size:clamp(2.6rem,12vw,4.1rem)}.hero-panel{max-width:520px}.articles{padding:48px 0 68px}.section-heading{display:block}.section-heading p{margin-top:12px}.article-tools{display:grid;padding:12px}.search-wrap{width:100%;flex-basis:auto;grid-row:1}.topic-filters{flex-wrap:nowrap;overflow:auto;padding-bottom:2px}.filter-button{flex:0 0 auto}.article-grid,.article-grid[data-count="2"]{grid-template-columns:1fr}.article-card.featured{grid-column:auto;display:flex;flex-direction:column}.article-card.featured .card-art{min-height:210px}.article-card.featured .card-content{padding:21px}.article-card.featured h3{font-size:1.45rem}.sanity-article{padding-top:0}.footer-inner{display:grid}}
+    @media(max-width:1100px){.site-nav{min-height:68px}.brand img{width:174px}.nav-links{gap:10px;font-size:.77rem}.nav-cta{padding:0 11px;font-size:.78rem}}
+    @media(max-width:900px){.site-nav{gap:10px}.brand img{width:min(174px,calc(100vw - 185px))}.nav-links{display:none}.mobile-demo-cta{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;border-radius:11px;background:linear-gradient(120deg,#4e6ef2,#713cce);color:#fff;font-size:.82rem;font-weight:750;white-space:nowrap}.nav-toggle{display:block}.nav-links.mobile-open{position:absolute;z-index:30;top:100%;left:-16px;right:-16px;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:10px 20px 16px;background:#fff;border-bottom:1px solid #dce3ef;box-shadow:0 18px 28px -22px #263858}.nav-links.mobile-open a{padding:11px 2px;border-bottom:1px solid #eef1f6}.nav-links.mobile-open .nav-cta{justify-content:center;margin-top:10px;padding:0 14px;border:0}}
+    @media(max-width:680px){.wrap{width:min(var(--max),calc(100% - 32px))}.site-nav{min-height:68px;gap:8px}.hero{padding:58px 0 62px}.hero-inner{grid-template-columns:1fr;gap:34px}h1{font-size:clamp(2.6rem,12vw,4.1rem)}.hero-panel{max-width:520px}.articles{padding:48px 0 68px}.section-heading{display:block}.section-heading p{margin-top:12px}.article-tools{display:grid;padding:12px}.search-wrap{width:100%;flex-basis:auto;grid-row:1}.topic-filters{flex-wrap:nowrap;overflow:auto;padding-bottom:2px}.filter-button{flex:0 0 auto}.article-grid,.article-grid[data-count="2"]{grid-template-columns:1fr}.article-card.featured{grid-column:auto;display:flex;flex-direction:column}.article-card.featured .card-art{min-height:210px}.article-card.featured .card-content{padding:21px}.article-card.featured h3{font-size:1.45rem}.sanity-article{padding-top:0}.footer-inner{display:grid}}
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
   </style>
 </head>
@@ -116,13 +120,18 @@
         <a href="/index.html" class="brand" aria-label="WareDigitise home">
           <img src="/assets/images/header-logo-horizontal.png" alt="WareDigitise">
         </a>
-        <div class="nav-links">
+        <div class="nav-links" id="public-nav-links">
           <a href="/index.html#solution">Platform</a>
           <a href="/index.html#features">Features</a>
           <a href="/index.html#pricing">Pricing</a>
-          <a href="/blog.html" aria-current="page">Insights</a>
-          <a href="/?request-demo=1#demo-request-dialog" class="nav-cta">Book consultation</a>
+          <a href="/blog.html" aria-current="page">Blog</a>
+          <a href="/index.html#faq">FAQ</a>
+          <a href="/index.html#contact">Contact</a>
+          <a href="/app/">Sign in</a>
+          <a href="/?request-demo=1#demo-request-dialog" class="nav-cta">Book a demo</a>
         </div>
+        <a href="/?request-demo=1#demo-request-dialog" class="mobile-demo-cta">Book a demo</a>
+        <button class="nav-toggle" type="button" aria-label="Open menu" aria-controls="public-nav-links" aria-expanded="false">☰</button>
       </nav>
     </div>
   </header>
@@ -166,6 +175,7 @@
             <input class="article-search" id="article-search" type="search" placeholder="Search insights…" autocomplete="off">
           </label>
         </div>
+        <p class="editorial-disclaimer">Company names mentioned in industry coverage are for context only and do not imply a WareDigitise customer or partnership.</p>
         <article class="sanity-article" id="sanity-article" hidden></article>
         <div class="article-grid" id="article-grid">
           <article class="article-card featured" data-category="warehouse">
@@ -195,6 +205,69 @@
               <a class="read-link" href="/posts/ai-warehouse-forecasting.html">Read article <span aria-hidden="true">→</span></a>
             </div>
           </article>
+          <article class="article-card" data-category="warehouse">
+            <div class="card-art" data-tone="3" aria-hidden="true"><span class="art-glyph">▦</span><span class="art-caption">UK buyer's guide</span></div>
+            <div class="card-content">
+              <div class="card-meta"><span class="tag">Warehouse</span><span>UK guide</span></div>
+              <h3>Warehouse management software UK: the buyer's guide</h3>
+              <p>What to compare, what to ask vendors and how to move a UK warehouse off paper and Excel.</p>
+              <a class="read-link" href="/posts/warehouse-management-software-uk-guide.html">Read article <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+          <article class="article-card" data-category="inventory">
+            <div class="card-art" data-tone="0" aria-hidden="true"><span class="art-glyph">⌗</span><span class="art-caption">Inventory software</span></div>
+            <div class="card-content">
+              <div class="card-meta"><span class="tag">Inventory</span><span>UK guide</span></div>
+              <h3>Warehouse inventory software UK: real-time stock levels</h3>
+              <p>Live stock per SKU and location, QR labels, low-stock alerts and receive/dispatch tracking.</p>
+              <a class="read-link" href="/posts/warehouse-inventory-software-uk.html">Read article <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+          <article class="article-card" data-category="warehouse">
+            <div class="card-art" data-tone="1" aria-hidden="true"><span class="art-glyph">◷</span><span class="art-caption">Time clock</span></div>
+            <div class="card-content">
+              <div class="card-meta"><span class="tag">Warehouse</span><span>UK guide</span></div>
+              <h3>Warehouse time clock software UK: end paper timesheets</h3>
+              <p>One shared tablet, per-worker PINs, lunch tracking and payroll-ready CSV exports.</p>
+              <a class="read-link" href="/posts/warehouse-time-clock-software-uk.html">Read article <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+          <article class="article-card" data-category="warehouse">
+            <div class="card-art" data-tone="2" aria-hidden="true"><span class="art-glyph">⇄</span><span class="art-caption">Dispatch</span></div>
+            <div class="card-content">
+              <div class="card-meta"><span class="tag">Warehouse</span><span>UK guide</span></div>
+              <h3>Warehouse dispatch software UK: recorded outflows</h3>
+              <p>Review ready stock and record dispatch with a clear, auditable trail.</p>
+              <a class="read-link" href="/posts/warehouse-dispatch-software-uk.html">Read article <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+          <article class="article-card" data-category="warehouse">
+            <div class="card-art" data-tone="3" aria-hidden="true"><span class="art-glyph">▤</span><span class="art-caption">Receiving</span></div>
+            <div class="card-content">
+              <div class="card-meta"><span class="tag">Warehouse</span><span>UK guide</span></div>
+              <h3>Warehouse receiving software UK: track every delivery</h3>
+              <p>Supplier, reference, weights and QR labels that turn a delivery into traceable stock.</p>
+              <a class="read-link" href="/posts/warehouse-receiving-software-uk.html">Read article <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+          <article class="article-card" data-category="warehouse">
+            <div class="card-art" data-tone="0" aria-hidden="true"><span class="art-glyph">◷</span><span class="art-caption">Staff scheduling</span></div>
+            <div class="card-content">
+              <div class="card-meta"><span class="tag">Warehouse</span><span>UK guide</span></div>
+              <h3>Warehouse staff scheduling software UK: rosters and hours</h3>
+              <p>Shift rosters, clock-in hours, lunch coverage and weekly attendance for payroll.</p>
+              <a class="read-link" href="/posts/warehouse-staff-scheduling-software-uk.html">Read article <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+          <article class="article-card" data-category="inventory">
+            <div class="card-art" data-tone="1" aria-hidden="true"><span class="art-glyph">▦</span><span class="art-caption">Barcode scanning</span></div>
+            <div class="card-content">
+              <div class="card-meta"><span class="tag">Inventory</span><span>UK guide</span></div>
+              <h3>Warehouse barcode scanning UK: scan stock in, process and dispatch</h3>
+              <p>Scan stock labels at receiving, processing and dispatch — no manual data entry, no transcription errors.</p>
+              <a class="read-link" href="/posts/warehouse-barcode-scanning-uk.html">Read article <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
         </div>
         <p class="article-empty" id="article-empty" hidden>No articles match that search. Try another topic or keyword.</p>
       </div>
@@ -203,10 +276,23 @@
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <div><div class="footer-brand">WareDigitise</div><div class="footer-note">Warehouse digitisation for modern operations.</div></div>
+      <div><div class="footer-brand">WareDigitise</div><div class="footer-note">Warehouse digitisation for modern operations.</div><div class="footer-links"><a href="/#contact">Contact</a><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms</a></div><span class="footer-location">Location: [Add business location]</span></div>
       <a class="footer-email" href="mailto:info@waredigitise.com">info@waredigitise.com</a>
     </div>
   </footer>
+  <script>
+    const publicNavToggle = document.querySelector('.nav-toggle');
+    const publicNavLinks = document.getElementById('public-nav-links');
+    publicNavToggle?.addEventListener('click', () => {
+      const isOpen = publicNavLinks.classList.toggle('mobile-open');
+      publicNavToggle.setAttribute('aria-expanded', String(isOpen));
+      publicNavToggle.setAttribute('aria-label', isOpen ? 'Close menu' : 'Open menu');
+    });
+    publicNavLinks?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
+      publicNavLinks.classList.remove('mobile-open');
+      publicNavToggle?.setAttribute('aria-expanded', 'false');
+    }));
+  </script>
   <script src="/assets/js/sanity-news.js"></script>
   <script>
     const escapeText = (value = '') => String(value).replace(/[&<>"']/g, (character) => ({

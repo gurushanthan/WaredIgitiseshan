@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import './App.css'
-import { accessPages, apiRequest, type Bootstrap, type DispatchRun, type Load, type Member, type PageId, type ProcessingRun, type Role, type Stage, type Stock, type User, mapFlatStock } from './api'
+import { accessPages, apiRequest, type Bootstrap, type DispatchRun, type Load, type Member, type PageId, type ProcessingRun, type Role, type Stage, type Stock, type User, mapFlatStock, mapStock } from './api'
 import { AuthScreen } from './components/AuthScreen'
 import { Icon } from './components/Icon'
 import { AddablePicker } from './components/AddablePicker'
@@ -9,6 +9,8 @@ import { ReceivingLoadList } from './components/ReceivingLoadList'
 import { StockTable } from './components/StockTable'
 import { StockLabel, type LabelDetails, type LabelLine } from './components/StockLabel'
 import { PeopleAccess } from './components/PeopleAccess'
+import { StaffClock } from './components/StaffClock'
+import { QrScanner, type ScanPayload } from './components/QrScanner'
 import { ProcessingDesk } from './components/ProcessingDesk'
 import { DispatchDesk } from './components/DispatchDesk'
 
@@ -19,16 +21,44 @@ const nav = [{ id: 'overview', label: 'Overview', icon: 'overview' }, { id: 'sta
 const title: Record<string, string> = { overview: 'Overview', staff: 'Staff App', receiving: 'Receiving', processing: 'Processing', dispatch: 'Dispatch', inventory: 'Inventory', team: 'People & access' }
 const initials = (name: string) => name.split(/\s+/).map(value => value[0]).join('').slice(0, 2).toUpperCase()
 
+const sampleUser: User = { id: 'sample-user', name: 'Sample User', username: 'sample-user', email: 'sample@example.test', role: 'staff', warehouseId: 'sample-warehouse', pageAccess: ['overview', 'receiving', 'processing', 'dispatch', 'inventory'] }
+const sampleLoads: Load[] = [
+  { id: 'SAMPLE-LOAD-001', supplier: 'Sample Supplier A', reference: 'DEMO-001', code: 'SMP', productType: 'Sample goods', category: 'Sample category', notes: 'Sample data for workspace preview.', warehouseId: 'sample-warehouse', warehouse: 'Sample warehouse', receivedAt: '2026-12-20T09:15:00.000Z', stockCount: 1, totalNetWeight: 116, totalGrossWeight: 120, stocks: [{ id: 'SAMPLE-001', position: 1, gross_weight: 120, package_weight: 4, net_weight: 116, total_items: 48, note: 'Sample data', stage: 'Received', updated_at: '2026-12-20T09:15:00.000Z' }] },
+  { id: 'SAMPLE-LOAD-002', supplier: 'Sample Supplier B', reference: 'DEMO-002', code: 'SMP', productType: 'Sample goods', category: 'Sample category', notes: 'Sample data for workspace preview.', warehouseId: 'sample-warehouse', warehouse: 'Sample warehouse', receivedAt: '2026-12-19T11:30:00.000Z', stockCount: 1, totalNetWeight: 82, totalGrossWeight: 85, stocks: [{ id: 'SAMPLE-002', position: 1, gross_weight: 85, package_weight: 3, net_weight: 82, total_items: 36, note: 'Sample data', stage: 'Processing', updated_at: '2026-12-20T10:20:00.000Z' }] },
+  { id: 'SAMPLE-LOAD-003', supplier: 'Sample Supplier C', reference: 'DEMO-003', code: 'SMP', productType: 'Sample goods', category: 'Sample category', notes: 'Sample data for workspace preview.', warehouseId: 'sample-warehouse', warehouse: 'Sample warehouse', receivedAt: '2026-12-18T14:10:00.000Z', stockCount: 1, totalNetWeight: 58, totalGrossWeight: 60, stocks: [{ id: 'SAMPLE-003', position: 1, gross_weight: 60, package_weight: 2, net_weight: 58, total_items: 24, note: 'Sample data', stage: 'Ready to dispatch', updated_at: '2026-12-20T12:10:00.000Z' }] },
+  { id: 'SAMPLE-LOAD-004', supplier: 'Sample Supplier D', reference: 'DEMO-004', code: 'SMP', productType: 'Sample goods', category: 'Sample category', notes: 'Sample data for workspace preview.', warehouseId: 'sample-warehouse', warehouse: 'Sample warehouse', receivedAt: '2026-12-17T08:45:00.000Z', stockCount: 1, totalNetWeight: 40, totalGrossWeight: 42, stocks: [{ id: 'SAMPLE-004', position: 1, gross_weight: 42, package_weight: 2, net_weight: 40, total_items: 16, note: 'Sample data', stage: 'Dispatched', updated_at: '2026-12-19T16:05:00.000Z' }] },
+]
+const sampleBootstrap: Bootstrap = { user: sampleUser, warehouses: [{ id: 'sample-warehouse', name: 'Sample warehouse' }], suppliers: ['Sample Supplier A', 'Sample Supplier B', 'Sample Supplier C', 'Sample Supplier D'], categories: ['Sample category'], productTypes: ['Sample goods'], members: [], invitations: [] }
+const sampleStocks: Stock[] = sampleLoads.flatMap(load => load.stocks.map(stock => mapStock(stock, load)))
+
+const tourSteps = [
+  { page: 'overview' as PageId, selector: '.getting-started', title: 'Welcome to WareDigitise', body: 'This guide walks you through the warehouse workflow. Click Next and follow the highlighted cards — nothing here changes your data.' },
+  { page: 'overview' as PageId, selector: '.workflow-summary-grid', title: 'Your workflow at a glance', body: 'Stock moves in order: 01 Received → 02 Processing → 03 Dispatch. The totals update live as work moves through.' },
+  { page: 'overview' as PageId, selector: '.side-nav', title: 'Navigate from the sidebar', body: 'Overview shows the big picture. Use the sidebar to open Receiving, Processing, Dispatch and Inventory.' },
+  { page: 'receiving' as PageId, selector: '.receiving-desk', title: 'Step 1 — Receive stock', body: 'Enter the supplier and delivery reference, add each item with its weight, then save to create stock with QR labels.' },
+  { page: 'processing' as PageId, selector: '.processing-desk', title: 'Step 2 — Process & label', body: 'Select received stock, review the net weight, and record the products made from it.' },
+  { page: 'dispatch' as PageId, selector: '.dispatch-desk', title: 'Step 3 — Dispatch', body: 'Review ready stock and record the dispatch when it leaves the warehouse.' },
+  { page: 'team' as PageId, selector: '.people-access-page', title: 'Step 4 — Invite your team', body: 'Add warehouse admins and staff here so everyone works in the same system.' },
+]
+
 export default function App() {
-  const [status, setStatus] = useState<{ setupRequired: boolean; setupKeyRequired?: boolean } | null>(null)
-  const [user, setUser] = useState<User | null>(null)
-  const [data, setData] = useState<Bootstrap | null>(null)
-  const [loads, setLoads] = useState<Load[]>([])
-  const [stocks, setStocks] = useState<Stock[]>([])
+  const sampleWorkspaceRoute = new URLSearchParams(window.location.search).get('sample') === '1'
+  const localHost = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+  const marketingUrl = localHost ? `${window.location.protocol}//${window.location.hostname}:4173/` : '/'
+  const appSignupUrl = `${window.location.pathname}?signup=1`
+  const [status, setStatus] = useState<{ setupRequired: boolean; setupKeyRequired?: boolean } | null>(sampleWorkspaceRoute ? { setupRequired: false } : null)
+  const [user, setUser] = useState<User | null>(sampleWorkspaceRoute ? sampleUser : null)
+  const [data, setData] = useState<Bootstrap | null>(sampleWorkspaceRoute ? sampleBootstrap : null)
+  const [loads, setLoads] = useState<Load[]>(sampleWorkspaceRoute ? sampleLoads : [])
+  const [stocks, setStocks] = useState<Stock[]>(sampleWorkspaceRoute ? sampleStocks : [])
   const [processingRuns, setProcessingRuns] = useState<ProcessingRun[]>([])
   const [dispatchRuns, setDispatchRuns] = useState<DispatchRun[]>([])
   const [warehouseId, setWarehouseId] = useState('all')
   const [page, setPage] = useState('overview')
+  const [tourIndex, setTourIndex] = useState(-1)
+  const [scanOpen, setScanOpen] = useState(false)
+  const [scanSummary, setScanSummary] = useState('')
+  const [tourRect, setTourRect] = useState<DOMRect | null>(null)
   const [query, setQuery] = useState('')
   const [notice, setNotice] = useState('')
   const [authError, setAuthError] = useState('')
@@ -38,6 +68,25 @@ export default function App() {
   const [lines, setLines] = useState<DraftLine[]>([])
   const [details, setDetails] = useState<Details>({ supplier: '', reference: '', code: '', productType: '', category: '', notes: '' })
   const [savingLoad, setSavingLoad] = useState(false)
+  const startTour = () => { setTourIndex(0); setPage(tourSteps[0].page) }
+  const goTourStep = (index: number) => { if (index < 0 || index >= tourSteps.length) { setTourIndex(-1); setTourRect(null); return } setTourIndex(index); setPage(tourSteps[index].page) }
+  useEffect(() => {
+    if (tourIndex < 0) return
+    let frame = 0
+    const measure = () => {
+      const timer = window.setTimeout(() => {
+        const el = document.querySelector(tourSteps[tourIndex].selector)
+        if (!el) { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure); return }
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        window.setTimeout(() => setTourRect(el.getBoundingClientRect()), 350)
+      }, 60)
+      return timer
+    }
+    const timer = measure()
+    const onResize = () => { const el = document.querySelector(tourSteps[tourIndex].selector); if (el) setTourRect(el.getBoundingClientRect()) }
+    window.addEventListener('resize', onResize)
+    return () => { window.clearTimeout(timer); cancelAnimationFrame(frame); window.removeEventListener('resize', onResize) }
+  }, [tourIndex, page])
   const [gross, setGross] = useState('')
   const [packaging, setPackaging] = useState('')
   const [stockTotalItems, setStockTotalItems] = useState('')
@@ -78,6 +127,7 @@ export default function App() {
   }, [refresh])
 
   useEffect(() => {
+    if (sampleWorkspaceRoute) return
     let alive = true
     void (async () => {
       try {
@@ -94,7 +144,7 @@ export default function App() {
       } catch (error) { if (alive) setAuthError((error as Error).message) }
     })()
     return () => { alive = false }
-  }, [token, loadWorkspace])
+  }, [token, loadWorkspace, sampleWorkspaceRoute])
 
   useEffect(() => {
     if (!printTarget) return
@@ -115,6 +165,7 @@ export default function App() {
   const scopedStocks = useMemo(() => stocks.filter(stock => (page === 'dispatch' ? stock.stage === 'Ready to dispatch' : true) && (stock.id + ' ' + stock.productType + ' ' + stock.code + ' ' + stock.category + ' ' + stock.supplier + ' ' + stock.reference + ' ' + stock.warehouse).toLowerCase().includes(query.toLowerCase())), [stocks, page, query])
   const stageCount = (stage: Stage) => stocks.filter(stock => stock.stage === stage).length
   const move = async (stock: Stock, stage: Stage) => {
+    if (sampleWorkspaceRoute) return
     try {
       await apiRequest('/api/stocks/' + encodeURIComponent(stock.id) + '/stage', { method: 'PATCH', body: JSON.stringify({ stage }) })
       await refresh(warehouseId)
@@ -122,6 +173,7 @@ export default function App() {
     } catch (error) { setNotice((error as Error).message) }
   }
   const saveLoad = async () => {
+    if (sampleWorkspaceRoute) return
     if (!data) return
     if (saveRequirements.length) {
       setNotice('Before saving, ' + saveRequirements.join(', ') + '.')
@@ -138,6 +190,36 @@ export default function App() {
       setLines([]); setPreviewStockId(null); setPrintTarget(null); setDetails({ supplier: '', reference: '', code: '', productType: '', category: '', notes: '' })
       setNotice(lines.length + ' stock items saved to the receiving list')
     } catch (error) { setNotice((error as Error).message) } finally { setSavingLoad(false) }
+  }
+  const handleScanResult = (payload: ScanPayload) => {
+    setScanOpen(false)
+    const matches = payload.reference
+      ? stocks.filter(stock => stock.reference === payload.reference && (!payload.stockPosition || stock.position === payload.stockPosition))
+      : payload.supplier
+        ? stocks.filter(stock => stock.supplier === payload.supplier && (!payload.stockPosition || stock.position === payload.stockPosition))
+        : stocks.filter(stock => stock.id === payload.stockNumber)
+    setPage('inventory')
+    if (payload.reference) setQuery(payload.reference)
+    else if (payload.supplier) setQuery(payload.supplier)
+    const match = matches[0]
+    setScanSummary(match
+      ? `QR match: ${match.productType || 'Stock'} #${match.position} — ${match.stage} · ${match.warehouse} · ${match.weightKg} kg · Supplier ${match.supplier} · Ref ${match.reference}. Filtered below.`
+      : 'No matching stock found for that label in this workspace. Check the warehouse selection, or type the reference in search.')
+  }
+  const loadSampleData = async () => {
+    if (warehouseId === 'all') { setNotice('Pick a specific warehouse first, then load sample data.'); return }
+    try {
+      await apiRequest('/api/loads', { method: 'POST', body: JSON.stringify({
+        supplier: 'Sample Foods Ltd', reference: 'DEMO-001', code: 'SMP', productType: 'Packaged goods', category: 'Grocery', notes: 'Sample delivery — delete from Receiving when ready.', warehouseId,
+        stocks: [
+          { stockNumber: 'SMP-001', grossWeightKg: 120, packageWeightKg: 4, netWeightKg: 116, totalItems: 48, note: 'Sample item' },
+          { stockNumber: 'SMP-002', grossWeightKg: 85, packageWeightKg: 3, netWeightKg: 82, totalItems: 36, note: 'Sample item' },
+          { stockNumber: 'SMP-003', grossWeightKg: 60, packageWeightKg: 2, netWeightKg: 58, totalItems: 24, note: 'Sample item' },
+        ],
+      }) })
+      await refresh(warehouseId)
+      setNotice('Sample delivery loaded — now try Processing, then Dispatch.')
+    } catch (error) { setNotice((error as Error).message) }
   }
   const addCatalog = async (kind: 'suppliers' | 'categories' | 'productTypes', value: string) => {
     try {
@@ -186,7 +268,8 @@ export default function App() {
     const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' })); link.download = 'waredigitise-stock.csv'; link.click(); URL.revokeObjectURL(link.href)
   }
 
-  if (!status) return <main className="auth-screen"><section className="auth-card">Connecting to the local WMS…</section></main>
+  if (new URLSearchParams(window.location.search).has('staff')) return <StaffClock/>
+  if (!status) return <main className="auth-screen"><section className="auth-card">Loading your workspace…</section></main>
   if (!user || !data) return <AuthScreen setupRequired={status.setupRequired && !token} setupKeyRequired={Boolean(status.setupKeyRequired)} invitation={invitation} error={authError} busy={busy}
     onLogin={(identifier, password) => void signIn('/api/auth/login', { login: identifier, password })}
     onSetup={async (name, email, password, setupKey) => {
@@ -194,7 +277,12 @@ export default function App() {
       setStatus({ setupRequired: false })
       return result
     }}
-    onSignup={details => apiRequest('/api/auth/signup', { method:'POST', body:JSON.stringify(details) })}
+    onSignupStart={details => apiRequest('/api/auth/signup/start', { method:'POST', body:JSON.stringify(details) })}
+    onSignupComplete={async details => {
+      await apiRequest('/api/auth/signup/complete', { method:'POST', body:JSON.stringify(details) })
+      await loadWorkspace()
+      window.history.replaceState({}, '', window.location.pathname)
+    }}
     onRequestPasswordReset={email => apiRequest('/api/auth/forgot-password', { method:'POST', body:JSON.stringify({email}) })}
     onResendVerification={email => apiRequest('/api/auth/resend-verification', { method:'POST', body:JSON.stringify({email}) })}
     onResetPassword={(resetToken,password) => apiRequest('/api/auth/reset-password', { method:'POST', body:JSON.stringify({token:resetToken,password}) })}
@@ -241,10 +329,17 @@ export default function App() {
     { number: '03', eyebrow: 'OUTBOUND', title: 'Dispatch stock', description: 'Review ready items and record when they leave the warehouse.', count: stageCount('Ready to dispatch'), countLabel: 'ready to dispatch', icon: 'dispatch', tone: 'dispatch', pageId: 'dispatch' as PageId, page: 'dispatch' },
   ].filter(step => canOpenPage(step.pageId))
   const visibleNav = nav.filter(item => item.id === 'overview' ? canOpenPage('overview') : item.id === 'staff' ? canOpenStaffApp : canOpenPage('inventory'))
+  const gettingStartedSteps = [
+    { number: '1', title: 'Receive stock', hint: 'Record a delivery with supplier, reference and item weights.', page: 'receiving' as PageId, done: loads.length > 0 },
+    { number: '2', title: 'Process & label', hint: 'Check received items, then print QR labels for each stock item.', page: 'processing' as PageId, done: stocks.some(stock => stock.stage !== 'Received') },
+    { number: '3', title: 'Dispatch', hint: 'Move ready stock out and record the dispatch.', page: 'dispatch' as PageId, done: stocks.some(stock => stock.stage === 'Dispatched') },
+    { number: '4', title: 'Invite your team', hint: 'Add warehouse admins and staff so everyone works in one system.', page: 'team' as PageId, done: (data?.members?.length || 0) > 1 || (data?.invitations?.length || 0) > 0 },
+  ].filter(step => canOpenPage(step.page))
+  const gettingStartedDone = gettingStartedSteps.filter(step => step.done).length
 
-  return <div className={'app-shell ' + (collapsed ? 'sidebar-collapsed' : '')}>
+  return <div className={'app-shell ' + (collapsed ? 'sidebar-collapsed ' : '') + (sampleWorkspaceRoute ? 'sample-mode' : '')}>
     <aside className="sidebar">
-      <div className="brand-row"><a className="brand" href="#overview"><span className="brand-symbol">w<span>·</span></span><span>ware<span className="brand-light">digitise</span></span></a><button className="sidebar-toggle" onClick={() => setCollapsed(value => !value)} aria-label="Toggle navigation"><Icon name={collapsed ? 'expand' : 'collapse'}/></button></div>
+      <div className="brand-row"><a className="brand" href="#overview"><img className="brand-logo" src="./header-logo.png" alt="WareDigitise"/></a><button className="sidebar-toggle" onClick={() => setCollapsed(value => !value)} aria-label="Toggle navigation"><Icon name={collapsed ? 'expand' : 'collapse'}/></button></div>
       <div className="workspace-label">WORKSPACE</div>
       {superAdmin ? <WarehousePicker warehouses={data.warehouses} value={warehouseId} onChange={value => { setWarehouseId(value); void refresh(value) }}/> : <div className="warehouse-switch"><span className="warehouse-icon"><Icon name="warehouse"/></span><span className="warehouse-switch-copy"><strong>{currentWarehouse}</strong><small>Assigned warehouse</small></span></div>}
       <div className="side-label">OPERATIONS</div><nav className="side-nav">{visibleNav.map(item => {
@@ -253,46 +348,64 @@ export default function App() {
         return <button key={item.id} onClick={() => setPage(item.id)} className={(page === item.id || (item.id === 'staff' && inStaffWorkflow)) ? 'active' : ''}><span className="nav-icon"><Icon name={item.icon}/></span><span className="nav-label">{item.label}</span>{item.id === 'staff' && staffQueue > 0 && <span className="nav-count">{staffQueue}</span>}</button>
       })}</nav>
       {canManage && <><div className="side-label manage-label">MANAGE</div><nav className="side-nav"><button onClick={() => setPage('team')} className={page === 'team' ? 'active' : ''}><span className="nav-icon"><Icon name="users"/></span><span className="nav-label">People & access</span></button></nav></>}
-      <div className="sidebar-bottom"><div className="profile-row"><span className="avatar avatar-navy">{initials(user.name)}</span><span className="profile-name"><strong>{user.name}</strong><small>{user.role.replaceAll('_', ' ')}</small></span><button className="more-button" onClick={() => void logout()} aria-label="Sign out">↗</button></div></div>
+      <div className="sidebar-bottom"><div className="profile-row"><span className="avatar avatar-navy">{initials(user.name)}</span><span className="profile-name"><strong>{user.name}</strong><small>{sampleWorkspaceRoute ? 'sample account' : user.role.replaceAll('_', ' ')}</small></span>{!sampleWorkspaceRoute && <button className="more-button" onClick={() => void logout()} aria-label="Sign out">↗</button>}</div></div>
     </aside>
-    <main className="main-area"><header className="topbar"><div className="breadcrumbs"><span>{['receiving', 'processing', 'dispatch'].includes(page) ? 'Staff App' : 'Workspace'}</span><b>/</b><strong>{title[page]}</strong></div><div className="top-actions"><label className="table-search global-search"><Icon name="search"/><input id="global-search" placeholder="Search stock, supplier, reference" value={query} onChange={event => setQuery(event.target.value)}/></label><button className="top-profile" onClick={() => void logout()}><span className="avatar avatar-purple">{initials(user.name)}</span><span><strong>{user.name}</strong><small>{user.role.replaceAll('_', ' ')}</small></span><span>Sign out</span></button></div></header>
-      <section className="content">{['receiving', 'processing', 'dispatch'].includes(page) && canOpenStaffApp && <button className="staff-back-link" onClick={() => setPage('staff')}>← Back</button>}{!['receiving', 'processing', 'dispatch'].includes(page) && <div className={'page-heading page-' + page}><div><h1>{title[page]}</h1><p>{page === 'overview' ? 'Current stock position and work moving through ' + currentWarehouse + '.' : page === 'staff' ? 'Follow the numbered steps to receive, process, and dispatch warehouse stock.' : page === 'team' ? 'Manage accounts and warehouse access.' : 'See stock records and move them through their next stage.'}</p></div><div className="heading-actions">{page === 'inventory' && <button className="button secondary" onClick={exportCsv}>Export CSV</button>}{canOpenPage('receiving') && !['receiving', 'team', 'staff'].includes(page) && <button className="button primary" onClick={() => setPage('receiving')}>＋ Receive stock</button>}</div></div>}
+    <main className="main-area"><header className="topbar"><div className="breadcrumbs"><span>{['receiving', 'processing', 'dispatch'].includes(page) ? 'Staff App' : 'Workspace'}</span><b>/</b><strong>{title[page]}</strong></div><div className="top-actions"><label className="table-search global-search"><Icon name="search"/><input id="global-search" placeholder="Search stock, supplier, reference" value={query} onChange={event => setQuery(event.target.value)}/></label><button type="button" className="button secondary" onClick={() => setScanOpen(true)}>▦ Scan QR</button>{sampleWorkspaceRoute ? <><span className="sample-readonly-chip">Sample data · read only</span><a className="button secondary" href={`${marketingUrl}?request-demo=1#demo-request-dialog`}>Book a demo</a><a className="button primary" href={appSignupUrl}>Create workspace</a></> : <button className="top-profile" onClick={() => void logout()}><span className="avatar avatar-purple">{initials(user.name)}</span><span><strong>{user.name}</strong><small>{user.role.replaceAll('_', ' ')}</small></span><span>Sign out</span></button>}</div></header>
+      <section className="content">{sampleWorkspaceRoute && <div className="sample-preview-note" role="status"><strong>Sample workspace</strong><span>Example records only. Changes are not saved.</span></div>}{['receiving', 'processing', 'dispatch'].includes(page) && canOpenStaffApp && <button className="staff-back-link" onClick={() => setPage('staff')}>← Back</button>}{!['receiving', 'processing', 'dispatch'].includes(page) && <div className={'page-heading page-' + page}><div><h1>{title[page]}</h1><p>{page === 'overview' ? 'Current stock position and work moving through ' + currentWarehouse + '.' : page === 'staff' ? 'Follow the numbered steps to receive, process, and dispatch warehouse stock.' : page === 'team' ? 'Manage accounts and warehouse access.' : 'See stock records and move them through their next stage.'}</p></div><div className="heading-actions">{(page === 'inventory' || page === 'overview') && <button className="button secondary" onClick={exportCsv}>Export CSV</button>}{canOpenPage('receiving') && !['receiving', 'team', 'staff'].includes(page) && <button className="button primary" onClick={() => setPage('receiving')}>＋ Receive stock</button>}</div></div>}
         {page === 'overview' && <div className="overview-dashboard">
-          <StockStagePieChart stocks={stocks}/>
-          <section className="workflow-summary-grid" aria-label="Workflow totals">
-            {([
-              { number: '01', stage: 'Received', title: 'Received', page: 'receiving', icon: 'receiving', tone: 'receive' },
-              { number: '02', stage: 'Processing', title: 'In Process', page: 'processing', icon: 'processing', tone: 'process' },
-              { number: '03', stage: 'Ready to dispatch', title: 'Dispatch', page: 'dispatch', icon: 'dispatch', tone: 'dispatch' },
-            ] as const).filter(step => canOpenPage(step.page)).map(step => {
-              const stageStocks = stocks.filter(stock => stock.stage === step.stage)
-              const stageLoadIds = new Set(stageStocks.map(stock => stock.loadId))
-              const knownNetStocks = stageStocks.filter(stock => stock.netWeightKg !== null)
-              const netWeight = knownNetStocks.reduce((total, stock) => total + (stock.netWeightKg ?? 0), 0)
-              const netWeightLabel = knownNetStocks.length === stageStocks.length ? 'Total net weight' : 'Recorded net weight'
-              return <button className={'workflow-summary-card workflow-summary-' + step.tone} key={step.stage} onClick={() => setPage(step.page)}>
-                <span className="workflow-summary-heading"><span className={'workflow-summary-number workflow-summary-number-' + step.tone}>{step.number}</span><span className="workflow-summary-icon"><Icon name={step.icon} size={19}/></span><strong className="workflow-summary-title">{step.title}</strong><b className="workflow-summary-arrow">→</b></span>
-                <span className="workflow-summary-values">
-                  <span><span>Total loads</span><strong>{stageLoadIds.size.toLocaleString('en-GB')}</strong></span>
-                  <span><span>Total stock</span><strong>{stageStocks.length.toLocaleString('en-GB')}</strong></span>
-                  <span><span>{netWeightLabel}</span><strong>{netWeight.toLocaleString('en-GB', { maximumFractionDigits: 2 })} <small>kg</small></strong>{knownNetStocks.length !== stageStocks.length && <small>{knownNetStocks.length} of {stageStocks.length} items recorded</small>}</span>
-                </span>
-              </button>
-            })}
+          <section className="panel getting-started" aria-label="Getting started guide">
+            <div className="getting-started-head"><div><span className="overview-eyebrow">START HERE</span><h2>Learn WareDigitise in 4 steps</h2><p>Follow the warehouse workflow in order — Receiving → Processing → Dispatch — and invite your team. Each step takes about a minute.</p></div><span className="getting-started-progress">{gettingStartedDone} of {gettingStartedSteps.length} done</span>{!sampleWorkspaceRoute && <button type="button" className="getting-started-tour" onClick={startTour}>▶ Take the guided tour</button>}{loads.length === 0 && canOpenPage('receiving') && <button type="button" className="getting-started-sample" onClick={() => void loadSampleData()}>Load sample data</button>}</div>
+            <div className="getting-started-steps">{gettingStartedSteps.map(step => <button key={step.number} className={'getting-started-step' + (step.done ? ' is-done' : '')} onClick={() => setPage(step.page)}><span className="getting-started-number">{step.done ? '✓' : step.number}</span><span className="getting-started-copy"><strong>{step.title}</strong><small>{step.hint}</small></span><span className="getting-started-arrow">→</span></button>)}</div>
           </section>
+          <StockStagePieChart stocks={stocks}/>
+           <section className="workflow-summary-grid" aria-label="Workflow totals">
+             {([
+               { number: '01', stage: 'Received', title: 'Received', page: 'receiving', icon: 'receiving', tone: 'receive' },
+               { number: '02', stage: 'Processing', title: 'In Process', page: 'processing', icon: 'processing', tone: 'process' },
+               { number: '03', stage: 'Ready to dispatch', title: 'Dispatch', page: 'dispatch', icon: 'dispatch', tone: 'dispatch' },
+             ] as const).filter(step => canOpenPage(step.page)).map(step => {
+               const stageStocks = stocks.filter(stock => stock.stage === step.stage)
+               const stageLoadIds = new Set(stageStocks.map(stock => stock.loadId))
+               const knownNetStocks = stageStocks.filter(stock => stock.netWeightKg !== null)
+               const netWeight = knownNetStocks.reduce((total, stock) => total + (stock.netWeightKg ?? 0), 0)
+               const netWeightLabel = knownNetStocks.length === stageStocks.length ? 'Total net weight' : 'Recorded net weight'
+               return <button className={'workflow-summary-card workflow-summary-' + step.tone} key={step.stage} onClick={() => setPage(step.page)}>
+                 <span className="workflow-summary-heading"><span className={'workflow-summary-number workflow-summary-number-' + step.tone}>{step.number}</span><span className="workflow-summary-icon"><Icon name={step.icon} size={19}/></span><strong className="workflow-summary-title">{step.title}</strong><b className="workflow-summary-arrow">→</b></span>
+                 <span className="workflow-summary-values">
+                   <span><span>Total loads</span><strong>{stageLoadIds.size.toLocaleString('en-GB')}</strong></span>
+                   <span><span>Total stock</span><strong>{stageStocks.length.toLocaleString('en-GB')}</strong></span>
+                   <span><span>{netWeightLabel}</span><strong>{netWeight.toLocaleString('en-GB', { maximumFractionDigits: 2 })} <small>kg</small></strong>{knownNetStocks.length !== stageStocks.length && <small>{knownNetStocks.length} of {stageStocks.length} items recorded</small>}</span>
+                 </span>
+               </button>
+             })}
+           </section>
+           <section className="overview-alerts panel" aria-label="Stage alerts">
+             <div className="overview-section-heading"><div><span className="overview-eyebrow">ALERTS</span><h2>Stage alerts</h2><p>Stock piling up in one stage slows the whole flow. Threshold: 10+ items stuck.</p></div></div>
+             {(() => {
+               const receivedCount = stocks.filter(stock => stock.stage === 'Received').length
+               const processingCount = stocks.filter(stock => stock.stage === 'Processing').length
+               const dispatchCount = stocks.filter(stock => stock.stage === 'Ready to dispatch').length
+               const alerts = []
+               if (receivedCount >= 10) alerts.push({ stage: 'Received', count: receivedCount, message: receivedCount + ' items awaiting processing — move them forward from Receiving.', page: 'receiving' })
+               if (processingCount >= 10) alerts.push({ stage: 'Processing', count: processingCount, message: processingCount + ' items in processing — check for bottlenecks.', page: 'processing' })
+               if (dispatchCount >= 10) alerts.push({ stage: 'Ready to dispatch', count: dispatchCount, message: dispatchCount + ' items ready to dispatch — schedule outbound.', page: 'dispatch' })
+               if (alerts.length === 0) return <div className="alerts-empty"><Icon name="check" size={20}/><strong>All clear</strong><span>No stage has 10+ items accumulating.</span></div>
+               return <div className="alerts-list">{alerts.map((alert) => <button key={alert.stage} className="alert-card" onClick={() => setPage(alert.page)}><span className="alert-stage">{alert.stage}</span><span className="alert-count">{alert.count}</span><span className="alert-message">{alert.message}</span><span className="alert-action">Open →</span></button>)}</div>
+             })()}
+           </section>
           <section className="overview-loads panel">
             <div className="overview-section-heading"><div><span className="overview-eyebrow">MANAGEMENT VIEW</span><h2>Recent loads</h2><p>Delivery totals and progress at a glance.</p></div><div className="overview-table-actions"><span className="overview-total">{loads.filter(load => load.stocks.some(stock => stock.stage !== 'Dispatched')).length} active loads</span>{canOpenPage('receiving') && <button className="text-button" onClick={() => setPage('receiving')}>Open receiving <span>→</span></button>}</div></div>
-            {loads.length ? <div className="table-wrap"><table className="overview-load-table"><thead><tr><th>RECEIVED</th><th>SUPPLIER / REFERENCE</th><th>PRODUCT</th><th>WAREHOUSE</th><th>STOCKS</th><th>GROSS TOTAL</th><th>STATUS</th></tr></thead><tbody>{loads.slice(0, 8).map(load => {
-              const stages = load.stocks.map(stock => stock.stage)
-              const status = stages.length && stages.every(stage => stage === 'Dispatched') ? 'Dispatched' : stages.length && stages.every(stage => stage === 'Received') ? 'Received' : 'In progress'
-              return <tr key={load.id}>
-                <td>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(load.receivedAt))}</td>
-                <td><span className="overview-cell-stack"><strong>{load.supplier}</strong><small>{load.reference || 'No reference'}</small></span></td>
-                <td>{load.productType || '—'}</td><td>{load.warehouse || '—'}</td>
-                <td>{load.stockCount}</td><td>{Number(load.totalGrossWeight || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 })} kg</td>
-                <td><span className={'overview-status status-' + status.toLowerCase().replaceAll(' ', '-')}>{status}</span></td>
-              </tr>
-            })}</tbody></table></div> : <div className="overview-empty"><span className="overview-empty-icon"><Icon name="receiving" size={20}/></span><strong>No loads recorded</strong><span>Received deliveries will appear here with their totals and progress.</span>{canOpenPage('receiving') && <button className="button primary" onClick={() => setPage('receiving')}>＋ Receive a load</button>}</div>}
+             {loads.length ? <div className="table-wrap"><table className="overview-load-table"><thead><tr><th>RECEIVED</th><th>SUPPLIER / REFERENCE</th><th>PRODUCT</th><th>WAREHOUSE</th><th>STOCKS</th><th>GROSS TOTAL</th><th>STATUS</th></tr></thead><tbody>{loads.slice(0, 8).map(load => {
+               const stages = load.stocks.map(stock => stock.stage)
+               const status = stages.length && stages.every(stage => stage === 'Dispatched') ? 'Dispatched' : stages.length && stages.every(stage => stage === 'Received') ? 'Received' : 'In progress'
+               return <tr key={load.id}>
+                 <td>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(load.receivedAt))}</td>
+                 <td><span className="overview-cell-stack"><strong>{load.supplier}</strong><small>{load.reference || 'No reference'}</small></span></td>
+                 <td>{load.productType || '—'}</td><td>{load.warehouse || '—'}</td>
+                 <td>{load.stockCount}</td><td>{Number(load.totalGrossWeight || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 })} kg</td>
+                 <td><span className={'overview-status status-' + status.toLowerCase().replaceAll(' ', '-')}>{status}</span></td>
+               </tr>
+             })}</tbody></table></div> : stocks.length === 0 && warehouseId !== 'all' ? <div className="overview-empty"><span className="overview-empty-icon"><Icon name="receiving" size={20}/></span><strong>New warehouse — no stock yet</strong><span>Your first delivery starts everything. Enter it at Receiving to create stock, QR labels and live totals.</span><div className="overview-empty-actions">{canOpenPage('receiving') && (<button className="button primary" onClick={() => setPage('receiving')}>＋ Receive your first load →</button>)}{warehouseId && <button className="button secondary" onClick={() => void loadSampleData()}>Load sample data →</button>}</div></div> : <div className="overview-empty"><span className="overview-empty-icon"><Icon name="receiving" size={20}/></span><strong>No loads recorded</strong><span>Received deliveries will appear here with their totals and progress.</span>{canOpenPage('receiving') && <button className="button primary" onClick={() => setPage('receiving')}>＋ Receive a load</button>}</div>}
           </section>
         </div>}
         {page === 'staff' && <section className="staff-app-page">
@@ -301,18 +414,21 @@ export default function App() {
           </div>
           {staffWorkflowSteps.length > 1 && <div className="staff-flow-note"><Icon name="help" size={17}/><span><strong>Work in order:</strong> receive stock first, move it through processing, then dispatch it when it is ready.</span></div>}
         </section>}
-        {page === 'receiving' && <><section className="receiving-desk"><div className="desk-heading"><div className="desk-heading-icon"><Icon name="receiving" size={23}/></div><div><h2>Receive stock</h2><p>Enter delivery details, weigh each item, and print labels.</p></div></div><div className="three-card-layout">
+        {page === 'receiving' && sampleWorkspaceRoute && <ReceivingLoadList loads={loads} query={query} onMove={move} canMove={() => false}/>}
+        {page === 'receiving' && !sampleWorkspaceRoute && <><section className="receiving-desk"><div className="desk-heading"><div className="desk-heading-icon"><Icon name="receiving" size={23}/></div><div><h2>Receive stock</h2><p>Enter delivery details, weigh each item, and print labels.</p></div></div><div className="three-card-layout">
           <section className="receive-card details-card"><div className="receive-card-title"><span className="section-number">01</span><div><h3>Product details</h3><p>Details shared by this delivery.</p></div></div><div className="receive-fields"><AddablePicker label="Supplier name" value={details.supplier} options={data.suppliers} placeholder="Choose a supplier" onSelect={value => setDetails(current => ({ ...current, supplier: value }))} onAdd={value => addCatalog('suppliers', value)} onEdit={(previous, value) => editCatalog('suppliers', previous, value)} onDelete={value => deleteCatalog('suppliers', value)}/><label>Container / reference <span>Optional</span><input value={details.reference} onChange={event => setDetails({ ...details, reference: event.target.value })} placeholder="Enter if available"/></label><label>Code <span>Optional</span><input value={details.code} onChange={event => setDetails({ ...details, code: event.target.value })} placeholder="Enter if available"/></label><AddablePicker label="Product type" value={details.productType} options={data.productTypes} placeholder="Choose a product type" onSelect={value => setDetails(current => ({ ...current, productType: value }))} onAdd={value => addCatalog('productTypes', value)} onEdit={(previous, value) => editCatalog('productTypes', previous, value)} onDelete={value => deleteCatalog('productTypes', value)}/><AddablePicker label="Category" value={details.category} options={data.categories} placeholder="Choose a category" onSelect={value => setDetails(current => ({ ...current, category: value }))} onAdd={value => addCatalog('categories', value)} onEdit={(previous, value) => editCatalog('categories', previous, value)} onDelete={value => deleteCatalog('categories', value)}/><label>Load notes<textarea rows={3} value={details.notes} onChange={event => setDetails({ ...details, notes: event.target.value })}/></label></div></section>
           <section className="receive-card weights-card"><div className="receive-card-title"><span className="section-number section-number-green">02</span><div><h3>Stock weights</h3><p>Add each physical stock item.</p></div></div><form className="weight-entry-form" onSubmit={addStock}><label>Gross weight (kg)<input type="number" min="0.01" step="0.01" required value={gross} onChange={event => setGross(event.target.value)}/></label><label>Package weight (kg) · optional<input type="number" min="0" step="0.01" value={packaging} onChange={event => setPackaging(event.target.value)}/></label><label>Total items · optional<input type="number" min="1" step="1" value={stockTotalItems} onChange={event => setStockTotalItems(event.target.value)} placeholder="Enter a whole number"/></label><label className="net-toggle"><input type="checkbox" checked={calculateNet} onChange={event => setCalculateNet(event.target.checked)}/><span>Calculate and record net weight</span></label><label>Stock note · optional<input value={stockNote} onChange={event => setStockNote(event.target.value)}/></label><p>Net weight: <strong>{calculateNet && packaging !== '' && Number(gross) >= Number(packaging) ? (Number(gross) - Number(packaging)).toFixed(2) + ' kg' : 'Not recorded'}</strong></p><button className="button primary enter-stock">＋ Enter stock</button></form><button type="button" className="remove-stock" disabled={!lines.length} onClick={() => {const nextLines = lines.slice(0, -1); setLines(nextLines); setPreviewStockId(nextLines.length ? nextLines[nextLines.length - 1].id : null); setPrintTarget(null)}}>− Remove last stock</button><p className="stock-tally">{lines.length} stock items entered</p></section>
           <section className="receive-card labels-card"><div className="receive-card-title"><span className="section-number section-number-purple">03</span><div><h3>Stock QR labels</h3><p>Choose a stock below to preview its label.</p></div></div>{!previewLine ? <div className="labels-empty">Enter a weight to create the first stock label.</div> : <><div className="stock-preview-heading"><strong>QR label preview</strong><span>Stock {previewIndex+1} of {lines.length}</span></div><div className="label-grid"><StockLabel key={previewLine.id} line={previewLine} index={previewIndex} details={commonDetails} printable={printTarget === previewLine.id} onPrint={() => setPrintTarget(previewLine.id)}/></div><div className="receiving-stock-list"><div className="receiving-stock-list-heading"><strong>Stock list</strong><span>{lines.length} stocks</span></div><div className="receiving-stock-table-wrap"><table className="receiving-stock-table"><thead><tr><th>Stock #</th><th>Gross kg</th><th>Net kg</th><th>Total items</th></tr></thead><tbody>{lines.map((line,index)=>{const isPreview=line.id===previewLine.id; return <tr key={line.id} className={isPreview?'preview-selected':''} tabIndex={0} role="button" aria-pressed={isPreview} onClick={()=>{setPreviewStockId(line.id);setPrintTarget(null)}} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setPreviewStockId(line.id);setPrintTarget(null)}}}><th scope="row">Stock {index+1}</th><td>{line.grossWeightKg.toLocaleString('en-GB',{maximumFractionDigits:2})}</td><td>{line.netWeightKg !== undefined ? line.netWeightKg.toLocaleString('en-GB',{maximumFractionDigits:2}) : 'Not recorded'}</td><td>{line.totalItems !== undefined ? line.totalItems.toLocaleString('en-GB') : '—'}</td></tr>})}</tbody></table></div></div></>}</section>
         </div><div className="intake-footer"><p>{savingLoad ? 'Saving this load…' : canSave ? 'All required details are ready. Save this load to add it to stock records.' : 'Before saving: ' + saveRequirements.join(' · ') + '.'}</p><button className={'button save-load ' + (canSave ? 'ready-to-save' : '')} disabled={savingLoad} onClick={() => void saveLoad()}>{savingLoad ? 'Saving…' : 'Save received load →'}</button></div></section><ReceivingLoadList loads={loads} query={query} onMove={move} canMove={stock => ['Received','Processing'].includes(stock.stage) && canOpenPage('processing')}/></>}
-        {page === 'processing' && <ProcessingDesk loads={loads} stocks={stocks} runs={processingRuns} query={query} onRefresh={() => refresh(warehouseId)} onMove={move}/>}
-        {page === 'dispatch' && <DispatchDesk loads={loads} dispatches={dispatchRuns} query={query} onRefresh={() => refresh(warehouseId)}/>}
-        {page === 'inventory' && <section className="panel stock-panel"><div className="panel-heading"><div><h2>All stock</h2><p>Tracked stock at every stage.</p></div><span className="load-total">{scopedStocks.length} items</span></div><StockTable stocks={scopedStocks} emptyTitle="No matching stock" emptyText="Change your search or move stock into this stage." onMove={move} canMove={stock => ['Received','Processing'].includes(stock.stage) && canOpenPage('processing')}/></section>}
+        {page === 'processing' && (sampleWorkspaceRoute ? <SampleStagePanel title="Processing sample stock" stocks={stocks.filter(stock => stock.stage === 'Received' || stock.stage === 'Processing')} onMove={move}/> : <ProcessingDesk loads={loads} stocks={stocks} runs={processingRuns} query={query} onRefresh={() => refresh(warehouseId)} onMove={move}/>)}
+        {page === 'dispatch' && (sampleWorkspaceRoute ? <SampleStagePanel title="Dispatch sample stock" stocks={stocks.filter(stock => stock.stage === 'Ready to dispatch' || stock.stage === 'Dispatched')} onMove={move}/> : <DispatchDesk loads={loads} dispatches={dispatchRuns} query={query} onRefresh={() => refresh(warehouseId)}/>)}
+        {scanSummary && page === 'inventory' && <div className="scan-summary" role="status">{scanSummary} <button type="button" onClick={() => setScanSummary('')} aria-label="Dismiss">×</button></div>}{page === 'inventory' && <section className="panel stock-panel"><div className="panel-heading"><div><h2>All stock</h2><p>Tracked stock at every stage.</p></div><span className="load-total">{scopedStocks.length} items</span></div><StockTable stocks={scopedStocks} emptyTitle="No matching stock" emptyText="Change your search or move stock into this stage." onMove={move} canMove={stock => !sampleWorkspaceRoute && ['Received','Processing'].includes(stock.stage) && canOpenPage('processing')}/></section>}
         {page === 'team' && canManage && <PeopleAccess superAdmin={superAdmin} currentUserId={user.id} warehouses={data.warehouses} members={data.members} invitations={data.invitations} onRefresh={refreshPeopleData} onDeactivate={deactivate}/>}
-        <footer className="page-footer"><span>WareDigitise · Local workspace</span><span><i className="live-dot"/> Server connected</span></footer>
+        <footer className="page-footer"><span>WareDigitise · {sampleWorkspaceRoute ? 'Sample workspace' : 'Local workspace'}</span><span><i className="live-dot"/> {sampleWorkspaceRoute ? 'Read-only sample data' : 'Server connected'}</span></footer>
       </section>
     </main>{notice && <div className="toast"><span>✓</span>{notice}</div>}
+    {scanOpen && <QrScanner onClose={() => setScanOpen(false)} onResult={handleScanResult}/>}
+    {tourIndex >= 0 && tourRect && <><div className="tour-spotlight" style={{ left: tourRect.left - 8, top: tourRect.top - 8, width: tourRect.width + 16, height: tourRect.height + 16 }} aria-hidden="true"/><div className="tour-card" style={{ left: Math.max(16, Math.min(tourRect.left, window.innerWidth - 360)), top: tourRect.bottom + 44 > window.innerHeight - 230 ? Math.max(16, tourRect.top - 250) : tourRect.bottom + 36 }} role="dialog" aria-label="Guided tour"><span className="tour-arrow" aria-hidden="true">▼</span><span className="tour-step-label">GUIDED TOUR · STEP {tourIndex + 1} OF {tourSteps.length}</span><h3>{tourSteps[tourIndex].title}</h3><p>{tourSteps[tourIndex].body}</p><div className="tour-dots">{tourSteps.map((_, i) => <span key={i} className={i === tourIndex ? 'active' : ''}/>)}</div><div className="tour-actions"><button type="button" className="tour-skip" onClick={() => goTourStep(-1)}>Skip tour</button><span className="tour-nav"><button type="button" className="tour-back" disabled={tourIndex === 0} onClick={() => goTourStep(tourIndex - 1)}>Back</button><button type="button" className="tour-next" onClick={() => goTourStep(tourIndex + 1)}>{tourIndex === tourSteps.length - 1 ? 'Finish' : 'Next →'}</button></span></div></div></>}
   </div>
 }
 
@@ -367,4 +483,11 @@ function StaffStep({ number, eyebrow, title, description, count, countLabel, ico
     <span className="staff-step-title">{title}</span><span className="staff-step-description">{description}</span>
     <span className="staff-step-footer"><span className="staff-step-count">{count}</span><span className="staff-step-count-label">{countLabel}</span><span className="staff-step-action">Open step <b>→</b></span></span>
   </button>
+}
+
+function SampleStagePanel({ title: heading, stocks, onMove }: { title: string; stocks: Stock[]; onMove: (stock: Stock, stage: Stage) => void }) {
+  return <section className="panel stock-panel sample-stage-panel">
+    <div className="panel-heading"><div><h2>{heading}</h2><p>Example stock records · Sample data</p></div><span className="load-total">{stocks.length} items</span></div>
+    <StockTable stocks={stocks} emptyTitle="No sample stock in this stage" emptyText="This sample uses example records to show the workspace layout." onMove={onMove} canMove={() => false}/>
+  </section>
 }

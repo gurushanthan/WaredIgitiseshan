@@ -6,7 +6,7 @@
   <title>How AI is changing warehouse forecasting and planning | WareDigitise</title>
   <meta name="description" content="See how AI improves warehouse forecasting, stock planning, anomaly detection and operational decision-making across modern supply chains.">
   <meta name="robots" content="index, follow">
-  <link rel="canonical" href="https://www.waredigitise.com/posts/ai-warehouse-forecasting.html">
+  <link rel="canonical" href="https://waredigitise.com/posts/ai-warehouse-forecasting.html">
   <style>
     body{font-family:Arial,sans-serif; color:#0f172a; background:#f8fafc; line-height:1.8; margin:0;}
     .wrap{max-width:840px; margin:0 auto; padding:32px 20px 80px;}
@@ -16,9 +16,31 @@
     .meta{color:#475569; font-size:0.95rem; margin-bottom:20px;}
     .article-box{background:#fff; border:1px solid #e2e8f0; border-radius:18px; padding:24px 28px; box-shadow:0 18px 40px -28px rgba(15,27,51,0.2);}
     a{color:#3454D1;}
+
+    .public-header{position:sticky;top:0;z-index:50;background:#f1f2fb;border-bottom:1px solid #d9deec;box-shadow:0 5px 18px -16px #182744}
+    .public-header-inner{position:relative;max-width:1200px;min-height:70px;margin:auto;padding:8px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .public-brand{flex:0 1 190px}.public-brand img{display:block;width:100%;height:auto}
+    .public-links{display:flex;align-items:center;gap:clamp(10px,1.5vw,20px);font:650 13px/1.3 Arial,sans-serif;white-space:nowrap}
+    .public-links a{color:#263653;text-decoration:none}.public-links a:hover{color:#4c4bc3}
+    .public-links .public-menu-demo,.public-mobile-demo{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border-radius:10px;background:#203a73;color:#fff;font-weight:750}
+    .public-mobile-demo,.public-menu-toggle{display:none}
+    .public-menu-toggle{width:42px;height:42px;border:1px solid #cbd4e5;border-radius:10px;background:#fff;color:#203a73;font-size:20px}
+    @media(max-width:1000px){.public-header-inner{min-height:64px;gap:9px}.public-brand{flex-basis:min(175px,calc(100vw - 185px))}.public-links{display:none}.public-mobile-demo{display:inline-flex;white-space:nowrap;font:750 12px Arial,sans-serif;text-decoration:none}.public-menu-toggle{display:block;flex:none}.public-links.public-links-open{position:absolute;top:100%;left:0;right:0;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:10px 20px 16px;background:#fff;border-bottom:1px solid #d9deec;box-shadow:0 18px 24px -22px #15264a}.public-links.public-links-open a{padding:11px 2px;border-bottom:1px solid #edf0f6}.public-links.public-links-open .public-menu-demo{justify-content:center;margin-top:10px;padding:0 14px;border:0}}
+      .public-footer{margin-top:54px;border-top:1px solid #e1e7ef;background:#f8fafc;color:#53647a;font:13px/1.5 Arial,sans-serif}.public-footer-inner{max-width:1120px;margin:auto;padding:22px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}.public-footer a{color:#244d9e;text-decoration:underline;text-underline-offset:2px}
   </style>
 </head>
 <body>
+  <header class="public-header">
+    <div class="public-header-inner">
+      <a class="public-brand" href="/index.html" aria-label="WareDigitise home"><img src="/assets/images/header-logo-horizontal.png" alt="WareDigitise"></a>
+      <nav class="public-links" id="public-page-links" aria-label="Main navigation">
+        <a href="/index.html#solution">Platform</a><a href="/index.html#features">Features</a><a href="/index.html#pricing">Pricing</a><a href="/blog.html">Blog</a><a href="/index.html#faq">FAQ</a><a href="/index.html#contact">Contact</a><a href="/app/">Sign in</a><a class="public-menu-demo" href="/?request-demo=1#demo-request-dialog">Book a demo</a>
+      </nav>
+      <a class="public-mobile-demo" href="/?request-demo=1#demo-request-dialog">Book a demo</a>
+      <button class="public-menu-toggle" type="button" aria-label="Open menu" aria-controls="public-page-links" aria-expanded="false">☰</button>
+    </div>
+  </header>
+
   <div class="wrap">
     <div class="eyebrow">AI</div>
     <h1>How AI is changing warehouse forecasting and planning</h1>
@@ -33,5 +55,19 @@
       <p><a href="/blog.html">← Back to blog</a></p>
     </div>
   </div>
+  <script>
+    const pageMenu = document.querySelector('.public-menu-toggle');
+    const pageLinks = document.getElementById('public-page-links');
+    pageMenu?.addEventListener('click', () => {
+      const open = pageLinks.classList.toggle('public-links-open');
+      pageMenu.setAttribute('aria-expanded', String(open));
+      pageMenu.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    });
+    pageLinks?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
+      pageLinks.classList.remove('public-links-open');
+      pageMenu?.setAttribute('aria-expanded', 'false');
+    }));
+  </script>
+  <footer class="public-footer"><div class="public-footer-inner"><span>WareDigitise</span><a href="/index.html#contact">Contact</a><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms</a><a href="mailto:info@waredigitise.com">info@waredigitise.com</a><span>Location: [Add business location]</span></div></footer>
 </body>
 </html>
