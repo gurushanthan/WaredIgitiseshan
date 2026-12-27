@@ -19,7 +19,7 @@ function workedMinutes(events: AttendanceEvent[], staffId: string) {
   return { minutes: Math.round(total / 60000), onClock }
 }
 
-export function StaffPins({ superAdmin, warehouses }: { superAdmin: boolean; warehouses: Warehouse[] }) {
+export function StaffPins({ superAdmin, warehouses, stepNumber = 3 }: { superAdmin: boolean; warehouses: Warehouse[]; stepNumber?: number }) {
   const [staff, setStaff] = useState<FloorStaff[]>([])
   const [events, setEvents] = useState<AttendanceEvent[]>([])
   const [name, setName] = useState('')
@@ -92,27 +92,27 @@ export function StaffPins({ superAdmin, warehouses }: { superAdmin: boolean; war
   }
 
   return <section className="people-card people-members-card">
-    <div className="people-card-heading members-heading"><span className="people-step-number">05</span><div><h3>Floor staff PINs &amp; attendance</h3><p>Create a 4-digit PIN per floor worker. First create ONE tablet username + password below and sign in once on the warehouse tablet (app link + ?staff=1). Workers then clock in/out there with their own name + 4-digit PIN. Lunch breaks are tracked separately, and only your warehouse’s signed-in tablet can see its staff.</p></div><span className="people-member-count">{staff.length} floor staff</span><span style={{display:'flex',gap:6}}><button type="button" className="button secondary" disabled={range==='today'} onClick={() => { setRange('today'); void load('today') }}>Today</button><button type="button" className="button secondary" disabled={range==='week'} onClick={() => { setRange('week'); void load('week') }}>This week</button></span>{!!events.length && <button type="button" className="button secondary" onClick={exportCsv}>Export attendance CSV</button>}</div>
-    <form className="people-inline-form" style={{ marginBottom: 14 }} onSubmit={event => void createTablet(event)}>
+    <div className="people-card-heading members-heading staff-pins-heading"><span className="people-step-number">{String(stepNumber).padStart(2, '0')}</span><div className="people-heading-text"><h3>Floor staff PINs &amp; attendance</h3><p>Create a 4-digit PIN per floor worker. First create ONE tablet username + password below, then open the time-clock link on the warehouse tablet and sign in once. Workers then clock in/out there with their own name + 4-digit PIN. Lunch breaks are tracked separately, and only your warehouse’s signed-in tablet can see its staff.</p></div><span className="people-member-count people-heading-meta">{staff.length} floor staff</span><span className="staff-pins-heading-actions"><span className="toggle-group staff-attendance-toggle" role="group" aria-label="Attendance range"><button type="button" className={'button secondary' + (range === 'today' ? ' is-active' : '')} aria-pressed={range === 'today'} onClick={() => { setRange('today'); void load('today') }}>Today</button><button type="button" className={'button secondary' + (range === 'week' ? ' is-active' : '')} aria-pressed={range === 'week'} onClick={() => { setRange('week'); void load('week') }}>This week</button></span>{!!events.length && <button type="button" className="button secondary" onClick={exportCsv}>Export attendance CSV</button>}</span></div>
+    <form className="people-inline-form staff-pins-tablet-form" onSubmit={event => void createTablet(event)}>
       {superAdmin && <label>Warehouse<select required value={warehouseId} onChange={event => setWarehouseId(event.target.value)}><option value="">Choose warehouse</option>{warehouses.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}</select></label>}
       <label>Tablet username<input required maxLength={50} value={tabletUsername} onChange={event => setTabletUsername(event.target.value)} placeholder="e.g. clock.leeds"/></label>
-      <label>Tablet password<input required type="password" minLength={12} maxLength={128} value={tabletPassword} onChange={event => setTabletPassword(event.target.value)} placeholder="At least 12 characters"/></label>
-      <button className="button secondary" disabled={busy || !tabletUsername.trim() || tabletPassword.length < 8 || (superAdmin && !warehouseId)}>{busy ? 'Creating…' : 'Create tablet login'}</button>
+      <label>Tablet password<input required type="password" minLength={12} maxLength={128} autoComplete="new-password" value={tabletPassword} onChange={event => setTabletPassword(event.target.value)} placeholder="At least 12 characters"/><small>At least 12 characters.</small></label>
+      <button className="button secondary" disabled={busy || !tabletUsername.trim() || tabletPassword.length < 12 || (superAdmin && !warehouseId)}>{busy ? 'Creating…' : 'Create tablet login'}</button>
     </form>
-    <p className="people-form-error" style={{ color: '#63778b', marginBottom: 12 }}>Tablet link: <code>{typeof window !== 'undefined' ? `${window.location.origin}/app/?staff=1` : '/app/?staff=1'}</code> — open it on the warehouse tablet and sign in with the username + password above (once per day; sessions last 24 hours).</p>
-    <form className="people-inline-form" onSubmit={event => void create(event)}>
+    <p className="people-form-info staff-pins-info"><a className="staff-clock-link" href={typeof window !== 'undefined' ? `${window.location.origin}/app/?staff=1` : '/app/?staff=1'}>Open the time-clock link</a> on the warehouse tablet and sign in with the username + password above (once per day; sessions last 24 hours).</p>
+    <form className="people-inline-form staff-pins-create-form" onSubmit={event => void create(event)}>
       {superAdmin && <label>Warehouse<select required value={warehouseId} onChange={event => setWarehouseId(event.target.value)}><option value="">Choose warehouse</option>{warehouses.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}</select></label>}
       <label>Staff name<input required maxLength={100} value={name} onChange={event => setName(event.target.value)} placeholder="e.g. Ramesh Kumar"/></label>
       <button className="button primary" disabled={busy || !name.trim() || (superAdmin && !warehouseId)}>{busy ? 'Creating…' : '＋ Create PIN'}</button>
     </form>
-    {newPin && <div className="credentials-receipt" style={{ marginTop: 14 }}><div className="credentials-receipt-heading"><span className="credentials-success">✓</span><div><h3>PIN for {newPin.name}: {newPin.pin}</h3><p>Shown only once. Write it down and give it to the staff member privately.</p></div><button type="button" className="close-receipt" aria-label="Hide PIN" onClick={() => setNewPin(null)}>×</button></div></div>}
+    {newPin && <div className="credentials-receipt staff-pin-receipt"><div className="credentials-receipt-heading"><span className="credentials-success">✓</span><div className="credentials-receipt-text"><h3>PIN for {newPin.name}: {newPin.pin}</h3><p>Shown only once. Write it down and give it to the staff member privately.</p></div><button type="button" className="close-receipt" aria-label="Hide PIN" onClick={() => setNewPin(null)}>×</button></div></div>}
     {(error || message) && <div className={error ? 'people-inline-message error' : 'people-inline-message'} role="status">{error || message}</div>}
     {!staff.length ? <div className="people-empty"><strong>No floor staff yet</strong><span>Create the tablet login above, sign in on the entrance tablet, and create a PIN for each worker.</span></div> :
-      <div className="people-account-list">{staff.map(member => { const worked = workedMinutes(events, member.id); return <article className="people-account-row" key={member.id}>
+      <div className="people-account-list">{staff.map(member => { const worked = workedMinutes(events, member.id); return <article className="people-account-row staff-pin-row" key={member.id}>
         <div className="people-member-identity"><span className="people-member-avatar">{member.name.split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase()}</span><span><strong>{member.name}</strong><small>{member.warehouse}</small><small>{range === 'week' ? 'This week' : 'Today'}: {Math.floor(worked.minutes / 60)}h {worked.minutes % 60}m worked{worked.onClock ? ' · on clock' : ''}</small></span></div>
         <span className={'people-status ' + (member.active ? 'active' : 'disabled')}>{member.active ? 'PIN active' : 'PIN off'}</span>
         <div className="people-member-actions"><button type="button" className="people-text-button" disabled={busy} onClick={() => void resetPin(member)}>Reset PIN</button><button type="button" className="people-text-button" disabled={busy} onClick={() => void toggle(member)}>{member.active ? 'Turn PIN off' : 'Turn PIN on'}</button></div>
       </article> })}</div>}
-    <p className="people-form-error" style={{ color: '#63778b', marginTop: 12 }}>Staff sign in with name + PIN only. Each tap (clock in, lunch out/in, clock out) is timestamped against that warehouse.</p>
+    <p className="people-form-info staff-pins-info">Staff sign in with name + PIN only. Each tap (clock in, lunch out/in, clock out) is timestamped against that warehouse.</p>
   </section>
 }

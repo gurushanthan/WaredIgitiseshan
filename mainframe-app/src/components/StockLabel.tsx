@@ -20,14 +20,14 @@ export function StockLabel({ line, index, details, printable, onPrint }: {
     netWeightKg: line.netWeightKg ?? null, totalItems: line.totalItems ?? null, reference: details.reference,
   })), [line, details, stockPosition])
   const path = matrix.flatMap((row, y) => row.flatMap((dark, x) => dark ? ['M' + x + ',' + y + 'h1v1h-1z'] : [])).join('')
-  return <article className={'stock-label ' + (printable ? 'printable' : '')}>
-    <div className="qr-code"><svg viewBox={'-4 -4 ' + (matrix.length + 8) + ' ' + (matrix.length + 8)} role="img" aria-label={'QR code for ' + line.stockNumber} shapeRendering="crispEdges">
-      <rect x="-4" y="-4" width={matrix.length + 8} height={matrix.length + 8} fill="white"/><path d={path} fill="#102d43"/>
+  return <article className={'stock-label stock-label-card ' + (printable ? 'printable' : '')}>
+    <div className="qr-code stock-label-qr"><svg viewBox={'-4 -4 ' + (matrix.length + 8) + ' ' + (matrix.length + 8)} role="img" aria-label={'QR code for ' + line.stockNumber} shapeRendering="crispEdges">
+      <rect x="-4" y="-4" width={matrix.length + 8} height={matrix.length + 8} fill="white"/><path d={path} fill="#000000"/>
     </svg></div>
     <div className="stock-label-info"><span className="label-overline">WAREDIGITISE · STOCK LABEL</span><strong className="stock-label-number">Stock {stockPosition}</strong><span className="stock-label-id">Tracking ID: {line.stockNumber}</span>
-      <span>{details.supplier}</span><b>{line.labelWeightKg.toLocaleString('en-GB',{maximumFractionDigits:2})} kg <small>{line.netWeightKg !== undefined ? 'NET' : 'GROSS'}</small></b>
-      {line.totalItems !== undefined && <span>{line.totalItems.toLocaleString('en-GB')} total items</span>}
-      {(details.code || details.productType) && <span>{[details.code, details.productType].filter(Boolean).join(' · ')}</span>}
-    </div><button type="button" className="print-label" onClick={onPrint}>Print label</button>
+      <span className="label-supplier">{details.supplier}</span><b className="label-weight">{line.labelWeightKg.toLocaleString('en-GB',{maximumFractionDigits:2})} kg <small>{line.netWeightKg !== undefined ? 'NET' : 'GROSS'}</small></b>
+      {line.totalItems !== undefined && <span className="label-meta">{line.totalItems.toLocaleString('en-GB')} {line.totalItems === 1 ? 'total item' : 'total items'}</span>}
+      {(details.code || details.productType) && <span className="label-meta">{[details.code, details.productType].filter(Boolean).join(' · ')}</span>}
+    </div><button type="button" className="button secondary print-label print-button print-button-secondary touch-target" aria-label={'Print label for Stock ' + stockPosition} onClick={onPrint}>Print label</button>
   </article>
 }
