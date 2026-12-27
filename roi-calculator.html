@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="/assets/images/header-logo-horizontal.png" type="image/png" />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://waredigitise.com/roi-calculator.html" />
+<meta property="og:title" content="Warehouse ROI Calculator | WareDigitise" />
+<meta property="og:description" content="Estimate the monthly cost of spreadsheet stock control and compare it with WareDigitise pricing." />
+<meta property="og:url" content="https://waredigitise.com/roi-calculator.html" />
+<meta property="og:image" content="https://waredigitise.com/assets/images/bg-warehouse-2.jpg" />
+<title>WareDigitise ROI Calculator — Cost of Spreadsheet Stock Control</title>
+<meta name="description" content="Estimate what searching, counting and stock errors cost your warehouse each month, and compare it with WareDigitise pricing at £12 per admin and £8 per floor user per month." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0b1f3a; --navy-2:#10294c; --blue:#1663d9; --blue-dark:#0f4fb0;
+    --sky:#dbe9fb; --sky-2:#eef4fd;
+    --bg:#eef2f8; --surface:#ffffff; --surface-2:#f5f8fd;
+    --ink:#12233d; --muted:#52657f; --line:#d7e1ef;
+    --good:#0c7a4d; --good-bg:#e6f5ee; --warn:#9a5b00; --warn-bg:#fdf1dc;
+    --bad:#b3261e; --bad-bg:#fdecea;
+    --radius:16px;
+    --shadow:0 10px 30px rgba(11,31,58,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#081426; --surface:#0e213f; --surface-2:#122a4f;
+      --ink:#eaf1fc; --muted:#a9bcd6; --line:#23406a;
+      --sky:#17345e; --sky-2:#122a4f;
+      --good:#4ade9e; --good-bg:#0d3325; --warn:#f5c26b; --warn-bg:#3a2c10;
+      --bad:#ff9d97; --bad-bg:#3d1714;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:16px; line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  h1,h2,h3{font-family:"Archivo",system-ui,sans-serif;line-height:1.12;margin:0}
+  a{color:var(--blue)}
+  button,input{font:inherit}
+  button,[role="button"],input{min-height:40px}
+  :focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:6px}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+  /* Header */
+  .topbar{background:var(--navy);color:#fff}
+  .topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:14px;padding-bottom:14px;flex-wrap:wrap}
+  .brand{font-family:"Archivo",sans-serif;font-weight:800;font-size:1.35rem;letter-spacing:-.01em;color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:10px;min-height:40px}
+  .brand .mark{width:30px;height:30px;border-radius:8px;background:var(--blue);display:grid;place-items:center;font-size:.95rem;flex:none}
+  .brand em{font-style:normal;color:#7fb0f2}
+  .topbar-meta{font-size:.9rem;color:#b9cdea;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .topbar-meta .dot{opacity:.5}
+
+  /* Hero */
+  .hero{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-2) 62%,#143a73 100%);color:#fff}
+  .hero .wrap{padding-top:44px;padding-bottom:40px}
+  .eyebrow{font-size:.85rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8fb8f5;margin:0 0 12px}
+  .hero h1{font-size:clamp(1.9rem,4.6vw,3.1rem);font-weight:800;letter-spacing:-.02em;max-width:20ch}
+  .hero h1 .hl{color:#7fb0f2}
+  .hero p.lede{max-width:62ch;color:#c9daf3;font-size:1.08rem;margin:16px 0 0}
+  .hero-stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+  .hero-stat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:12px 16px;min-width:150px}
+  .hero-stat b{display:block;font-family:"Archivo",sans-serif;font-size:1.25rem}
+  .hero-stat span{font-size:.85rem;color:#b9cdea}
+
+  /* Layout */
+  .calc{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:24px;padding-top:28px;padding-bottom:8px;align-items:start}
+  @media (max-width:900px){.calc{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .inputs{padding:24px}
+  .inputs h2{font-size:1.3rem;font-weight:700}
+  .inputs .sub{color:var(--muted);margin:6px 0 0;font-size:.95rem}
+  .presets{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 4px}
+  .preset{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:600;cursor:pointer}
+  .preset:hover{border-color:var(--blue);color:var(--blue)}
+  .preset[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+  .preset-note{font-size:.85rem;color:var(--muted);margin:8px 0 0}
+
+  fieldset{border:0;border-top:1px solid var(--line);margin:22px 0 0;padding:20px 0 0;min-width:0}
+  legend{font-family:"Archivo",sans-serif;font-weight:700;font-size:1.02rem;padding:0;float:left;width:100%;margin-bottom:4px}
+  legend .step{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;font-size:.82rem;margin-right:8px;vertical-align:-5px}
+  .group-note{clear:both;color:var(--muted);font-size:.9rem;margin:0 0 14px}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+  @media (max-width:520px){.grid{grid-template-columns:minmax(0,1fr)}}
+  .field{min-width:0}
+  .field label{display:block;font-weight:600;font-size:.93rem;margin-bottom:6px;overflow-wrap:break-word}
+  .field .hint{font-weight:400;color:var(--muted);font-size:.83rem;display:block;margin-top:2px}
+  .input-row{display:flex;align-items:stretch}
+  .input-row .prefix,.input-row .suffix{display:grid;place-items:center;padding:0 12px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);font-weight:600}
+  .input-row .prefix{border-right:0;border-radius:10px 0 0 10px}
+  .input-row .suffix{border-left:0;border-radius:0 10px 10px 0;font-size:.88rem}
+  .input-row input{width:100%;min-width:0;padding:10px 12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;font-variant-numeric:tabular-nums}
+  .input-row .prefix + input{border-radius:0 10px 10px 0}
+  .input-row input.has-suffix{border-radius:10px 0 0 10px}
+  .input-row .prefix + input.has-suffix{border-radius:0}
+
+  .recovery{margin-top:6px;clear:both}
+  .recovery-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .recovery-head label{font-weight:600;font-size:.93rem}
+  .recovery-value{font-family:"Archivo",sans-serif;font-weight:800;font-size:1.5rem;color:var(--blue)}
+  input[type="range"]{width:100%;accent-color:var(--blue);height:40px;margin:2px 0 0;cursor:pointer}
+  .range-scale{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted)}
+  .assumption{background:var(--warn-bg);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);border-radius:10px;padding:10px 14px;font-size:.9rem;margin-top:12px}
+  .reset-row{margin-top:22px;display:flex;gap:10px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:12px 20px;font-weight:700;text-decoration:none;cursor:pointer;border:1px solid transparent;min-height:44px}
+  .btn-primary{background:var(--blue);color:#fff}
+  .btn-primary:hover{background:var(--blue-dark)}
+  .btn-ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+  .btn-ghost:hover{border-color:var(--blue);color:var(--blue)}
+  .btn-light{background:#fff;color:var(--navy)}
+  .btn-outline-light{background:transparent;border-color:rgba(255,255,255,.45);color:#fff}
+
+  /* Results */
+  .results{position:sticky;top:20px;overflow:hidden}
+  @media (max-width:900px){.results{position:static}}
+  .results-head{background:var(--navy);color:#fff;padding:22px 24px}
+  .results-head h2{font-size:1.15rem;font-weight:700;color:#b9cdea;letter-spacing:.02em}
+  .net-label{font-size:.92rem;color:#b9cdea;margin-top:14px}
+  .net-value{font-family:"Archivo",sans-serif;font-weight:800;font-size:clamp(2.4rem,6vw,3.4rem);letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
+  .net-value .per{font-size:1.05rem;font-weight:600;color:#b9cdea}
+  .net-sub{color:#c9daf3;margin:8px 0 0;font-size:.97rem}
+  .verdict{margin:16px 0 0;border-radius:10px;padding:12px 14px;font-size:.95rem;font-weight:600}
+  .verdict.good{background:rgba(46,204,143,.16);border:1px solid rgba(46,204,143,.45);color:#a7ecc9}
+  .verdict.bad{background:rgba(255,120,110,.14);border:1px solid rgba(255,120,110,.45);color:#ffc4bf}
+  .results-body{padding:20px 24px 24px}
+  .compare{margin-bottom:20px}
+  .compare-row{margin-bottom:12px}
+  .compare-row .c-head{display:flex;justify-content:space-between;gap:12px;font-size:.92rem;margin-bottom:5px}
+  .compare-row .c-head b{font-variant-numeric:tabular-nums}
+  .bar{height:16px;border-radius:8px;background:var(--sky-2);overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:8px;transition:width .35s ease}
+  .bar .fill-waste{background:#c0392b}
+  .bar .fill-rec{background:var(--blue)}
+  .bar .fill-price{background:var(--navy)}
+  @media (prefers-color-scheme: dark){.bar .fill-price{background:#7fb0f2}}
+  @media (prefers-reduced-motion: reduce){.bar i{transition:none}html{scroll-behavior:auto}}
+
+  .rows{border-top:1px solid var(--line)}
+  .row{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:.97rem}
+  .row .r-label{color:var(--muted)}
+  .row .r-label small{display:block;font-size:.82rem}
+  .row .r-value{font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+  .row.total .r-label{color:var(--ink);font-weight:700}
+  .row.total .r-value{color:var(--blue);font-size:1.05rem}
+  .formula{font-size:.86rem;color:var(--muted);margin:14px 0 0}
+  .formula code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem;background:var(--surface-2);padding:1px 5px;border-radius:5px}
+
+  /* Sections */
+  section.block{padding:34px 0 6px}
+  section.block h2{font-size:clamp(1.4rem,3vw,1.8rem);font-weight:800;letter-spacing:-.01em}
+  section.block .lede{color:var(--muted);max-width:70ch;margin:10px 0 0}
+  .two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:20px}
+  @media (max-width:820px){.two-col{grid-template-columns:minmax(0,1fr)}}
+  .panel{padding:22px 24px;min-width:0}
+  .panel h3{font-size:1.08rem;font-weight:700;margin-bottom:10px}
+  .panel p,.panel li{color:var(--muted);font-size:.96rem}
+  .panel ul{margin:0;padding-left:20px}
+  .panel li{margin-bottom:8px}
+  .panel li b,.panel p b{color:var(--ink)}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{text-align:right;padding:10px 8px;border-bottom:1px solid var(--line);font-size:.95rem}
+  th:first-child,td:first-child{text-align:left}
+  thead th{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.05em}
+  tbody tr.current td{background:var(--sky-2);font-weight:700}
+  .neg{color:var(--bad);font-weight:700}
+  .pos{color:var(--good);font-weight:700}
+
+  .proposal{margin-top:20px;padding:22px 24px}
+  .proposal pre{
+    white-space:pre-wrap;word-break:break-word;background:var(--surface-2);border:1px solid var(--line);
+    border-radius:12px;padding:16px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:.88rem;line-height:1.6;color:var(--ink);margin:14px 0 16px;max-height:340px;overflow:auto;
+  }
+  .copy-status{font-size:.9rem;color:var(--good);font-weight:600;margin-left:10px}
+
+  .cta{background:linear-gradient(135deg,var(--navy),#143a73);color:#fff;border-radius:var(--radius);padding:32px 28px;margin:38px 0 8px}
+  .cta h2{font-size:clamp(1.5rem,3.4vw,2.1rem);font-weight:800;letter-spacing:-.01em;max-width:24ch}
+  .cta p{color:#c9daf3;max-width:64ch;margin:12px 0 0}
+  .cta-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+  .cta .fine{font-size:.86rem;color:#9db9dd;margin-top:16px}
+
+  footer{padding:28px 0 40px;color:var(--muted);font-size:.9rem}
+  footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:20px}
+  footer a{color:var(--muted);display:inline-flex;align-items:center;min-height:36px}
+
+  @media print{
+    .topbar,.hero .hero-stats,.presets,.preset-note,.reset-row,.cta-actions,.copy-row{display:none}
+    body{background:#fff}
+    .card{box-shadow:none}
+    .calc{grid-template-columns:1fr}
+    .results{position:static}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true">W</span><span>Ware<em>Digitise</em></span></a>
+    <div class="topbar-meta"><span>For independent UK warehouses</span><span class="dot" aria-hidden="true">·</span><span>Liverpool, UK</span></div>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <p class="eyebrow">ROI calculator</p>
+    <h1>What is paper-and-spreadsheet stock control <span class="hl">costing you each month?</span></h1>
+    <p class="lede">Put in your own numbers — time spent searching and counting, stock errors, team size — and compare the cost with WareDigitise at £12 per admin and £8 per floor user per month. Every assumption is yours to change, and the workings are shown in full.</p>
+    <div class="hero-stats">
+      <div class="hero-stat"><b>£12</b><span>per admin / month</span></div>
+      <div class="hero-stat"><b>£8</b><span>per floor user / month</span></div>
+      <div class="hero-stat"><b>£72/month</b><span>example: 2 admins + 6 floor users</span></div>
+      <div class="hero-stat"><b>15 minutes</b><span>free demo, no obligation</span></div>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="calc">
+
+    <!-- Inputs -->
+    <div class="card inputs">
+      <h2>Your numbers</h2>
+      <p class="sub">Start from an example, then adjust to match your site. Results update as you type.</p>
+
+      <div class="presets" role="group" aria-label="Example scenarios">
+        <button type="button" class="preset" data-preset="small" aria-pressed="false">Smaller team</button>
+        <button type="button" class="preset" data-preset="example" aria-pressed="true">Example site</button>
+        <button type="button" class="preset" data-preset="busy" aria-pressed="false">Busy site</button>
+      </div>
+      <p class="preset-note">Examples only — illustrative starting points, not customer data. Replace them with your own figures.</p>
+
+      <form id="calc-form" novalidate>
+        <fieldset>
+          <legend><span class="step" aria-hidden="true">1</span>Time lost searching &amp; counting</legend>
+          <p class="group-note">Hours your team spends hunting for stock, recounting, and checking spreadsheets against the shelves.</p>
+          <div class="grid">
+            <div class="field">
+              <label for="staff">Staff who search / count</label>
+              <div class="input-row"><input id="staff" type="number" inputmode="decimal" min="0" step="1" value="6"></div>
+            </div>
+            <div class="field">
+              <label for="hours">Hours each per week</label>
+              <div class="input-row"><input id="hours" class="has-suffix" type="number" inputmode="decimal" min="0" step="0.5" value="2"><span class="suffix">hrs</span></div>
+            </div>
+            <div class="field">
+              <label for="rate">Loaded hourly cost
+                <span class="hint">Wage plus employer NI, pension and overheads — not just the hourly wage.</span>
+              </label>
+              <div class="input-row"><span class="prefix">£</span><input id="rate" class="has-suffix" type="number" inputmode="decimal" min="0" step="0.5" value="15"><span class="suffix">/ hr</span></div>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend><span class="step" aria-hidden="true">2</span>Cost of stock errors</legend>
+          <p class="group-note">Wrong picks, short shipments, credits, re-deliveries, expedited couriers and write-offs caused by inaccurate stock records.</p>
+          <div class="grid">
+            <div class="field">
+              <label for="errors">Stock errors per month</label>
+              <div class="input-row"><input id="errors" type="number" inputmode="decimal" min="0" step="1" value="8"></div>
+            </div>
+            <div class="field">
+              <label for="errorCost">Average cost per error
+                <span class="hint">Include re-picking, credits, carriage and admin time.</span>
+              </label>
+              <div class="input-row"><span class="prefix">£</span><input id="errorCost" type="number" inputmode="decimal" min="0" step="5" value="60"></div>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend><span class="step" aria-hidden="true">3</span>Your WareDigitise price</legend>
+          <p class="group-note">Admins manage stock, locations and reporting. Floor users receive, pick and dispatch with QR labels. Hardware (labels, printer, devices) is separate — enter a one-off figure if you have a quote.</p>
+          <div class="grid">
+            <div class="field">
+              <label for="admins">Admins — £12/month each</label>
+              <div class="input-row"><input id="admins" type="number" inputmode="decimal" min="0" step="1" value="2"></div>
+            </div>
+            <div class="field">
+              <label for="floor">Floor users — £8/month each</label>
+              <div class="input-row"><input id="floor" type="number" inputmode="decimal" min="0" step="1" value="6"></div>
+            </div>
+            <div class="field">
+              <label for="hardware">One-off hardware cost
+                <span class="hint">Optional. Leave at £0 if unknown — hardware is priced separately.</span>
+              </label>
+              <div class="input-row"><span class="prefix">£</span><input id="hardware" type="number" inputmode="decimal" min="0" step="10" value="0"></div>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend><span class="step" aria-hidden="true">4</span>How much of that waste could you recover?</legend>
+          <div class="recovery">
+            <div class="recovery-head">
+              <label for="recovery">Recovery assumption</label>
+              <span class="recovery-value" id="recovery-value">50%</span>
+            </div>
+            <input id="recovery" type="range" min="0" max="100" step="5" value="50" aria-describedby="recovery-note">
+            <div class="range-scale" aria-hidden="true"><span>0% — no improvement</span><span>100% — waste eliminated</span></div>
+            <p class="assumption" id="recovery-note"><strong>This is your assumption, not a guarantee.</strong> We default to 50% so the example stays conservative. Drag it down to 25% and see whether the numbers still work — if they do, the case is robust.</p>
+          </div>
+        </fieldset>
+
+        <div class="reset-row">
+          <button type="button" class="btn btn-ghost" id="reset">Reset to example</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Results -->
+    <div class="card results" aria-label="Results">
+      <div class="results-head">
+        <h2>Your monthly result</h2>
+        <div class="net-label" id="net-label">Estimated net benefit after WareDigitise</div>
+        <div class="net-value" aria-live="polite"><span id="net-value">£558</span> <span class="per">/ month</span></div>
+        <p class="net-sub" id="net-sub">Recovering 50% of £1,260 of monthly waste, less £72/month for WareDigitise.</p>
+        <p class="verdict good" id="verdict">On these numbers, WareDigitise pays for itself many times over — and it only needs to recover 5.7% of the waste to break even.</p>
+      </div>
+
+      <div class="results-body">
+        <div class="compare" aria-hidden="true">
+          <div class="compare-row">
+            <div class="c-head"><span>Monthly waste today</span><b id="bar-waste-value">£1,260</b></div>
+            <div class="bar"><i class="fill-waste" id="bar-waste" style="width:100%"></i></div>
+          </div>
+          <div class="compare-row">
+            <div class="c-head"><span>Recoverable at <span id="bar-rec-pct">50%</span></span><b id="bar-rec-value">£630</b></div>
+            <div class="bar"><i class="fill-rec" id="bar-rec" style="width:50%"></i></div>
+          </div>
+          <div class="compare-row">
+            <div class="c-head"><span>WareDigitise price</span><b id="bar-price-value">£72</b></div>
+            <div class="bar"><i class="fill-price" id="bar-price" style="width:5.7%"></i></div>
+          </div>
+        </div>
+
+        <div class="rows">
+          <div class="row"><span class="r-label">Searching &amp; counting time<small id="time-detail">6 staff × 2 hrs/week × 52 ÷ 12 × £15/hr</small></span><span class="r-value" id="r-time">£780</span></div>
+          <div class="row"><span class="r-label">Stock errors<small id="error-detail">8 errors × £60 average cost</small></span><span class="r-value" id="r-errors">£480</span></div>
+          <div class="row total"><span class="r-label">Total monthly waste</span><span class="r-value" id="r-total">£1,260</span></div>
+          <div class="row"><span class="r-label">Recoverable waste<small id="rec-detail">At your 50% assumption</small></span><span class="r-value" id="r-rec">£630</span></div>
+          <div class="row"><span class="r-label">WareDigitise price<small id="price-detail">2 admins × £12 + 6 floor users × £8</small></span><span class="r-value" id="r-price">£72</span></div>
+          <div class="row total"><span class="r-label">Net monthly benefit</span><span class="r-value" id="r-net">£558</span></div>
+          <div class="row"><span class="r-label">Return on price<small>Recoverable waste ÷ monthly price</small></span><span class="r-value" id="r-multiple">8.75×</span></div>
+          <div class="row"><span class="r-label">Break-even recovery<small>Share of waste you must recover to cover the price</small></span><span class="r-value" id="r-breakeven">5.7%</span></div>
+          <div class="row"><span class="r-label">Hardware payback<small id="hw-detail">No hardware cost entered</small></span><span class="r-value" id="r-hw">—</span></div>
+          <div class="row"><span class="r-label">First-year net<small>12 × monthly net, less one-off hardware</small></span><span class="r-value" id="r-annual">£6,696</span></div>
+        </div>
+
+        <p class="formula">Workings: time cost = <code>staff × hours/week × 52 ÷ 12 × loaded hourly cost</code>; error cost = <code>errors × cost per error</code>; price = <code>admins × £12 + floor users × £8</code>. Hardware payback uses an average month of 30.4 days. Figures are estimates from your inputs, rounded to the nearest pound.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sensitivity + honesty -->
+  <section class="block" aria-labelledby="sensitivity-h">
+    <h2 id="sensitivity-h">Test it at a lower recovery rate</h2>
+    <p class="lede">A good investment case should survive pessimistic assumptions. Here is the same site at three recovery rates — your current slider setting is highlighted in the results above.</p>
+    <div class="two-col">
+      <div class="card panel">
+        <h3>Sensitivity: net benefit per month</h3>
+        <table>
+          <thead><tr><th scope="col">Recovery</th><th scope="col">Recovered</th><th scope="col">Less price</th><th scope="col">Net / month</th></tr></thead>
+          <tbody id="sensitivity-body"></tbody>
+        </table>
+        <p style="margin:12px 0 0">If the net stays positive at 25%, you do not need optimistic assumptions for WareDigitise to pay — the break-even row above shows exactly how little improvement covers the price.</p>
+      </div>
+      <div class="card panel">
+        <h3>What this calculator does — and doesn't — claim</h3>
+        <ul>
+          <li><b>Your inputs, your estimate.</b> Nothing here is measured from your warehouse; the quality of the result depends on the figures you enter.</li>
+          <li><b>Recovery is an assumption, not a promise.</b> QR-labelled receiving, live locations and dispatch tracking remove the causes of searching and mispicks, but the actual saving depends on your operation and adoption.</li>
+          <li><b>Time saved is only money saved</b> if it is redeployed to useful work or avoids overtime and extra hires.</li>
+          <li><b>Hardware is separate.</b> Labels, printer and devices are not in the £12/£8 monthly price; add a one-off figure above to see payback.</li>
+          <li><b>VAT and terms to confirm</b> on your quote — pricing shown is the standard monthly rate per user.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Proposal summary -->
+  <section class="block" aria-labelledby="proposal-h">
+    <h2 id="proposal-h">Take these numbers into the conversation</h2>
+    <p class="lede">A one-page summary of the current calculation, ready to paste into an email, proposal or board note. It states the assumptions alongside the result, so whoever reads it can challenge the inputs rather than the arithmetic.</p>
+    <div class="card proposal">
+      <pre id="summary" tabindex="0" aria-label="Proposal summary text"></pre>
+      <div class="copy-row">
+        <button type="button" class="btn btn-primary" id="copy">Copy summary</button>
+        <span class="copy-status" id="copy-status" role="status"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <div class="cta">
+    <h2>See it on your own stock, in 15 minutes</h2>
+    <p>Book a free 15-minute demo and we will walk through QR receiving, live stock locations and dispatch tracking against the way your site actually works. Bring the numbers from this page — we will happily be judged against them.</p>
+    <div class="cta-actions">
+      <a class="btn btn-light" href="/?request-demo=1#demo-request-dialog">Book a free 15-minute demo</a>
+      <a class="btn btn-outline-light" href="https://waredigitise.com/app/?sample=1" target="_blank" rel="noopener">Try the sample app</a>
+    </div>
+    <p class="fine">WareDigitise · Liverpool, UK · info@waredigitise.com · £12 per admin and £8 per floor user per month, hardware separate. Confirm VAT and terms on your quote.</p>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© WareDigitise, Liverpool, UK. Estimates only — based on the figures you enter; recovery rate is an assumption, not a guarantee.</span>
+    <span><a href="/">Home</a> · <a href="/posts/replace-warehouse-spreadsheets.html">Replace warehouse spreadsheets</a> · <a href="/blog.html">Blog</a> · <a href="/#pricing">Pricing</a> · <a href="mailto:info@waredigitise.com">info@waredigitise.com</a></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var ADMIN_PRICE = 12, FLOOR_PRICE = 8;
+
+  var PRESETS = {
+    small:   { staff:3,  hours:1.5, rate:14, errors:4,  errorCost:45, admins:1, floor:3,  hardware:0, recovery:50 },
+    example: { staff:6,  hours:2,   rate:15, errors:8,  errorCost:60, admins:2, floor:6,  hardware:0, recovery:50 },
+    busy:    { staff:12, hours:3,   rate:16, errors:18, errorCost:75, admins:3, floor:12, hardware:0, recovery:50 }
+  };
+  var FIELDS = ["staff","hours","rate","errors","errorCost","admins","floor","hardware","recovery"];
+
+  function el(id){ return document.getElementById(id); }
+  function num(id){
+    var v = parseFloat(el(id).value);
+    if (!isFinite(v) || v < 0) return 0;
+    return v;
+  }
+  function money(v){
+    var sign = v < 0 ? "−" : "";
+    return sign + "£" + Math.abs(Math.round(v)).toLocaleString("en-GB");
+  }
+  function plain(v){
+    return (Math.round(v * 100) / 100).toString().replace(/\.0+$/,"").replace(/(\.\d)0$/,"$1");
+  }
+
+  function calculate(i){
+    var timeCost  = i.staff * i.hours * 52 / 12 * i.rate;
+    var errorCost = i.errors * i.errorCost;
+    var totalWaste = timeCost + errorCost;
+    var recoverable = totalWaste * (i.recovery / 100);
+    var price = i.admins * ADMIN_PRICE + i.floor * FLOOR_PRICE;
+    var net = recoverable - price;
+    var multiple = price > 0 ? recoverable / price : null;
+    var breakEven = totalWaste > 0 ? (price / totalWaste) * 100 : null;
+    var hwDays = null;
+    if (i.hardware > 0 && net > 0) hwDays = i.hardware / (net / (365 / 12));
+    var annual = net * 12 - i.hardware;
+    return { timeCost:timeCost, errorCost:errorCost, totalWaste:totalWaste,
+             recoverable:recoverable, price:price, net:net, multiple:multiple,
+             breakEven:breakEven, hwDays:hwDays, annual:annual };
+  }
+
+  function readInputs(){
+    var i = {};
+    FIELDS.forEach(function(f){ i[f] = num(f); });
+    if (i.recovery > 100) i.recovery = 100;
+    return i;
+  }
+
+  function sensitivity(i, r){
+    var rows = [25, 50, 75].map(function(pct){
+      var rec = r.totalWaste * pct / 100;
+      var net = rec - r.price;
+      var cls = net >= 0 ? "pos" : "neg";
+      var current = Math.round(i.recovery) === pct ? ' class="current"' : "";
+      return "<tr" + current + "><td>" + pct + "%</td><td>" + money(rec) + "</td><td>" +
+             money(r.price) + "</td><td class=\"" + cls + "\">" + money(net) + "</td></tr>";
+    });
+    el("sensitivity-body").innerHTML = rows.join("");
+  }
+
+  function summaryText(i, r){
+    var lines = [];
+    lines.push("WareDigitise ROI estimate — cost of paper/spreadsheet stock control");
+    lines.push("");
+    lines.push("Current monthly waste (your figures):");
+    lines.push("• Searching & counting: " + plain(i.staff) + " staff × " + plain(i.hours) +
+               " hrs/week × 52 ÷ 12 × £" + plain(i.rate) + "/hr loaded = " + money(r.timeCost) + "/month");
+    lines.push("• Stock errors: " + plain(i.errors) + " × £" + plain(i.errorCost) +
+               " average cost = " + money(r.errorCost) + "/month");
+    lines.push("• Total waste: " + money(r.totalWaste) + "/month (" + money(r.totalWaste * 12) + "/year)");
+    lines.push("");
+    lines.push("WareDigitise price: " + plain(i.admins) + " admins × £12 + " + plain(i.floor) +
+               " floor users × £8 = " + money(r.price) + "/month" +
+               (i.hardware > 0 ? ", plus " + money(i.hardware) + " one-off hardware." : ". Hardware separate."));
+    lines.push("");
+    lines.push("At an assumed " + plain(i.recovery) + "% recovery of that waste (assumption, not a guarantee):");
+    lines.push("• Recoverable: " + money(r.recoverable) + "/month");
+    lines.push("• Net benefit: " + money(r.net) + "/month" +
+               (r.multiple !== null ? " (" + r.multiple.toFixed(2) + "× the monthly price)" : ""));
+    lines.push("• First-year net" + (i.hardware > 0 ? " after hardware" : "") + ": " + money(r.annual));
+    if (r.breakEven !== null) lines.push("• Break-even: recovering just " + r.breakEven.toFixed(1) + "% of the waste covers the price");
+    if (r.hwDays !== null) lines.push("• Hardware payback: about " + Math.ceil(r.hwDays) + " days at this net benefit");
+    lines.push("");
+    lines.push("Next step: free 15-minute demo — info@waredigitise.com · Sample app: https://waredigitise.com/app/?sample=1");
+    lines.push("WareDigitise, Liverpool, UK. Confirm VAT and terms on your quote.");
+    return lines.join("\n");
+  }
+
+  function render(){
+    var i = readInputs();
+    var r = calculate(i);
+
+    el("recovery-value").textContent = plain(i.recovery) + "%";
+
+    el("net-value").textContent = money(r.net);
+    el("net-label").textContent = r.net >= 0
+      ? "Estimated net benefit after WareDigitise"
+      : "Estimated shortfall after WareDigitise";
+    el("net-sub").textContent = "Recovering " + plain(i.recovery) + "% of " + money(r.totalWaste) +
+      " of monthly waste, less " + money(r.price) + "/month for WareDigitise.";
+
+    var verdict = el("verdict");
+    if (r.totalWaste <= 0) {
+      verdict.className = "verdict bad";
+      verdict.textContent = "Enter your searching time or error costs above — with no waste entered, there is nothing for WareDigitise to recover, so the price cannot pay for itself on these numbers.";
+    } else if (r.net > 0) {
+      verdict.className = "verdict good";
+      verdict.textContent = "On these numbers, WareDigitise pays for itself" +
+        (r.multiple !== null && r.multiple >= 2 ? " several times over" : "") +
+        " — it only needs to recover " + r.breakEven.toFixed(1) + "% of the waste to break even.";
+    } else if (r.net === 0) {
+      verdict.className = "verdict bad";
+      verdict.textContent = "Exactly break-even on these numbers. Any recovery above " +
+        plain(i.recovery) + "% puts you ahead; below it, WareDigitise does not pay for itself yet.";
+    } else {
+      verdict.className = "verdict bad";
+      verdict.textContent = "Honest answer: on these numbers, WareDigitise does not pay for itself yet. " +
+        (r.breakEven !== null && r.breakEven <= 100
+          ? "You would need to recover " + r.breakEven.toFixed(1) + "% of the waste to break even — check whether your time and error figures are understated, or talk to us about a smaller starting team."
+          : "Even eliminating all of this waste would not cover the price — check your inputs, or talk to us about whether a smaller starting team makes sense.");
+    }
+
+    var maxBar = Math.max(r.totalWaste, r.recoverable, r.price, 1);
+    el("bar-waste").style.width = (r.totalWaste / maxBar * 100) + "%";
+    el("bar-rec").style.width = (r.recoverable / maxBar * 100) + "%";
+    el("bar-price").style.width = (r.price / maxBar * 100) + "%";
+    el("bar-waste-value").textContent = money(r.totalWaste);
+    el("bar-rec-value").textContent = money(r.recoverable);
+    el("bar-rec-pct").textContent = plain(i.recovery) + "%";
+    el("bar-price-value").textContent = money(r.price);
+
+    el("time-detail").textContent = plain(i.staff) + " staff × " + plain(i.hours) +
+      " hrs/week × 52 ÷ 12 × £" + plain(i.rate) + "/hr";
+    el("error-detail").textContent = plain(i.errors) + " errors × £" + plain(i.errorCost) + " average cost";
+    el("rec-detail").textContent = "At your " + plain(i.recovery) + "% assumption";
+    el("price-detail").textContent = plain(i.admins) + " admins × £12 + " + plain(i.floor) + " floor users × £8";
+
+    el("r-time").textContent = money(r.timeCost);
+    el("r-errors").textContent = money(r.errorCost);
+    el("r-total").textContent = money(r.totalWaste);
+    el("r-rec").textContent = money(r.recoverable);
+    el("r-price").textContent = money(r.price);
+    el("r-net").textContent = money(r.net);
+    el("r-multiple").textContent = r.multiple === null ? "—" : r.multiple.toFixed(2) + "×";
+    el("r-breakeven").textContent = r.breakEven === null ? "—"
+      : (r.breakEven > 100 ? "Over 100%" : r.breakEven.toFixed(1) + "%");
+    if (i.hardware <= 0) {
+      el("r-hw").textContent = "—";
+      el("hw-detail").textContent = "No hardware cost entered";
+    } else if (r.hwDays === null) {
+      el("r-hw").textContent = "Not on these numbers";
+      el("hw-detail").textContent = money(i.hardware) + " one-off, but no monthly net benefit";
+    } else {
+      el("r-hw").textContent = "≈ " + Math.ceil(r.hwDays) + " days";
+      el("hw-detail").textContent = money(i.hardware) + " one-off ÷ monthly net benefit";
+    }
+    el("r-annual").textContent = money(r.annual);
+
+    sensitivity(i, r);
+    el("summary").textContent = summaryText(i, r);
+  }
+
+  function applyPreset(name){
+    var p = PRESETS[name];
+    if (!p) return;
+    FIELDS.forEach(function(f){ el(f).value = p[f]; });
+    document.querySelectorAll(".preset").forEach(function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-preset") === name ? "true" : "false");
+    });
+    render();
+  }
+
+  FIELDS.forEach(function(f){
+    el(f).addEventListener("input", function(){
+      document.querySelectorAll(".preset").forEach(function(b){ b.setAttribute("aria-pressed","false"); });
+      render();
+    });
+  });
+  document.querySelectorAll(".preset").forEach(function(b){
+    b.addEventListener("click", function(){ applyPreset(b.getAttribute("data-preset")); });
+  });
+  el("reset").addEventListener("click", function(){ applyPreset("example"); });
+  el("calc-form").addEventListener("submit", function(e){ e.preventDefault(); });
+
+  el("copy").addEventListener("click", function(){
+    var text = el("summary").textContent;
+    var status = el("copy-status");
+    function done(){ status.textContent = "Copied — paste it into your email or proposal."; }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch (e) { status.textContent = "Select the text above and copy it manually."; }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else { fallback(); }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
