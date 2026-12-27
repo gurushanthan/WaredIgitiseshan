@@ -6,6 +6,10 @@ import { StockTable } from './StockTable'
 type ProductLine = { key: string; name: string; weight: string; totalItems: string; note: string }
 const blankProduct = (): ProductLine => ({ key: crypto.randomUUID(), name: '', weight: '', totalItems: '', note: '' })
 const weight = (value: number) => value.toLocaleString('en-GB', { maximumFractionDigits: 2 })
+const plural = (count: number, singular: string, pluralForm: string) => count + ' ' + (count === 1 ? singular : pluralForm)
+// API run stage 'In Process' is displayed with the locked stage name 'Processing'.
+const runStageLabel = (stage: ProcessingRun['stage']): Stage => stage === 'In Process' ? 'Processing' : stage
+const stageBadgeClass = (stage: Stage) => 'stage-badge stage-' + stage.toLowerCase().replaceAll(' ', '-')
 
 export function ProcessingDesk({ loads, stocks, runs, query, onRefresh, onMove, onOpenReceiving }: {
   loads: Load[]
@@ -23,10 +27,12 @@ export function ProcessingDesk({ loads, stocks, runs, query, onRefresh, onMove, 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [search, setSearch] = useState('')
 
+  const receivedLoadCount = useMemo(() => loads.filter(load => load.stocks.some(stock => stock.stage === 'Received')).length, [loads])
   const availableLoads = useMemo(() => loads
     .map(load => ({ ...load, receivedStocks: load.stocks.filter(stock => stock.stage === 'Received') }))
-    .filter(load => load.receivedStocks.length > 0 && (load.supplier + ' ' + load.reference + ' ' + load.code + ' ' + load.productType + ' ' + load.category + ' ' + load.warehouse).toLowerCase().includes(query.toLowerCase())), [loads, query])
+    .filter(load => load.receivedStocks.length > 0 && (load.supplier + ' ' + load.reference + ' ' + load.code + ' ' + load.productType + ' ' + load.category + ' ' + load.warehouse).toLowerCase().includes(query.toLowerCase()) && (load.supplier + ' ' + load.reference + ' ' + load.code + ' ' + load.productType + ' ' + load.category + ' ' + load.warehouse).toLowerCase().includes(search.trim().toLowerCase())), [loads, query, search])
   const selectedStocks = useMemo(() => loads.flatMap(load => load.stocks.filter(stock => selectedIds.includes(stock.id)).map(stock => ({ ...stock, load }))), [loads, selectedIds])
   const selectedWarehouses = [...new Set(selectedStocks.map(item => item.load.warehouseId))]
   const selectedWarehouse = selectedWarehouses[0]
@@ -64,7 +70,7 @@ export function ProcessingDesk({ loads, stocks, runs, query, onRefresh, onMove, 
       await apiRequest('/api/processing', { method: 'POST', body: JSON.stringify({ stockIds: selectedIds, products: products.map(item => ({ name: item.name.trim(), weightKg: Number(item.weight), totalItems: item.totalItems ? Number(item.totalItems) : null, note: item.note.trim() })) }) })
       await onRefresh()
       setSelectedIds([]); setExpandedLoads([]); setProducts([blankProduct()])
-      setMessage('Processing batch saved. The selected stock is now in process.')
+      setMessage('Processing batch saved. The selected stock is now at the Processing stage.')
     } catch (cause) { setError((cause as Error).message) } finally { setBusy(false) }
   }
 
@@ -74,19 +80,39 @@ export function ProcessingDesk({ loads, stocks, runs, query, onRefresh, onMove, 
     try {
       const result = await apiRequest<{ readyCount: number }>('/api/processing/' + encodeURIComponent(run.id) + '/complete', { method: 'POST' })
       await onRefresh()
-      setMessage(`${result.readyCount} stock items from this batch are ready to dispatch.`)
+      setMessage(plural(result.readyCount, 'stock item', 'stock items') + ' from this batch ' + (result.readyCount === 1 ? 'is' : 'are') + ' now Ready to dispatch.')
     } catch (cause) { setError((cause as Error).message) } finally { setBusy(false) }
   }
 
   const linkedStockIds = new Set(runs.flatMap(run => run.stocks.map(stock => stock.id)))
   const legacyProcessing = stocks.filter(stock => stock.stage === 'Processing' && !linkedStockIds.has(stock.id))
 
+  const stageCount = (stage: Stage) => stocks.filter(stock => stock.stage === stage).length
+  const nextStep = !selectedIds.length
+    ? 'Next step: select Received stock in step 01.'
+    : productWeightExceedsInput
+      ? 'Next step: reduce the product weight in step 03 so it does not exceed the selected stock weight.'
+      : !productLinesValid
+        ? 'Next step: add a product name and weight for every line in step 03.'
+        : 'Next step: submit the batch in step 03 to move the selected stock to Processing.'
+
   return <div className="processing-page">
-    <section className="processing-desk"><div className="desk-heading"><div className="desk-heading-icon processing-heading-icon"><Icon name="processing" size={23}/></div><div><h2>Process stock</h2><p>Select received stock, review its weight, and record the products made.</p></div></div>
+    <section className="processing-desk"><div className="desk-heading"><div className="desk-heading-icon processing-heading-icon"><Icon name="processing" size={23}/></div><div className="panel-heading-copy"><h2 className="panel-title">Processing</h2><p className="panel-intro">Select Received stock, review its weight, and record the products made. Finished batches move to Ready to dispatch.</p></div></div>
+      <div className="desk-summary desk-summary-strip" aria-label="Stock by stage">
+        <span className="desk-summary-card desk-summary-item"><strong className="desk-summary-count">{stageCount('Received')}</strong><span className="desk-summary-label"><span className={stageBadgeClass('Received')}><i aria-hidden="true"/>Received</span></span></span>
+        <span className="desk-summary-card desk-summary-item"><strong className="desk-summary-count">{stageCount('Processing')}</strong><span className="desk-summary-label"><span className={stageBadgeClass('Processing')}><i aria-hidden="true"/>Processing</span></span></span>
+        <span className="desk-summary-card desk-summary-item"><strong className="desk-summary-count">{stageCount('Ready to dispatch')}</strong><span className="desk-summary-label"><span className={stageBadgeClass('Ready to dispatch')}><i aria-hidden="true"/>Ready to dispatch</span></span></span>
+        <span className="desk-summary-card desk-summary-item"><strong className="desk-summary-count">{selectedIds.length}</strong><span className="desk-summary-label">Selected for this batch</span></span>
+      </div>
+      <div className="desk-toolbar">
+        <label className="desk-toolbar-search"><Icon name="search" size={16}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search Received loads by supplier, product, reference…" aria-label="Search Received loads to process"/></label>
+        {search && <button type="button" className="button secondary desk-toolbar-clear touch-target" onClick={() => setSearch('')}>Clear search</button>}
+        <p className="desk-next-step" role="status">{nextStep}</p>
+      </div>
       <div className="three-card-layout processing-three-card-layout">
-        <section className="receive-card processing-select-card"><div className="receive-card-title"><span className="section-number">01</span><div><h3>Select loads or stock</h3><p>Choose a whole load or individual stock items.</p></div><span className="processing-step-total">{availableLoads.length} loads</span></div>
+        <section className="receive-card processing-select-card"><div className="receive-card-title"><span className="section-number">01</span><div><h3>Select loads or stock</h3><p>Choose a whole load or individual stock items.</p></div><span className="processing-step-total">{plural(availableLoads.length, 'load', 'loads')}</span></div>
           <div className="processing-available-list">
-            {!availableLoads.length ? <div className="processing-empty"><Icon name="receiving" size={20}/><strong>No received stock available</strong><span>Receive a delivery first — it will appear here ready to process.</span>{onOpenReceiving && <button type="button" className="button primary desk-empty-action" onClick={onOpenReceiving}>Go to Receiving →</button>}</div> : availableLoads.map(load => {
+            {!availableLoads.length ? <div className="processing-empty empty-state"><Icon name="receiving" size={20}/>{receivedLoadCount > 0 ? <><strong>No Received loads match your search</strong><span>Clear the search to see all Received stock waiting for Processing.</span>{search && <button type="button" className="button secondary desk-empty-action touch-target" onClick={() => setSearch('')}>Clear search</button>}</> : <><strong>No Received stock available</strong><span>Receive a delivery first — it will appear here at the Received stage, ready for Processing.</span>{onOpenReceiving && <button type="button" className="button primary desk-empty-action touch-target" onClick={onOpenReceiving}>Go to Receiving →</button>}</>}</div> : availableLoads.map(load => {
               const receivedIds = load.receivedStocks.map(stock => stock.id)
               const selectedCount = receivedIds.filter(id => selectedIds.includes(id)).length
               const allSelected = selectedCount === receivedIds.length
@@ -94,16 +120,16 @@ export function ProcessingDesk({ loads, stocks, runs, query, onRefresh, onMove, 
               const net = load.receivedStocks.reduce((sum, stock) => sum + (stock.net_weight ?? 0), 0)
               const hasNet = load.receivedStocks.some(stock => stock.net_weight !== null)
               const expanded = expandedLoads.includes(load.id)
-              return <article className={'processing-load-option ' + (selectedCount ? 'selected' : '') + (warehouseBlocked ? ' warehouse-blocked' : '')} key={load.id}>
+              return <article className={'processing-load-option is-actionable ' + (selectedCount ? 'selected ' : '') + (warehouseBlocked ? 'warehouse-blocked row-muted' : '')} key={load.id}>
                 <div className="processing-load-option-main">
                   <input type="checkbox" aria-label={'Select all received stock in ' + load.reference} checked={allSelected} ref={input => { if (input) input.indeterminate = selectedCount > 0 && !allSelected }} disabled={warehouseBlocked} onChange={() => toggleLoad(load)}/>
-                  <button type="button" className="processing-load-copy" disabled={warehouseBlocked} onClick={() => toggleExpanded(load.id, expandedLoads, setExpandedLoads)}>
+                  <button type="button" className={'processing-load-copy touch-target ' + (warehouseBlocked ? 'action-muted' : '')} disabled={warehouseBlocked} aria-expanded={expanded} onClick={() => toggleExpanded(load.id, expandedLoads, setExpandedLoads)}>
                     <strong>{load.supplier}</strong><span>{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(load.receivedAt))}</span>
                   </button>
                   <span className="processing-load-net">{hasNet ? <><strong>{weight(net)} kg</strong><small>net</small></> : <small>Net not recorded</small>}</span>
-                  <button type="button" className="processing-load-expand" aria-expanded={expanded} aria-label={(expanded ? 'Hide' : 'Show') + ' stock details for ' + load.reference} onClick={() => toggleExpanded(load.id, expandedLoads, setExpandedLoads)}>{expanded ? '⌃' : '⌄'}</button>
+                  <button type="button" className="processing-load-expand chevron-button touch-target" aria-expanded={expanded} aria-label={(expanded ? 'Hide' : 'Show') + ' stock details for ' + load.reference} onClick={() => toggleExpanded(load.id, expandedLoads, setExpandedLoads)}>{expanded ? '⌃' : '⌄'}</button>
                 </div>
-                {warehouseBlocked && <small className="processing-warehouse-lock">This batch is already using another warehouse.</small>}
+                {warehouseBlocked && <small className="processing-warehouse-lock action-muted">This batch is already using another warehouse, so this load cannot be added.</small>}
                 {expanded && <div className="processing-load-stock-list">{load.receivedStocks.map(stock => <label className="processing-stock-choice" key={stock.id}><input type="checkbox" checked={selectedIds.includes(stock.id)} disabled={warehouseBlocked} onChange={() => toggleId(stock.id)}/><strong>{stock.stock_number || stock.id}</strong><span>{stock.net_weight === null ? 'Net not recorded' : weight(stock.net_weight) + ' kg net'}</span></label>)}</div>}
               </article>
             })}
@@ -111,7 +137,7 @@ export function ProcessingDesk({ loads, stocks, runs, query, onRefresh, onMove, 
         </section>
 
         <section className="receive-card processing-selected-card"><div className="receive-card-title"><span className="section-number section-number-green">02</span><div><h3>Selected loads &amp; stocks</h3><p>Review the chosen delivery and stock details.</p></div></div>
-          <div className="processing-selection-summary"><div><strong>{new Set(selectedStocks.map(item => item.load.id)).size}</strong><span>Total loads</span></div><div><strong>{selectedStocks.length}</strong><span>Total stocks</span></div><div><strong>{weight(selectedNet)} kg</strong><span>{selectedNetLabel}</span>{selectedNetCount !== selectedStocks.length && <small>{selectedNetCount} of {selectedStocks.length} items recorded</small>}</div></div>
+          <div className="processing-selection-summary"><div><strong>{new Set(selectedStocks.map(item => item.load.id)).size}</strong><span>{selectedStocks.length && new Set(selectedStocks.map(item => item.load.id)).size === 1 ? 'Total load' : 'Total loads'}</span></div><div><strong>{selectedStocks.length}</strong><span>{selectedStocks.length === 1 ? 'Total stock item' : 'Total stock items'}</span></div><div><strong>{weight(selectedNet)} kg</strong><span>{selectedNetLabel}</span>{selectedNetCount !== selectedStocks.length && <small>{selectedNetCount} of {selectedStocks.length} items recorded</small>}</div></div>
           {!selectedStocks.length ? <div className="processing-selection-empty">Choose a load or stock in card 01. Its details will appear here.</div> : <div className="processing-picked-loads">{[...new Map(selectedStocks.map(item => [item.load.id, item.load])).values()].map(load => {
             const items = selectedStocks.filter(item => item.load.id === load.id).sort((a, b) => a.position - b.position)
             const recordedNet = items.reduce((sum, item) => sum + (item.net_weight ?? 0), 0)
@@ -134,18 +160,19 @@ export function ProcessingDesk({ loads, stocks, runs, query, onRefresh, onMove, 
               <div className={productWeightExceedsInput ? 'over' : 'remaining'}><span>{productWeightExceedsInput ? 'Over selected weight' : 'Weight remaining'}</span><strong>{weight(Math.abs(remainingProductWeight))} kg</strong><small>{productWeightExceedsInput ? 'Reduce product weight before submitting' : selectedStocks.length ? 'Available to assign to products' : 'Select stock to calculate'}</small></div>
             </div>
             {(error||message)&&<p className={error?'processing-feedback error':'processing-feedback'} role={error?'alert':'status'}>{error||message}</p>}
-            <button className="button primary processing-submit" disabled={busy||!selectedIds.length||!productLinesValid||productWeightExceedsInput}>{busy?'Saving processing batch…':'Submit processing batch →'}</button>
+            <button type="submit" className="button primary processing-submit touch-target" disabled={busy||!selectedIds.length||!productLinesValid||productWeightExceedsInput}>{busy?'Saving processing batch…':'Submit processing batch →'}</button>
           </form>
         </section>
       </div>
     </section>
 
-    {runs.length>0&&<section className="panel processing-batches-panel"><div className="panel-heading"><div><h2>Processing batches</h2><p>Review recorded products and move finished batches to dispatch.</p></div><span className="load-total">{runs.length} batches</span></div><div className="processing-batch-list">{runs.map(run=>{
+    {runs.length>0&&<section className="panel processing-batches-panel"><div className="panel-heading"><div className="panel-heading-copy"><h2 className="panel-title">Processing batches</h2><p className="panel-intro">Review recorded products and move finished batches to Ready to dispatch.</p></div><span className="load-total">{plural(runs.length, 'batch', 'batches')}</span></div><div className="processing-batch-list">{runs.map(run=>{
       const expanded=expandedBatches.includes('run:'+run.id)
       const gross=run.stocks.reduce((sum,item)=>sum+item.grossWeightKg,0)
-      return <article className="processing-batch" key={run.id}><div className="processing-batch-summary"><button type="button" className="processing-batch-toggle" aria-expanded={expanded} onClick={()=>toggleExpanded('run:'+run.id,expandedBatches,setExpandedBatches)}><span className="processing-selected-chevron">{expanded?'⌄':'›'}</span><span className="processing-batch-id">{run.id}</span><span><strong>{run.warehouse}</strong><small>{new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(run.createdAt))} · {run.createdBy}</small></span></button><span className={'processing-batch-status '+(run.stage==='In Process'?'active':'ready')}>{run.stage}</span><span className="processing-batch-count">{run.stocks.length} stocks<br/>{weight(gross)} kg</span>{run.stage==='In Process'&&<button type="button" className="button primary processing-complete-button" disabled={busy} onClick={()=>void completeBatch(run)}>Mark ready for dispatch →</button>}</div>{expanded&&<div className="processing-batch-details"><div><strong>Selected stock</strong><span>{run.stocks.map(item=>`${item.id} · ${item.supplier} / ${item.reference}`).join('  |  ')}</span></div><div className="processing-output-list"><strong>Processed products</strong>{run.products.map(product=><span key={product.id}>{product.name} <b>{weight(product.weightKg)} kg Net</b>{product.totalItems !== null && <em>{product.totalItems.toLocaleString('en-GB')} total items</em>}{product.note&&<small>{product.note}</small>}</span>)}</div></div>}</article>
+      const runStage = runStageLabel(run.stage)
+      return <article className={'processing-batch ' + (run.stage === 'In Process' ? 'is-actionable' : 'is-completed row-muted')} key={run.id}><div className="processing-batch-summary"><button type="button" className="processing-batch-toggle" aria-expanded={expanded} onClick={()=>toggleExpanded('run:'+run.id,expandedBatches,setExpandedBatches)}><span className={'processing-selected-chevron load-chevron chevron-button ' + (expanded ? 'is-open' : '')} aria-hidden="true">{expanded?'⌃':'⌄'}</span><span className="processing-batch-id">{run.id}</span><span><strong>{run.warehouse}</strong><small>{new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(run.createdAt))} · {run.createdBy}</small></span></button><span className={'processing-batch-status ' + stageBadgeClass(runStage)}><i aria-hidden="true"/>{runStage}</span><span className="processing-batch-count">{plural(run.stocks.length, 'stock item', 'stock items')}<br/>{weight(gross)} kg</span>{run.stage==='In Process' ? <button type="button" className="button primary processing-complete-button action-button touch-target" disabled={busy} onClick={()=>void completeBatch(run)}>Mark ready to dispatch →</button> : <span className="action-muted processing-batch-action">{runStage}</span>}</div>{expanded&&<div className="processing-batch-details"><div><strong>Selected stock</strong><span>{run.stocks.map(item=>`${item.id} · ${item.supplier} / ${item.reference}`).join('  |  ')}</span></div><div className="processing-output-list"><strong>Processed products</strong>{run.products.map(product=><span key={product.id}>{product.name} <b>{weight(product.weightKg)} kg Net</b>{product.totalItems !== null && <em>{plural(product.totalItems, 'total item', 'total items')}</em>}{product.note&&<small>{product.note}</small>}</span>)}</div></div>}</article>
     })}</div></section>}
 
-    {legacyProcessing.length>0&&<section className="panel stock-panel"><div className="panel-heading"><div><h2>Individual processing stock</h2><p>Existing stock records not grouped into a processing batch.</p></div><span className="load-total">{legacyProcessing.length} items</span></div><StockTable stocks={legacyProcessing} emptyTitle="No individual stock" emptyText="New batches appear above." onMove={onMove}/></section>}
+    {legacyProcessing.length>0&&<section className="panel stock-panel"><div className="panel-heading"><div className="panel-heading-copy"><h2 className="panel-title">Individual Processing stock</h2><p className="panel-intro">Existing stock records at the Processing stage that are not grouped into a batch.</p></div><span className="load-total">{plural(legacyProcessing.length, 'stock item', 'stock items')}</span></div><StockTable stocks={legacyProcessing} emptyTitle="No individual stock" emptyText="New batches appear above." onMove={onMove}/></section>}
   </div>
 }
