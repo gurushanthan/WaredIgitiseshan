@@ -1,14 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { parseQrText, type ScanPayload } from './qrPayload'
 
-export type ScanPayload = { stockNumber?: string; stockPosition?: number; supplier?: string; reference?: string; productType?: string }
-
-export function parseQrText(text: string): ScanPayload {
-  try {
-    const parsed = JSON.parse(text) as ScanPayload
-    if (parsed && typeof parsed === 'object' && (parsed.stockNumber || parsed.reference || parsed.supplier)) return parsed
-  } catch { /* plain text code */ }
-  return { stockNumber: text.trim() }
-}
+export type { ScanPayload }
 
 export function QrScanner({ onClose, onResult }: { onClose: () => void; onResult: (payload: ScanPayload) => void }) {
   const videoRef = useRef<HTMLVideoElement | null>(null)

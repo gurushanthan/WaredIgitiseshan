@@ -1,1 +1,5 @@
 .wrangler/
+docs/*prospect*.csv
+docs/outreach-*.csv
+lighthouse-report*.json
+_site/

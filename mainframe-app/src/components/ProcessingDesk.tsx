@@ -104,7 +104,7 @@ export function ProcessingDesk({ loads, stocks, runs, query, onRefresh, onMove, 
                   <button type="button" className="processing-load-expand" aria-expanded={expanded} aria-label={(expanded ? 'Hide' : 'Show') + ' stock details for ' + load.reference} onClick={() => toggleExpanded(load.id, expandedLoads, setExpandedLoads)}>{expanded ? '⌃' : '⌄'}</button>
                 </div>
                 {warehouseBlocked && <small className="processing-warehouse-lock">This batch is already using another warehouse.</small>}
-                {expanded && <div className="processing-load-stock-list">{load.receivedStocks.map(stock => <label className="processing-stock-choice" key={stock.id}><input type="checkbox" checked={selectedIds.includes(stock.id)} disabled={warehouseBlocked} onChange={() => toggleId(stock.id)}/><strong>{stock.id}</strong><span>{stock.net_weight === null ? 'Net not recorded' : weight(stock.net_weight) + ' kg net'}</span></label>)}</div>}
+                {expanded && <div className="processing-load-stock-list">{load.receivedStocks.map(stock => <label className="processing-stock-choice" key={stock.id}><input type="checkbox" checked={selectedIds.includes(stock.id)} disabled={warehouseBlocked} onChange={() => toggleId(stock.id)}/><strong>{stock.stock_number || stock.id}</strong><span>{stock.net_weight === null ? 'Net not recorded' : weight(stock.net_weight) + ' kg net'}</span></label>)}</div>}
               </article>
             })}
           </div>

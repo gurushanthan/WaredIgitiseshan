@@ -154,6 +154,26 @@ body,.app-shell{font-size:15px;color:#172842}
 .auth-submit:hover{transform:translateY(-1px);box-shadow:0 16px 32px #2f6fe040;filter:none}
 .auth-error{border-radius:10px}
 
+/* Auth accessibility and feedback additions */
+.auth-card h1:focus{outline:3px solid #3479e855;outline-offset:3px;border-radius:6px}
+.auth-form .auth-field{display:grid;gap:7px}
+.auth-form .auth-field>label{display:block;font-size:13px;font-weight:700;color:#263f58}
+.auth-form .auth-field small{font-size:12px;line-height:1.5;color:#60758b}
+.auth-form input[aria-invalid="true"]{border-color:#c0453e}
+.auth-success{padding:11px 12px;border:1px solid #a9d8bd;border-radius:10px;background:#ecf8f0;color:#17603c;font-size:13px;font-weight:650;margin:0 0 15px}
+.auth-password-field{position:relative;display:block}
+.auth-password-field input{width:100%;padding-right:74px}
+.auth-password-toggle{position:absolute;top:50%;right:6px;transform:translateY(-50%);border:0;border-radius:7px;background:transparent;color:#2456c9;font-size:13px;font-weight:750;cursor:pointer;padding:8px 10px}
+.auth-password-toggle:hover{background:#eef4fb;text-decoration:underline}
+.auth-recovery-links{font-size:14px}
+.auth-recovery-links button{font-size:14px;padding:8px 10px}
+.auth-invitation-details{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;padding:12px 14px;border:1px solid #dce7ef;border-radius:10px;background:#f5f9fc;font-size:13px}
+.auth-invitation-details span{color:#60758b;font-weight:650}
+.auth-invitation-details strong{color:#263f58;text-align:right;overflow-wrap:anywhere}
+.auth-legal{margin-top:14px;text-align:center;color:#8aa0b4;font-size:12px}
+.auth-legal a{color:#315fc5;font-weight:700;text-decoration:none}
+.auth-legal a:hover{text-decoration:underline}
+
 /* Getting-started workflow guide */
 .getting-started{padding:20px 22px;margin-bottom:22px;background:linear-gradient(135deg,#f4f9ff,#f2fbf8);border-color:#d9e7f3}
 .getting-started-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:16px}
@@ -961,3 +981,13 @@ body,.app-shell{font-size:15px;color:#172842}
 .desk-empty-action{margin-top:10px}
 .dispatch-select-hint{margin:0;color:#63778b;font-size:12px;line-height:1.45}
 @media(max-width:700px){.getting-started-steps{grid-template-columns:1fr}.saved-labels-heading{align-items:flex-start;flex-direction:column}}
+
+/* Account & security */
+.account-settings{display:grid;gap:18px}
+.account-form{display:grid;gap:10px;max-width:560px;padding-top:14px;border-top:1px solid var(--border,#dbe4ec)}
+.account-form h3{margin:0}
+.account-form label{display:grid;gap:6px;font-size:13px;font-weight:650}
+.account-form input{padding:10px 12px;border:1px solid #c4d2df;border-radius:8px;font:inherit}
+.account-actions{display:flex;gap:10px;flex-wrap:wrap}
+.account-danger{border-top-color:#e5b4b4}
+.audit-list{margin:0;padding-left:18px;display:grid;gap:6px;font-size:13px}

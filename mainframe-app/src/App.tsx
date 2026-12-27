@@ -13,12 +13,13 @@ import { StaffClock } from './components/StaffClock'
 import { QrScanner, type ScanPayload } from './components/QrScanner'
 import { ProcessingDesk } from './components/ProcessingDesk'
 import { DispatchDesk } from './components/DispatchDesk'
+import { AccountSettings } from './components/AccountSettings'
 
 type DraftLine = LabelLine
 type Details = LabelDetails
 type Invitation = { name: string; email: string; role: Exclude<Role, 'super_admin'>; warehouse: string }
 const nav = [{ id: 'overview', label: 'Overview', icon: 'overview' }, { id: 'staff', label: 'Staff App', icon: 'box' }, { id: 'inventory', label: 'Inventory', icon: 'inventory' }]
-const title: Record<string, string> = { overview: 'Overview', staff: 'Staff App', receiving: 'Receiving', processing: 'Processing', dispatch: 'Dispatch', inventory: 'Inventory', team: 'People & access' }
+const title: Record<string, string> = { overview: 'Overview', staff: 'Staff App', receiving: 'Receiving', processing: 'Processing', dispatch: 'Dispatch', inventory: 'Inventory', team: 'People & access', account: 'Account & security' }
 const initials = (name: string) => name.split(/\s+/).map(value => value[0]).join('').slice(0, 2).toUpperCase()
 
 const sampleUser: User = { id: 'sample-user', name: 'Sample User', username: 'sample-user', email: 'sample@example.test', role: 'staff', warehouseId: 'sample-warehouse', pageAccess: ['overview', 'receiving', 'processing', 'dispatch', 'inventory'] }
@@ -154,7 +155,7 @@ export default function App() {
     return () => { clearTimeout(timer); window.removeEventListener('afterprint', reset) }
   }, [printTarget])
 
-  const signIn = async (endpoint: string, payload: Record<string, string>) => {
+  const signIn = async (endpoint: string, payload: Record<string, string | undefined>) => {
     setBusy(true); setAuthError('')
     try {
       await apiRequest(endpoint, { method: 'POST', body: JSON.stringify(payload) })
@@ -162,14 +163,14 @@ export default function App() {
     } catch (error) { setAuthError((error as Error).message) } finally { setBusy(false) }
   }
 
-  const scopedStocks = useMemo(() => stocks.filter(stock => (page === 'dispatch' ? stock.stage === 'Ready to dispatch' : true) && (stock.id + ' ' + stock.productType + ' ' + stock.code + ' ' + stock.category + ' ' + stock.supplier + ' ' + stock.reference + ' ' + stock.warehouse).toLowerCase().includes(query.toLowerCase())), [stocks, page, query])
+  const scopedStocks = useMemo(() => stocks.filter(stock => (page === 'dispatch' ? stock.stage === 'Ready to dispatch' : true) && ((stock.stockNumber || stock.id) + ' ' + stock.productType + ' ' + stock.code + ' ' + stock.category + ' ' + stock.supplier + ' ' + stock.reference + ' ' + stock.warehouse).toLowerCase().includes(query.toLowerCase())), [stocks, page, query])
   const stageCount = (stage: Stage) => stocks.filter(stock => stock.stage === stage).length
   const move = async (stock: Stock, stage: Stage) => {
     if (sampleWorkspaceRoute) return
     try {
       await apiRequest('/api/stocks/' + encodeURIComponent(stock.id) + '/stage', { method: 'PATCH', body: JSON.stringify({ stage }) })
       await refresh(warehouseId)
-      setNotice(stock.id + ' moved to ' + stage.toLowerCase())
+      setNotice((stock.stockNumber || stock.id) + ' moved to ' + stage.toLowerCase())
     } catch (error) { setNotice((error as Error).message) }
   }
   const saveLoad = async () => {
@@ -197,7 +198,7 @@ export default function App() {
       ? stocks.filter(stock => stock.reference === payload.reference && (!payload.stockPosition || stock.position === payload.stockPosition))
       : payload.supplier
         ? stocks.filter(stock => stock.supplier === payload.supplier && (!payload.stockPosition || stock.position === payload.stockPosition))
-        : stocks.filter(stock => stock.id === payload.stockNumber)
+        : stocks.filter(stock => (stock.stockNumber || stock.id) === payload.stockNumber)
     setPage('inventory')
     if (payload.reference) setQuery(payload.reference)
     else if (payload.supplier) setQuery(payload.supplier)
@@ -278,7 +279,7 @@ export default function App() {
     try { await apiRequest('/api/auth/logout', { method: 'POST' }) } finally { setUser(null); setData(null); setStocks([]); setLoads([]) }
   }
   const exportCsv = () => {
-    const rows = [['Stock number', 'Product', 'Code', 'Category', 'Supplier', 'Reference', 'Warehouse', 'Gross kg', 'Package kg', 'Net kg', 'Stage'], ...scopedStocks.map(stock => [stock.id, stock.productType, stock.code, stock.category, stock.supplier, stock.reference, stock.warehouse, String(stock.grossWeightKg), String(stock.packageWeightKg ?? ''), String(stock.netWeightKg ?? ''), stock.stage])]
+    const rows = [['Stock number', 'Product', 'Code', 'Category', 'Supplier', 'Reference', 'Warehouse', 'Gross kg', 'Package kg', 'Net kg', 'Stage'], ...scopedStocks.map(stock => [stock.stockNumber || stock.id, stock.productType, stock.code, stock.category, stock.supplier, stock.reference, stock.warehouse, String(stock.grossWeightKg), String(stock.packageWeightKg ?? ''), String(stock.netWeightKg ?? ''), stock.stage])]
     const content = rows.map(row => row.map(value => '"' + value.replaceAll('"', '""') + '"').join(',')).join('\r\n')
     const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' })); link.download = 'waredigitise-stock.csv'; link.click(); URL.revokeObjectURL(link.href)
   }
@@ -286,7 +287,7 @@ export default function App() {
   if (new URLSearchParams(window.location.search).has('staff')) return <StaffClock/>
   if (!status) return <main className="auth-screen"><section className="auth-card">Loading your workspace…</section></main>
   if (!user || !data) return <AuthScreen setupRequired={status.setupRequired && !token} setupKeyRequired={Boolean(status.setupKeyRequired)} invitation={invitation} error={authError} busy={busy}
-    onLogin={(identifier, password) => void signIn('/api/auth/login', { login: identifier, password })}
+    onLogin={(identifier, password, mfaCode) => void signIn('/api/auth/login', { login: identifier, password, mfaCode })}
     onSetup={async (name, email, password, setupKey) => {
       const result = await apiRequest<{ message: string; developmentLink?: string | null }>('/api/auth/setup', { method:'POST', body:JSON.stringify({name,email,password,setupKey}) })
       setStatus({ setupRequired: false })
@@ -363,10 +364,11 @@ export default function App() {
         return <button key={item.id} onClick={() => setPage(item.id)} className={(page === item.id || (item.id === 'staff' && inStaffWorkflow)) ? 'active' : ''}><span className="nav-icon"><Icon name={item.icon}/></span><span className="nav-label">{item.label}</span>{item.id === 'staff' && staffQueue > 0 && <span className="nav-count">{staffQueue}</span>}</button>
       })}</nav>
       {canManage && <><div className="side-label manage-label">MANAGE</div><nav className="side-nav"><button onClick={() => setPage('team')} className={page === 'team' ? 'active' : ''}><span className="nav-icon"><Icon name="users"/></span><span className="nav-label">People & access</span></button></nav></>}
+      {!sampleWorkspaceRoute && <nav className="side-nav"><button onClick={() => setPage('account')} className={page === 'account' ? 'active' : ''}><span className="nav-icon"><Icon name="help"/></span><span className="nav-label">Account &amp; security</span></button></nav>}
       <div className="sidebar-bottom"><div className="profile-row"><span className="avatar avatar-navy">{initials(user.name)}</span><span className="profile-name"><strong>{user.name}</strong><small>{sampleWorkspaceRoute ? 'sample account' : user.role.replaceAll('_', ' ')}</small></span>{!sampleWorkspaceRoute && <button className="more-button" onClick={() => void logout()} aria-label="Sign out">↗</button>}</div></div>
     </aside>
-    <main className="main-area"><header className="topbar"><div className="breadcrumbs"><span>{['receiving', 'processing', 'dispatch'].includes(page) ? 'Staff App' : 'Workspace'}</span><b>/</b><strong>{title[page]}</strong></div><div className="top-actions"><label className="table-search global-search"><Icon name="search"/><input id="global-search" placeholder="Search stock, supplier, reference" value={query} onChange={event => setQuery(event.target.value)}/></label><button type="button" className="button secondary" onClick={() => setScanOpen(true)}>▦ Scan QR</button>{sampleWorkspaceRoute ? <><span className="sample-readonly-chip">Sample data · read only</span><a className="button secondary" href={`${marketingUrl}?request-demo=1#demo-request-dialog`}>Book a demo</a><a className="button primary" href={appSignupUrl}>Create workspace</a></> : <button className="top-profile" onClick={() => void logout()}><span className="avatar avatar-purple">{initials(user.name)}</span><span><strong>{user.name}</strong><small>{user.role.replaceAll('_', ' ')}</small></span><span>Sign out</span></button>}</div></header>
-      <section className="content">{sampleWorkspaceRoute && <div className="sample-preview-note" role="status"><strong>Sample workspace</strong><span>Example records only. Changes are not saved.</span></div>}{['receiving', 'processing', 'dispatch'].includes(page) && canOpenStaffApp && <button className="staff-back-link" onClick={() => setPage('staff')}>← Back</button>}{!['receiving', 'processing', 'dispatch'].includes(page) && <div className={'page-heading page-' + page}><div><h1>{title[page]}</h1><p>{page === 'overview' ? 'Current stock position and work moving through ' + currentWarehouse + '.' : page === 'staff' ? 'Follow the numbered steps to receive, process, and dispatch warehouse stock.' : page === 'team' ? 'Manage accounts and warehouse access.' : 'See stock records and move them through their next stage.'}</p></div><div className="heading-actions">{(page === 'inventory' || page === 'overview') && <button className="button secondary" onClick={exportCsv}>Export CSV</button>}{canOpenPage('receiving') && !['receiving', 'team', 'staff'].includes(page) && <button className="button primary" onClick={() => setPage('receiving')}>＋ Receive stock</button>}</div></div>}
+    <main className="main-area"><header className="topbar"><div className="breadcrumbs"><span>{['receiving', 'processing', 'dispatch'].includes(page) ? 'Staff App' : 'Workspace'}</span><b>/</b><strong>{title[page]}</strong></div><div className="top-actions"><label className="table-search global-search"><Icon name="search"/><input id="global-search" placeholder="Search stock" value={query} onChange={event => setQuery(event.target.value)}/></label><button type="button" className="button secondary" onClick={() => setScanOpen(true)}>▦ Scan QR</button>{sampleWorkspaceRoute ? <><span className="sample-readonly-chip">Sample data · read only</span><a className="button secondary" href={`${marketingUrl}?request-demo=1#demo-request-dialog`}>Book a demo</a><a className="button primary" href={appSignupUrl}>Create workspace</a></> : <button className="top-profile" onClick={() => void logout()}><span className="avatar avatar-purple">{initials(user.name)}</span><span><strong>{user.name}</strong><small>{user.role.replaceAll('_', ' ')}</small></span><span>Sign out</span></button>}</div></header>
+      <section className="content">{sampleWorkspaceRoute && <div className="sample-preview-note" role="status"><strong>Sample workspace</strong><span>Example records only. Changes are not saved.</span></div>}{['receiving', 'processing', 'dispatch'].includes(page) && canOpenStaffApp && <button className="staff-back-link" onClick={() => setPage('staff')}>← Back</button>}{!['receiving', 'processing', 'dispatch'].includes(page) && <div className={'page-heading page-' + page}><div><h1>{title[page]}</h1><p>{page === 'overview' ? 'Current stock position and work moving through ' + currentWarehouse + '.' : page === 'staff' ? 'Follow the numbered steps to receive, process, and dispatch warehouse stock.' : page === 'team' ? 'Manage accounts and warehouse access.' : page === 'account' ? 'Password, two-factor authentication, sessions, export and deletion.' : 'See stock records and move them through their next stage.'}</p></div><div className="heading-actions">{(page === 'inventory' || page === 'overview') && <button className="button secondary" onClick={exportCsv}>Export CSV</button>}{canOpenPage('receiving') && !['receiving', 'team', 'staff', 'account'].includes(page) && <button className="button primary" onClick={() => setPage('receiving')}>＋ Receive stock</button>}</div></div>}
         {page === 'overview' && <div className="overview-dashboard">
           <section className="panel getting-started" aria-label="Getting started guide">
             <div className="getting-started-head"><div><span className="overview-eyebrow">START HERE</span><h2>Learn WareDigitise in {gettingStartedSteps.length} {gettingStartedSteps.length === 1 ? 'step' : 'steps'}</h2><p>Follow the warehouse workflow in order — Receiving → Processing → Dispatch{gettingStartedSteps.some(step => step.number === '4') ? ' — then invite your team' : ''}. Each step takes about a minute.</p></div><span className="getting-started-progress">{gettingStartedDone} of {gettingStartedSteps.length} done</span>{!sampleWorkspaceRoute && <button type="button" className="getting-started-tour" onClick={startTour}>▶ Take the guided tour</button>}{loads.length === 0 && canOpenPage('receiving') && <button type="button" className="getting-started-sample" onClick={() => void loadSampleData()}>Load sample data</button>}</div>
@@ -438,6 +440,7 @@ export default function App() {
         {page === 'processing' && (sampleWorkspaceRoute ? <SampleStagePanel title="Processing sample stock" stocks={stocks.filter(stock => stock.stage === 'Received' || stock.stage === 'Processing')} onMove={move}/> : <ProcessingDesk loads={loads} stocks={stocks} runs={processingRuns} query={query} onRefresh={() => refresh(warehouseId)} onMove={move} onOpenReceiving={canOpenPage('receiving') ? () => setPage('receiving') : undefined}/>)}
         {page === 'dispatch' && (sampleWorkspaceRoute ? <SampleStagePanel title="Dispatch sample stock" stocks={stocks.filter(stock => stock.stage === 'Ready to dispatch' || stock.stage === 'Dispatched')} onMove={move}/> : <DispatchDesk loads={loads} dispatches={dispatchRuns} query={query} onRefresh={() => refresh(warehouseId)} onOpenProcessing={canOpenPage('processing') ? () => setPage('processing') : undefined}/>)}
         {scanSummary && page === 'inventory' && <div className="scan-summary" role="status">{scanSummary} <button type="button" onClick={() => setScanSummary('')} aria-label="Dismiss">×</button></div>}{page === 'inventory' && <section className="panel stock-panel"><div className="panel-heading"><div><h2>All stock</h2><p>Tracked stock at every stage.</p></div><span className="load-total">{scopedStocks.length} items</span></div><StockTable stocks={scopedStocks} emptyTitle="No matching stock" emptyText="Change your search or move stock into this stage." onMove={move} canMove={stock => !sampleWorkspaceRoute && ['Received','Processing'].includes(stock.stage) && canOpenPage('processing')} onOpenDispatch={canOpenPage('dispatch') ? () => setPage('dispatch') : undefined}/></section>}
+        {page === 'account' && !sampleWorkspaceRoute && <AccountSettings user={user} warehouseId={warehouseId} onSignedOut={() => { setUser(null); setData(null) }}/>}
         {page === 'team' && canManage && <PeopleAccess superAdmin={superAdmin} currentUserId={user.id} warehouses={data.warehouses} members={data.members} invitations={data.invitations} onRefresh={refreshPeopleData} onDeactivate={deactivate}/>}
         <footer className="page-footer"><span>WareDigitise · {sampleWorkspaceRoute ? 'Sample workspace' : 'Warehouse workspace'}</span><span><i className="live-dot"/> {sampleWorkspaceRoute ? 'Read-only sample data' : 'Server connected'}</span></footer>
       </section>

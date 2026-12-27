@@ -12,7 +12,7 @@ export function StockTable({ stocks, emptyTitle, emptyText, onMove, canMove = ()
   if (!stocks.length) return <div className="empty-state"><span className="empty-icon"><Icon name="inventory" size={24}/></span><strong>{emptyTitle}</strong><span>{emptyText}</span></div>
   return <div className="table-wrap"><table className="stock-table"><thead><tr><th>STOCK NUMBER</th><th>PRODUCT</th><th>SUPPLIER / REF</th><th>WAREHOUSE</th><th>WEIGHT</th><th>STAGE</th><th>ACTION</th></tr></thead><tbody>
     {stocks.map(stock => { const action = next[stock.stage]; return <tr key={stock.id}>
-      <td><strong className="stock-number-cell">{stock.id}</strong></td>
+      <td><strong className="stock-number-cell">{stock.stockNumber || stock.id}</strong></td>
       <td><div className="stock-product-cell"><span className="item-thumb"><Icon name="box" size={17}/></span><span><strong>{stock.productType}</strong><small>{[stock.code, stock.category].filter(Boolean).join(' · ') || 'No code or category'}</small></span></div></td>
       <td><span className="stacked-cell"><strong>{stock.supplier}</strong><small>{stock.reference || 'No reference'}</small></span></td><td>{stock.warehouse}</td>
       <td><span className="stacked-cell weight-cell"><strong>{stock.netWeightKg !== null ? stock.netWeightKg.toLocaleString('en-GB') + ' kg net' : stock.grossWeightKg.toLocaleString('en-GB') + ' kg gross'}</strong><small>{stock.grossWeightKg.toLocaleString('en-GB')} kg gross</small></span></td>

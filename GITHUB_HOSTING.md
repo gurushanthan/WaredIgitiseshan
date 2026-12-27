@@ -17,6 +17,7 @@ Before deploying, configure these Worker secrets in Cloudflare:
 
 - `WAREDIGITISE_SETUP_KEY`: a random value at least 32 characters long, used once to create the first administrator.
 - `RESEND_API_KEY` and `RESEND_FROM`: required for account verification, recovery, and invitations in production.
+- `WAREDIGITISE_AUTH_SECRET`: 32+ random characters; HMAC key for email verification codes. Signup returns 503 in production until this is set.
 
 The Worker has a 100,000-request daily free allowance and SQLite storage/row limits. Free-tier limits are not unlimited; excess usage can cause API requests to fail until the allowance resets.
 
