@@ -5,7 +5,7 @@ import { Icon } from './Icon'
 const kg = (value: number) => value.toLocaleString('en-GB', { maximumFractionDigits: 2 })
 const receivedDate = (value: string) => new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value))
 
-export function DispatchDesk({ loads, dispatches, query, onRefresh }: { loads: Load[]; dispatches: DispatchRun[]; query: string; onRefresh: () => Promise<void> }) {
+export function DispatchDesk({ loads, dispatches, query, onRefresh, onOpenProcessing }: { loads: Load[]; dispatches: DispatchRun[]; query: string; onRefresh: () => Promise<void>; onOpenProcessing?: () => void }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [expandedLoads, setExpandedLoads] = useState<string[]>([])
   const [expandedDispatches, setExpandedDispatches] = useState<string[]>([])
@@ -62,7 +62,7 @@ export function DispatchDesk({ loads, dispatches, query, onRefresh }: { loads: L
         <section className="receive-card dispatch-select-card">
           <div className="receive-card-title"><span className="section-number">01</span><div><h3>Select ready stock</h3><p>Choose a whole load or individual stocks.</p></div><span className="processing-step-total">{availableLoads.length} loads</span></div>
           <div className="dispatch-available-list">
-            {!availableLoads.length ? <div className="processing-empty"><Icon name="dispatch" size={20}/><strong>No stock ready to dispatch</strong><span>Stock marked ready in Processing will appear here.</span></div> : availableLoads.map(load => {
+            {!availableLoads.length ? <div className="processing-empty"><Icon name="dispatch" size={20}/><strong>No stock ready to dispatch</strong><span>Mark a processing batch ready first — it will appear here for dispatch.</span>{onOpenProcessing && <button type="button" className="button primary desk-empty-action" onClick={onOpenProcessing}>Go to Processing →</button>}</div> : availableLoads.map(load => {
               const stockIds = load.readyStocks.map(stock => stock.id)
               const selectedCount = stockIds.filter(id => selectedIds.includes(id)).length
               const allSelected = selectedCount === stockIds.length
@@ -106,7 +106,8 @@ export function DispatchDesk({ loads, dispatches, query, onRefresh }: { loads: L
             <label>Carrier / driver · optional<input maxLength={200} value={carrier} onChange={event => setCarrier(event.target.value)} placeholder="Carrier name or driver"/></label>
             <label>Dispatch notes · optional<textarea rows={3} maxLength={1000} value={notes} onChange={event => setNotes(event.target.value)} placeholder="Add any useful dispatch information"/></label>
             {(error || message) && <p className={error ? 'processing-feedback error' : 'processing-feedback'} role={error ? 'alert' : 'status'}>{error || message}</p>}
-            <button type="submit" className="button primary dispatch-submit" disabled={busy || !selectedStocks.length}>{busy ? 'Recording dispatch…' : `Dispatch ${selectedStocks.length || 'selected'} stock${selectedStocks.length === 1 ? '' : 's'} →`}</button>
+            {!selectedStocks.length && <p className="dispatch-select-hint">Select ready stock in card 01 to enable dispatch.</p>}
+            <button type="submit" className="button primary dispatch-submit" disabled={busy || !selectedStocks.length}>{busy ? 'Recording dispatch…' : selectedStocks.length ? `Dispatch ${selectedStocks.length} stock${selectedStocks.length === 1 ? '' : 's'} →` : 'Select stock to dispatch'}</button>
           </form>
         </section>
       </div>

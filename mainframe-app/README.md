@@ -1,32 +1,39 @@
-# React + TypeScript + Vite
+# WareDigitise workspace app
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Warehouse stock-tracking workspace for small, single-site UK warehouses:
+QR-labelled receiving, live stock visibility, processing and dispatch tracking,
+replacing paper and spreadsheets.
 
-Currently, two official plugins are available:
+## Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- React + TypeScript + Vite front end (`src/`)
+- Node.js API server (`server.mjs`, Node >= 22.13 — see `.nvmrc`)
+- SQLite database created by the server at runtime
 
-## React Compiler
+## Run locally
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm ci
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Other scripts:
+
+```bash
+npm run lint    # oxlint
+npm run build   # type-check + production build
+npm test        # build + server auth tests
+npm run api     # API server only
+```
+
+Copy `.env.example` to `.env` for local configuration. Never commit `.env`
+or real credentials.
+
+## Notes
+
+- The public sample workspace (`/app/?sample=1`) is read-only example data.
+  Sample data loaded from the Overview is clearly labelled “sample” and can be
+  deleted from Receiving when you are ready for live stock.
+- Pilot workflow customisation covers fields, stages, labels, roles and
+  dashboard views configured during setup. New modules or third-party
+  integrations are scoped separately.
