@@ -991,3 +991,9 @@ body,.app-shell{font-size:15px;color:#172842}
 .account-actions{display:flex;gap:10px;flex-wrap:wrap}
 .account-danger{border-top-color:#e5b4b4}
 .audit-list{margin:0;padding-left:18px;display:grid;gap:6px;font-size:13px}
+
+/* Visual polish: sample top bar must never overflow narrow widths */
+.topbar{min-width:0}.top-actions{min-width:0;flex-wrap:nowrap}
+@media(max-width:900px){.sample-mode .global-search{display:none}.sample-mode .top-actions{gap:8px}.sample-mode .breadcrumbs{min-width:0;overflow:hidden;white-space:nowrap}}
+@media(max-width:760px){.topbar{gap:8px}.top-actions{flex:1;justify-content:flex-end;gap:6px}.sample-mode .top-actions>a.button{white-space:nowrap;padding:0 10px}.sample-mode .top-actions .button.secondary:not([href]){display:none}}
+@media(max-width:480px){.breadcrumbs span,.breadcrumbs b{display:none}.sample-mode .top-actions>a.button{font-size:11px;padding:0 8px}}

@@ -3680,11 +3680,17 @@
     .faq-item{background:#fff}
     .faq-a p{color:var(--muted)}
     .site-footer a,.site-footer p,.site-footer li{color:#cbd5e1}
-    .reveal{opacity:0;transform:translate3d(0,18px,0);transition:opacity .65s var(--ease),transform .65s var(--ease);transition-delay:var(--delay,0ms)}
-    .reveal-up,.reveal-down,.reveal-left,.reveal-right{transform:translate3d(0,18px,0)}
+    .reveal{opacity:1;transform:none;transition:opacity .4s var(--ease),transform .4s var(--ease);transition-delay:var(--delay,0ms)}
+    .reveal.reveal-pending{opacity:0;transform:translate3d(0,10px,0)}
     .reveal.is-visible{opacity:1;transform:none}
     @media (max-width:980px){section{padding:68px 0}.hero{padding-top:48px;padding-bottom:64px}}
     @media (max-width:760px){section{padding:56px 0}.section-head{margin-bottom:30px}.trust-strip-inner{justify-content:flex-start;gap:10px 20px}.feature-illustration,.roadmap-illustration,#industries .industry-image{height:150px}}
+    /* Visual polish: one CTA fill, bottom-aligned tags, calmer imagery */
+    .btn-primary,.nav-actions .btn-primary,.pricing-card .btn-primary,.pricing-card .btn-secondary,.newsletter-cta,.cta-block .btn-primary{background-image:none;background-color:var(--accent);border-color:var(--accent);color:#fff}
+    .btn-primary:hover,.nav-actions .btn-primary:hover,.pricing-card .btn:hover,.newsletter-cta:hover{background-image:none;background-color:var(--accent-dark);border-color:var(--accent-dark)}
+    .feature-card .mini-tags{margin-top:auto;padding-top:4px}
+    .feature-illustration,.roadmap-illustration,#industries .industry-illustration{filter:saturate(.72) contrast(.98)}
+    .roadmap-illustration{object-fit:contain;padding:6px;background:#eef3fb;box-sizing:border-box;overflow:hidden}
     @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}.btn,.feature-card,.pricing-card,.proof-card,.workflow-step{transition:none}.btn:hover,.proof-card:hover,.feature-card:hover,.pricing-card:hover,.workflow-step:hover{transform:none}}
   </style>
 </head>
@@ -4690,28 +4696,49 @@
     const revealItems = document.querySelectorAll('.section-head, .feature-card, .metric-card, .workflow-step, .pricing-card, .cta-block, .faq-item, .eyebrow');
     const directionMap = ['up'];
 
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     revealItems.forEach((item, index) => {
       const direction = directionMap[index % directionMap.length];
       item.classList.add('reveal', `reveal-${direction}`);
-      item.style.setProperty('--delay', `${Math.min(index % 4, 3) * 60}ms`);
+      item.style.setProperty('--delay', `${Math.min(index % 3, 2) * 40}ms`);
+      // Visible by default: only below-fold items start pending, so content
+      // never sits invisible if the observer or script timing fails.
+      if (!reduceMotion && item.getBoundingClientRect().top > window.innerHeight * 0.92) {
+        item.classList.add('reveal-pending');
+      } else {
+        item.classList.add('is-visible');
+      }
     });
 
-    if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if ('IntersectionObserver' in window && !reduceMotion) {
       const revealObserver = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
+            entry.target.classList.remove('reveal-pending');
             entry.target.classList.add('is-visible');
             revealObserver.unobserve(entry.target);
           }
         });
       }, {
-        threshold: 0.08,
-        rootMargin: '0px 0px -4% 0px'
+        threshold: 0,
+        rootMargin: '0px 0px 12% 0px'
       });
 
-      revealItems.forEach((item) => revealObserver.observe(item));
+      revealItems.forEach((item) => {
+        if (item.classList.contains('reveal-pending')) revealObserver.observe(item);
+      });
+      // Safety net: nothing may remain hidden.
+      window.setTimeout(() => {
+        revealItems.forEach(item => {
+          item.classList.remove('reveal-pending');
+          item.classList.add('is-visible');
+        });
+      }, 2500);
     } else {
-      revealItems.forEach(item => item.classList.add('is-visible'));
+      revealItems.forEach(item => {
+        item.classList.remove('reveal-pending');
+        item.classList.add('is-visible');
+      });
     }
 
     document.querySelectorAll('.faq-item').forEach(item => {
