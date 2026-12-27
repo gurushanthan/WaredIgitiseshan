@@ -15,8 +15,8 @@ export function WarehousePicker({ warehouses, value, onChange }: {
   const trigger = useRef<HTMLButtonElement>(null)
   const popover = useRef<HTMLDivElement>(null)
   const popoverStyle = useAnchoredPopover(open, trigger, popover)
-  const currentName = value === 'all' ? 'All warehouses' : warehouses.find(item => item.id === value)?.name || 'Choose warehouse'
-  const choices = [{ id: 'all', name: 'All warehouses' }, ...warehouses]
+  const currentName = value === 'all' ? 'All workspaces' : warehouses.find(item => item.id === value)?.name || 'Choose warehouse'
+  const choices = [{ id: 'all', name: 'All workspaces' }, ...warehouses]
     .filter(item => item.name.toLowerCase().includes(search.trim().toLowerCase()))
 
   useEffect(() => {

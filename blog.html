@@ -7,6 +7,12 @@
   <meta name="description" content="Read practical articles on warehouse digitisation, stock control, inventory management, warehouse automation, data and operational efficiency.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://waredigitise.com/blog.html">
+  <link rel="icon" href="/assets/images/header-logo-horizontal.png" type="image/png">
+  <meta property="og:title" content="Warehouse operations insights | WareDigitise">
+  <meta property="og:description" content="Practical guidance for independent UK warehouses replacing paper and spreadsheets.">
+  <meta property="og:image" content="https://waredigitise.com/assets/images/bg-warehouse-2.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     :root{--navy:#10213d;--ink:#162844;--muted:#66758d;--blue:#4e6ef2;--purple:#713cce;--line:#e2e8f3;--paper:#fff;--canvas:#f4f7fc;--max:1200px;--body:Inter,Arial,sans-serif;--display:'Segoe UI',Arial,sans-serif}
     *{box-sizing:border-box;margin:0;padding:0}
@@ -111,7 +117,22 @@
     @media(max-width:900px){.site-nav{gap:10px}.brand img{width:min(174px,calc(100vw - 185px))}.nav-links{display:none}.mobile-demo-cta{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;border-radius:11px;background:linear-gradient(120deg,#4e6ef2,#713cce);color:#fff;font-size:.82rem;font-weight:750;white-space:nowrap}.nav-toggle{display:block}.nav-links.mobile-open{position:absolute;z-index:30;top:100%;left:-16px;right:-16px;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:10px 20px 16px;background:#fff;border-bottom:1px solid #dce3ef;box-shadow:0 18px 28px -22px #263858}.nav-links.mobile-open a{padding:11px 2px;border-bottom:1px solid #eef1f6}.nav-links.mobile-open .nav-cta{justify-content:center;margin-top:10px;padding:0 14px;border:0}}
     @media(max-width:680px){.wrap{width:min(var(--max),calc(100% - 32px))}.site-nav{min-height:68px;gap:8px}.hero{padding:58px 0 62px}.hero-inner{grid-template-columns:1fr;gap:34px}h1{font-size:clamp(2.6rem,12vw,4.1rem)}.hero-panel{max-width:520px}.articles{padding:48px 0 68px}.section-heading{display:block}.section-heading p{margin-top:12px}.article-tools{display:grid;padding:12px}.search-wrap{width:100%;flex-basis:auto;grid-row:1}.topic-filters{flex-wrap:nowrap;overflow:auto;padding-bottom:2px}.filter-button{flex:0 0 auto}.article-grid,.article-grid[data-count="2"]{grid-template-columns:1fr}.article-card.featured{grid-column:auto;display:flex;flex-direction:column}.article-card.featured .card-art{min-height:210px}.article-card.featured .card-content{padding:21px}.article-card.featured h3{font-size:1.45rem}.sanity-article{padding-top:0}.footer-inner{display:grid}}
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
-  </style>
+
+    /* Premium alignment with homepage */
+    :root{--navy:#0f1b33;--ink:#16233c;--muted:#475569;--blue:#2149de;--purple:#2149de;--line:#dbe3ef;--canvas:#f6f8fc;--max:1180px;--body:'Inter',sans-serif;--display:'Space Grotesk','Inter',sans-serif}
+    h1,h2,h3{font-family:var(--display);letter-spacing:-.04em}
+    .site-header{background:rgba(255,255,255,.97);border-bottom:1px solid var(--line);box-shadow:0 10px 30px -26px rgba(15,27,51,.45)}
+    .brand img{width:190px}.nav-cta{background:var(--blue);border-radius:999px;box-shadow:0 12px 26px -18px rgba(33,73,222,.75)}
+    .hero{background:radial-gradient(circle at 85% 15%,rgba(33,73,222,.38),transparent 34%),linear-gradient(125deg,#0f1b33,#1d3465)}
+    .article-grid{align-items:stretch}
+    .article-card{display:flex;flex-direction:column;height:100%;border-radius:20px;box-shadow:0 18px 42px -30px rgba(15,27,51,.32);transition:transform .25s cubic-bezier(.22,1,.36,1),box-shadow .25s cubic-bezier(.22,1,.36,1)}
+    .article-card:hover{transform:translateY(-4px)}
+    .card-content{display:flex;flex-direction:column;flex:1}.read-link{margin-top:auto}
+    .card-art,.card-art[data-tone="1"],.card-art[data-tone="2"],.card-art[data-tone="3"]{background:linear-gradient(180deg,rgba(15,27,51,.08),rgba(15,27,51,.48)),url('/assets/images/bg-warehouse-2.jpg') center/cover}
+    .card-art:before,.card-art:after{display:none}
+    :where(a,button,input):focus-visible{outline:3px solid #1264d8;outline-offset:3px}
+    @media(prefers-reduced-motion:reduce){.article-card{transition:none}.article-card:hover{transform:none}}
+</style>
 </head>
 <body>
   <header class="site-header">

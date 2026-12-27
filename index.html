@@ -3,18 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Warehouse stock tracking for small UK warehouses | WareDigitise</title>
-  <meta name="description" content="Track stock in small UK warehouses with QR labels, receiving and dispatch tools. Replace paper and spreadsheets with clear stock visibility." />
+  <title>Warehouse Stock Tracking Software UK | WareDigitise</title>
+  <meta name="description" content="QR-labelled receiving, live stock visibility and dispatch tracking for UK warehouses replacing paper and spreadsheets. Pilot setup, training and workflow customisation included." />
   <link rel="canonical" href="https://waredigitise.com/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="WareDigitise" />
   <meta property="og:title" content="WareDigitise — Warehouse management software for UK warehouses" />
-  <meta property="og:description" content="QR-labelled receiving, live stock visibility and dispatch tracking for small UK warehouses." />
+  <meta property="og:description" content="QR-labelled receiving, live stock visibility and dispatch tracking for independent UK warehouses." />
   <meta property="og:url" content="https://waredigitise.com/" />
   <meta name="twitter:card" content="summary_large_image" />
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"WareDigitise","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://waredigitise.com/","description":"Warehouse digitisation platform: QR-labelled receiving, live stock visibility and dispatch tracking for small UK warehouses."}
+  {"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"WareDigitise","url":"https://waredigitise.com/","email":"info@waredigitise.com","logo":"https://waredigitise.com/assets/images/header-logo-horizontal.png","address":{"@type":"PostalAddress","addressLocality":"Liverpool","addressCountry":"GB"}},{"@type":"SoftwareApplication","name":"WareDigitise","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://waredigitise.com/","description":"QR-labelled receiving, live stock visibility and dispatch tracking for independent UK warehouses replacing paper and spreadsheets.","provider":{"@type":"Organization","name":"WareDigitise"},"offers":[{"@type":"Offer","name":"Warehouse admin","price":"12","priceCurrency":"GBP"},{"@type":"Offer","name":"Floor user","price":"8","priceCurrency":"GBP"}]}]}
   </script>
+  <link rel="icon" href="/assets/images/header-logo-horizontal.png" type="image/png" />
+  <meta property="og:image" content="https://waredigitise.com/assets/images/bg-warehouse-2.jpg" />
+  <meta property="og:image:alt" content="Warehouse stock operations with WareDigitise" />
+  <meta name="twitter:image" content="https://waredigitise.com/assets/images/bg-warehouse-2.jpg" />
   <meta name="theme-color" content="#0f172a" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3623,9 +3627,69 @@
       .demo-field-full { grid-column: auto; }
     }
 
+
+    /* Premium design-system pass: restrained palette, equalised cards, calm motion */
+    :root{--navy:#0f1b33;--ink:#16233c;--muted:#475569;--accent:#2149de;--accent-dark:#1737ad;--success:#087653;--line:#dbe3ef;--surface:#fff;--surface-soft:#f6f8fc;--radius:20px;--radius-sm:16px;--shadow:0 18px 42px -30px rgba(15,27,51,.32);--ease:cubic-bezier(.22,1,.36,1)}
+    body{background:var(--surface-soft);color:var(--ink)}
+    .skip-link{position:absolute;left:16px;top:-60px;z-index:200;background:var(--navy);color:#fff;padding:10px 16px;border-radius:999px;font-weight:700;transition:top .2s var(--ease)}
+    .skip-link:focus{top:12px}
+    .site-header{background:rgba(255,255,255,.96);border-bottom:1px solid var(--line);box-shadow:0 10px 30px -26px rgba(15,27,51,.45)}
+    .site-header-inner{min-height:74px}
+    .brand img{width:clamp(178px,16vw,208px)}
+    .nav-links a,.nav-signin{color:var(--ink)} .nav-links a::after{background:var(--accent)}
+    .btn{min-height:48px;border-radius:999px;transition:transform .22s var(--ease),box-shadow .22s var(--ease),background-color .22s var(--ease),border-color .22s var(--ease)}
+    .btn-primary,.nav-actions .btn-primary,.pricing-card .btn-primary,.pricing-card .btn-secondary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 12px 26px -18px rgba(33,73,222,.75)}
+    .btn-primary:hover,.nav-actions .btn-primary:hover,.pricing-card .btn:hover{background:var(--accent-dark);border-color:var(--accent-dark);transform:translateY(-2px)}
+    .hero .btn-secondary{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.55);color:#fff}
+    .hero .btn-secondary:hover{background:rgba(255,255,255,.16)}
+    section{padding:84px 0}
+    .hero{background:radial-gradient(circle at 85% 15%,rgba(33,73,222,.38),transparent 34%),linear-gradient(125deg,#0f1b33 0%,#17294d 58%,#1d3465 100%);padding-top:64px;padding-bottom:84px}
+    .hero::before,.hero::after{opacity:.28}
+    .trust-strip{padding:0;background:#fff;border-bottom:1px solid var(--line)}
+    .trust-strip-inner{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 34px;padding:18px 0;color:var(--ink);font-weight:700;font-size:.92rem}
+    .trust-strip-inner span{display:inline-flex;align-items:center;gap:9px}
+    .trust-strip-inner span::before{content:"✓";color:var(--success);font-weight:800}
+    .section-light,.section-gradient-blue,.section-gradient-violet,.section-gradient-purple{background:var(--surface-soft);color:var(--ink)}
+    #product-preview,#workflow,#industries,#faq{background:#fff}
+    #solution{background:linear-gradient(125deg,#0f1b33,#1a2f57);color:#fff}
+    #contact{background:linear-gradient(125deg,#0f1b33,#1d3465);color:#fff}
+    .section-gradient-blue .section-head h2,.section-gradient-violet .section-head h2,.section-gradient-purple .section-head h2,.section-light .section-head h2{color:var(--navy)}
+    .section-gradient-blue .section-head p,.section-gradient-violet .section-head p,.section-gradient-purple .section-head p,.section-light .section-head p{color:var(--muted)}
+    .section-gradient-blue .eyebrow,.section-gradient-violet .eyebrow,.section-gradient-purple .eyebrow,.section-light .eyebrow{color:var(--accent);background:#eaf0ff;border-color:#cfdcff}
+    #solution .eyebrow,#contact .eyebrow{color:#dbe7ff;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22)}
+    .section-head{max-width:760px;margin-bottom:40px}
+    .section-head h2{font-size:clamp(2.15rem,3.6vw,3.45rem);line-height:1.05;letter-spacing:-.045em}
+    .section-head p{font-size:1.04rem;line-height:1.7}
+    .eyebrow{letter-spacing:.1em}
+    .compare-grid,.feature-grid,.workflow-grid,.proof-grid,.pricing-grid,.faq-grid{align-items:stretch;gap:22px}
+    .compare-panel,.feature-card,.workflow-step,.proof-card,.pricing-card,.faq-item,.preview-side-card{height:100%;border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow)}
+    .feature-card,.pricing-card,.proof-card{background:#fff}
+    .feature-card{display:flex;flex-direction:column;padding:20px}
+    .feature-illustration,.roadmap-illustration{width:100%;height:168px;object-fit:cover;border-radius:14px}
+    #industries .industry-image{height:168px} #industries .industry-illustration{width:100%;height:100%;object-fit:cover}
+    .workflow-step{display:flex;flex-direction:column;overflow:hidden;background:#fff}
+    .workflow-copy{flex:1}
+    .proof-card:hover,.feature-card:hover,.pricing-card:hover,.workflow-step:hover{transform:translateY(-4px);box-shadow:0 24px 48px -32px rgba(15,27,51,.38);border-color:#b9c9e8}
+    .solution-grid{grid-template-columns:minmax(0,1fr)}
+    .solution-copy{max-width:860px}
+    .pricing-card{padding:28px 26px 24px}
+    .pricing-card.included{background:#eef4ff;border-color:#c7d7fb}
+    .pricing-card.included .plan-tag{background:#fff;color:var(--accent)}
+    .pricing-example{margin-top:22px;padding:16px 20px;background:#fff;border:1px solid var(--line);border-radius:14px;color:var(--ink)}
+    .pricing-note{color:var(--muted)}
+    .faq-item{background:#fff}
+    .faq-a p{color:var(--muted)}
+    .site-footer a,.site-footer p,.site-footer li{color:#cbd5e1}
+    .reveal{opacity:0;transform:translate3d(0,18px,0);transition:opacity .65s var(--ease),transform .65s var(--ease);transition-delay:var(--delay,0ms)}
+    .reveal-up,.reveal-down,.reveal-left,.reveal-right{transform:translate3d(0,18px,0)}
+    .reveal.is-visible{opacity:1;transform:none}
+    @media (max-width:980px){section{padding:68px 0}.hero{padding-top:48px;padding-bottom:64px}}
+    @media (max-width:760px){section{padding:56px 0}.section-head{margin-bottom:30px}.trust-strip-inner{justify-content:flex-start;gap:10px 20px}.feature-illustration,.roadmap-illustration,#industries .industry-image{height:150px}}
+    @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}.btn,.feature-card,.pricing-card,.proof-card,.workflow-step{transition:none}.btn:hover,.proof-card:hover,.feature-card:hover,.pricing-card:hover,.workflow-step:hover{transform:none}}
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <header class="site-header">
     <div class="site-header-inner">
       <a href="#top" class="brand" aria-label="WareDigitise home">
@@ -3658,7 +3722,7 @@
       <button class="demo-dialog-close" type="button" aria-label="Close demo request form">&times;</button>
       <p class="demo-dialog-eyebrow">Request a demo</p>
       <h2 id="demo-dialog-title">Let’s talk about your warehouse.</h2>
-      <p class="demo-dialog-intro">Share a few details and our team can tailor the conversation to your operation.</p>
+      <p class="demo-dialog-intro">Share a few details and we’ll tailor the 15 minutes to your operation: workflow, sample workspace, pilot pricing and next steps. No obligation.</p>
       <p class="demo-privacy" id="demo-package-context" hidden></p>
 
       <form id="demo-request-form" data-track-submit="demo-request" action="https://usebasin.com/f/e869dfcaaefe" method="POST" data-basin-form data-basin-success-action="render" data-basin-success-id="demo-form-success" data-basin-error-id="demo-form-error">
@@ -3713,13 +3777,13 @@
     </div>
   </dialog>
 
-  <main id="top">
+  <main id="main-content"><span id="top"></span>
     <section class="hero">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <div class="hero-label"><span></span> For small, single-site UK warehouses</div>
+          <div class="hero-label"><span></span> For independent UK warehouses</div>
           <h1>Know exactly what stock you have, where it is, and what has left.</h1>
-          <p class="hero-sub">WareDigitise replaces paper and spreadsheets for small UK warehouses with QR-labelled receiving, live stock visibility and dispatch tracking.</p>
+          <p class="hero-sub">Replace paper and spreadsheets with QR-labelled receiving, live stock location and dispatch tracking — set up around the way your warehouse already works.</p>
 
           <div class="hero-actions">
             <a data-demo-open data-track-event="book-demo" href="#demo-request-dialog" class="btn btn-primary">Book a free 15-minute demo</a>
@@ -3727,7 +3791,7 @@
           </div>
 
           <ul class="hero-notes">
-            <li>Now onboarding our first single-site pilot warehouses in the North West. Setup and training included.</li>
+            <li>Now onboarding pilot warehouses in the North West. Setup, workflow customisation and team training included.</li>
           </ul>
         </div>
 
@@ -3742,25 +3806,25 @@
             <div class="panel-body">
               <div class="stat-box">
                 <div class="label">Received stock</div>
-                <strong>1,284</strong>
-                <div class="delta">Sample data</div>
+                <strong>48 items</strong>
+                <div class="delta">12 loads today</div>
               </div>
 
               <div class="stat-box">
                 <div class="label">Dispatched stock</div>
-                <strong>986</strong>
-                <div class="delta">Sample data</div>
+                <strong>36 items</strong>
+                <div class="delta">9 dispatch records</div>
               </div>
 
               <div class="screen-preview" aria-label="Warehouse app preview">
                 <div class="screen-head">
                   <span>Warehouse overview</span>
-                  <span class="status">sample data</span>
+                  <span class="status">Live view</span>
                 </div>
                 <div class="screen-body-ui">
                   <div class="screen-badges">
-                    <span class="screen-badge">Received stocks</span>
-                    <span class="screen-badge">Processed stocks</span>
+                    <span class="screen-badge">Received items</span>
+                    <span class="screen-badge">In process</span>
                     <span class="screen-badge">Ready to dispatch</span>
                   </div>
 
@@ -3781,7 +3845,7 @@
                         <div class="slot">R1</div>
                         <div>
                           <strong>Received stock</strong>
-                          <small>Lane 08</small>
+                          <small>Aisle B · Bay 08</small>
                         </div>
                         <span class="status-pill">Ready</span>
                       </div>
@@ -3797,7 +3861,7 @@
                         <div class="slot">D2</div>
                         <div>
                           <strong>Dispatched stock</strong>
-                          <small>Dock 15</small>
+                          <small>Dispatch bay 2</small>
                         </div>
                         <span class="status-pill">Move</span>
                       </div>
@@ -3845,7 +3909,13 @@
       </div>
     </section>
 
-    <section class="section-gradient-indigo" style="padding-top: 20px; padding-bottom: 52px;">
+    <section class="trust-strip" aria-label="Why warehouses choose WareDigitise">
+      <div class="container trust-strip-inner">
+        <span>Liverpool-based</span><span>Hands-on pilot setup</span><span>Team training included</span><span>No enterprise rollout</span>
+      </div>
+    </section>
+
+    <section class="section-light section-intro">
       <div class="container"><div class="section-head">
         <div class="eyebrow">What you can see</div>
         <h2>Follow stock from receiving to dispatch.</h2>
@@ -3872,10 +3942,10 @@
           <div class="compare-head">
             <span class="compare-tag">After</span>
           </div>
-          <h3>Live visibility, faster actions.</h3>
+          <h3>Clear visibility, fewer chases.</h3>
           <ul class="compare-list">
-            <li>Every receiving and dispatch event updates in real time.</li>
-            <li>Managers see stock movement, delays and workload instantly.</li>
+            <li>Receiving and dispatch scans update the shared stock record straight away.</li>
+            <li>Managers can see stock movement, current stage and workload without chasing updates.</li>
             <li>QR scans create traceable records without duplicate data entry.</li>
             <li>Warehouse teams focus on flow, not paperwork and missed updates.</li>
           </ul>
@@ -3887,8 +3957,8 @@
       <div class="container">
         <div class="section-head">
           <div class="eyebrow">Product preview</div>
-          <h2>Built for the way warehouse teams actually work.</h2>
-          <p>Example dashboard view. All figures and records shown here are sample data.</p>
+          <h2>One clear view from goods-in to dispatch.</h2>
+          <p>An example operations view using sample data — the same receiving, location and dispatch record your team works from.</p>
         </div>
 
         <div class="product-preview-layout">
@@ -3905,38 +3975,38 @@
                   <div class="device-list">
                     <div class="device-item" data-ops-category="receiving">
                       <div class="device-item-heading">
-                        <strong class="device-item-label">Total received stock</strong>
+                        <strong class="device-item-label">Items received</strong>
                         <span class="device-item-status">Today</span>
                       </div>
-                      <strong class="device-item-value">1,284</strong>
+                      <strong class="device-item-value">48</strong>
                     </div>
                     <div class="device-item" data-ops-category="receiving">
                       <div class="device-item-heading">
                         <strong class="device-item-label">Total loads</strong>
                         <span class="device-item-status">In process</span>
                       </div>
-                      <strong class="device-item-value">192</strong>
+                      <strong class="device-item-value">12</strong>
                     </div>
                     <div class="device-item" data-ops-category="dispatch">
                       <div class="device-item-heading">
-                        <strong class="device-item-label">Dispatched stock</strong>
-                        <span class="device-item-status">Dock 15</span>
+                        <strong class="device-item-label">Items dispatched</strong>
+                        <span class="device-item-status">Bay 2</span>
                       </div>
-                      <strong class="device-item-value">986</strong>
+                      <strong class="device-item-value">36</strong>
                     </div>
-                    <div class="device-item" data-ops-category="quality">
+                    <div class="device-item" data-ops-category="ready">
                       <div class="device-item-heading">
-                        <strong class="device-item-label">Grade A stock</strong>
-                        <span class="device-item-status">Approved</span>
+                        <strong class="device-item-label">Ready to dispatch</strong>
+                        <span class="device-item-status">Checked</span>
                       </div>
-                      <strong class="device-item-value">742</strong>
+                      <strong class="device-item-value">7</strong>
                     </div>
-                    <div class="device-item" data-ops-category="quality">
+                    <div class="device-item" data-ops-category="ready">
                       <div class="device-item-heading">
-                        <strong class="device-item-label">Grade B stock</strong>
+                        <strong class="device-item-label">Low-stock lines</strong>
                         <span class="device-item-status">Review</span>
                       </div>
-                      <strong class="device-item-value">241</strong>
+                      <strong class="device-item-value">3</strong>
                     </div>
                   </div>
                   <div class="device-filter-row" role="group" aria-label="Filter operations desk metrics">
@@ -3944,7 +4014,7 @@
                     <button class="device-filter-button" type="button" data-ops-filter="all" aria-pressed="true">All</button>
                     <button class="device-filter-button" type="button" data-ops-filter="receiving" aria-pressed="false">Receiving</button>
                     <button class="device-filter-button" type="button" data-ops-filter="dispatch" aria-pressed="false">Dispatch</button>
-                    <button class="device-filter-button" type="button" data-ops-filter="quality" aria-pressed="false">Quality</button>
+                    <button class="device-filter-button" type="button" data-ops-filter="ready" aria-pressed="false">Ready</button>
                   </div>
                 </div>
 
@@ -3952,7 +4022,7 @@
                   <div class="mini-stat">
                     <div class="mini-stat-header">
                       <small>Stock visibility</small>
-                      <span class="delta">Sample</span>
+                      <span class="delta">Aisle B</span>
                     </div>
                     <strong>Location view</strong>
                     <div class="mini-stat-chart" role="img" aria-label="Sample stock location view">
@@ -3964,11 +4034,8 @@
                       <small>Low stock alerts</small>
                       <span class="delta alert">Needs review</span>
                     </div>
-                    <strong>12</strong>
-                    <div class="alert-counts" role="img" aria-label="12 low stock alerts need review">
-                      <span></span><span></span><span></span><span></span><span></span><span></span>
-                      <span></span><span></span><span></span><span></span><span></span><span></span>
-                    </div>
+                    <strong>3</strong>
+                    <div class="alert-counts" role="img" aria-label="3 low stock lines need review"><span></span><span></span><span></span></div>
                   </div>
                 </div>
               </div>
@@ -3977,18 +4044,18 @@
 
           <div class="preview-side-stack">
             <div class="preview-side-card">
-              <div class="mini-label">Stock overview · Sample data</div>
+              <div class="mini-label">Stock overview</div>
               <h3>Warehouse flow at a glance.</h3>
               <ul>
-                <li><strong>Receiving</strong><span>48 loads</span></li>
-                <li><strong>In process</strong><span>18 stocks</span></li>
-                <li><strong>Ready to dispatch</strong><span>7 stocks</span></li>
-                <li><strong>Dispatched</strong><span>3 records</span></li>
+                <li><strong>Received today</strong><span>12 loads</span></li>
+                <li><strong>In process</strong><span>18 items</span></li>
+                <li><strong>Ready to dispatch</strong><span>7 pallets</span></li>
+                <li><strong>Dispatched</strong><span>9 records</span></li>
               </ul>
             </div>
 
             <div class="preview-side-card">
-              <div class="mini-label">What teams see · Sample data</div>
+              <div class="mini-label">What teams see</div>
               <h3>Stock and dispatch status in one view.</h3>
               <ul>
                 <li><strong>Scan trace</strong><span>Live</span></li>
@@ -4006,8 +4073,8 @@
       <div class="container solution-grid">
         <div class="solution-copy">
           <div class="eyebrow">Platform overview</div>
-          <h2>Structured systems for fast-moving warehouse teams.</h2>
-          <p>WareDigitise brings stock, stock movements, dispatch, reporting and worker activity into one operational system so your team can act faster with more clarity.</p>
+          <h2>The essentials, without enterprise complexity.</h2>
+          <p>Receiving, stock location, processing and dispatch sit in one workspace, so the floor team and the office are looking at the same record.</p>
 
           <ul class="stack">
             <li>
@@ -4021,124 +4088,32 @@
               <div class="stack-no">02</div>
               <div>
                 <h3>Live reporting</h3>
-                <p>Managers see stock movement, intake and dispatch in a real-time dashboard.</p>
+                <p>Managers see intake, stock stage and dispatch as scans are recorded.</p>
               </div>
             </li>
             <li>
               <div class="stack-no">03</div>
               <div>
                 <h3>QR traceability</h3>
-                <p>Track every item, batch and location from receiving through to dispatch.</p>
+                <p>Follow items and batches by QR label, location and movement history.</p>
               </div>
             </li>
           </ul>
         </div>
 
-        <div class="console-card">
-          <div class="console-window">
-            <div class="console-head">
-              <div class="left"><span></span><span></span><span></span></div>
-                <div class="right">Sample dashboard · Sample data</div>
-            </div>
-            <div class="console-body">
-              <div class="mini-box">
-                <small>Received loads</small>
-                <strong>1,284</strong>
-                <div class="delta">Sample data</div>
-              </div>
-              <div class="mini-box">
-                <small>Pending loads</small>
-                <strong>192</strong>
-                <div class="delta">Awaiting release</div>
-              </div>
-              <div class="mini-box wide">
-                <small>Movement profile</small>
-                <div class="load-card">
-                  <div class="load-header">
-                    <span class="load-title">Load details</span>
-                    <span class="live-pill">sample</span>
-                  </div>
-
-                  <div class="load-grid">
-                    <div class="load-meta">
-                      <small>Load</small>
-                      <strong>Load 1</strong>
-                    </div>
-                    <div class="load-meta">
-                      <small>Supplier</small>
-                      <strong>Northgate Foods</strong>
-                    </div>
-                    <div class="load-meta">
-                      <small>Gross weight</small>
-                      <strong>3,420 kg</strong>
-                    </div>
-                    <div class="load-meta">
-                      <small>Net weight</small>
-                      <strong>3,100 kg</strong>
-                    </div>
-                  </div>
-
-                  <div class="grade-row">
-                    <span class="grade-chip good">Grade A</span>
-                    <span class="grade-chip">Grade B</span>
-                    <span class="grade-chip warn">Stock type: Dry</span>
-                  </div>
-
-                  <div class="load-list">
-                    <div class="load-item">
-                      <div class="hash">L1</div>
-                      <div>
-                        <strong>Load 1 allocation</strong>
-                        <small>Dock A / 14 pallets</small>
-                      </div>
-                      <span class="mini-status">In</span>
-                    </div>
-                    <div class="load-item">
-                      <div class="hash">L2</div>
-                      <div>
-                        <strong>Load 2 queue</strong>
-                        <small>Gate 2 / 9 pallets</small>
-                      </div>
-                      <span class="mini-status">Queued</span>
-                    </div>
-                  </div>
-
-                  <div class="tracking-row">
-                    <span class="progress-label">Inspection</span>
-                    <div class="progress-track" aria-hidden="true">
-                      <span class="progress-bar"></span>
-                    </div>
-                    <span class="progress-label">In progress</span>
-                  </div>
-                </div>
-
-                <div class="bar-mini" aria-hidden="true">
-                  <span style="height: 34%"></span>
-                  <span style="height: 46%"></span>
-                  <span style="height: 58%"></span>
-                  <span style="height: 74%"></span>
-                  <span style="height: 62%"></span>
-                  <span style="height: 88%"></span>
-                  <span style="height: 96%"></span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
     </section>
 
     <section id="features" class="section-gradient-purple">
       <div class="container">
         <div class="eyebrow">Features</div>
         <div class="section-head">
-          <h2>Built for how warehouses actually work.</h2>
-          <p>Every feature is designed around operational reality rather than office-only reporting.</p>
+          <h2>Built around the warehouse floor.</h2>
+          <p>Practical tools for receiving, finding, processing and dispatching stock — designed for the people doing the work.</p>
         </div>
 
         <div class="feature-grid">
           <article class="feature-card">
-            <img class="feature-illustration" src="/assets/images/cards/workflow-receive.jpg" alt="" aria-hidden="true" loading="lazy">
+            <img class="feature-illustration" src="/assets/images/cards/workflow-receive.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async">
             <div class="card-head">
               <div class="icon-wrap">
                 <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><rect x="5" y="2" width="12" height="18" rx="2" stroke="#2149de" stroke-width="1.5"/><circle cx="11" cy="16.5" r="0.9" fill="#2149de"/></svg>
@@ -4155,7 +4130,7 @@
           </article>
 
           <article class="feature-card">
-            <img class="feature-illustration" src="/assets/images/cards/workflow-label.jpg" alt="" aria-hidden="true" loading="lazy">
+            <img class="feature-illustration" src="/assets/images/cards/workflow-label.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async">
             <div class="card-head">
               <div class="icon-wrap">
                 <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><rect x="2" y="2" width="7" height="7" stroke="#2149de" stroke-width="1.5"/><rect x="13" y="2" width="7" height="7" stroke="#2149de" stroke-width="1.5"/><rect x="2" y="13" width="7" height="7" stroke="#2149de" stroke-width="1.5"/><path d="M13 16h7M16 13v7" stroke="#2149de" stroke-width="1.5"/></svg>
@@ -4172,7 +4147,7 @@
           </article>
 
           <article class="feature-card">
-            <img class="feature-illustration" src="/assets/images/cards/workflow-track.jpg" alt="" aria-hidden="true" loading="lazy">
+            <img class="feature-illustration" src="/assets/images/cards/workflow-track.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async">
             <div class="card-head">
               <div class="icon-wrap">
                 <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M2 8l9-6 9 6v10l-9 6-9-6z" stroke="#2149de" stroke-width="1.5" stroke-linejoin="round"/><path d="M2 8l9 6 9-6" stroke="#2149de" stroke-width="1.5"/></svg>
@@ -4189,7 +4164,7 @@
           </article>
 
           <article class="feature-card">
-            <img class="feature-illustration" src="/assets/images/cards/workflow-dispatch.jpg" alt="" aria-hidden="true" loading="lazy">
+            <img class="feature-illustration" src="/assets/images/cards/workflow-dispatch.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async">
             <div class="card-head">
               <div class="icon-wrap">
                 <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><rect x="2" y="2" width="18" height="18" rx="2" stroke="#2149de" stroke-width="1.5"/><path d="M6 15V9M11 15v-4M16 15V7" stroke="#2149de" stroke-width="1.5"/></svg>
@@ -4206,7 +4181,7 @@
           </article>
 
           <article class="feature-card">
-            <img class="feature-illustration" src="/assets/images/cards/feature-flow.svg" alt="" aria-hidden="true" loading="lazy">
+            <img class="feature-illustration" src="/assets/images/cards/feature-flow.svg" alt="" aria-hidden="true" loading="lazy" decoding="async">
             <div class="card-head">
               <div class="icon-wrap">
                 <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M11 2v3M11 17v3M2 11h3M17 11h3M4.5 4.5l2 2M15.5 15.5l2 2M4.5 17.5l2-2M15.5 6.5l2-2" stroke="#2149de" stroke-width="1.5"/><circle cx="11" cy="11" r="4" stroke="#2149de" stroke-width="1.5"/></svg>
@@ -4223,7 +4198,7 @@
           </article>
 
           <article class="feature-card">
-            <img class="feature-illustration" src="/assets/images/cards/feature-access.svg" alt="" aria-hidden="true" loading="lazy">
+            <img class="feature-illustration" src="/assets/images/cards/feature-access.svg" alt="" aria-hidden="true" loading="lazy" decoding="async">
             <div class="card-head">
               <div class="icon-wrap">
                 <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="7" r="3.5" stroke="#2149de" stroke-width="1.5"/><path d="M4 19c0-4 3-6 7-6s7 2 7 6" stroke="#2149de" stroke-width="1.5"/></svg>
@@ -4252,7 +4227,7 @@
         <div class="workflow-grid">
           <div class="workflow-step reveal reveal-up" style="--delay: 50ms;">
             <div class="workflow-visual">
-              <img src="/assets/images/cards/workflow-receive.jpg" alt="Warehouse worker scanning a QR label on incoming stock" loading="lazy">
+              <img src="/assets/images/cards/workflow-receive.jpg" alt="Warehouse worker scanning a QR label on incoming stock" loading="lazy" decoding="async">
               <div class="step-no">01</div>
             </div>
             <div class="workflow-copy">
@@ -4262,7 +4237,7 @@
           </div>
           <div class="workflow-step reveal reveal-up" style="--delay: 120ms;">
             <div class="workflow-visual">
-              <img src="/assets/images/cards/workflow-label.jpg" alt="Warehouse worker placing a QR-labelled carton on a stock shelf" loading="lazy">
+              <img src="/assets/images/cards/workflow-label.jpg" alt="Warehouse worker placing a QR-labelled carton on a stock shelf" loading="lazy" decoding="async">
               <div class="step-no">02</div>
             </div>
             <div class="workflow-copy">
@@ -4272,7 +4247,7 @@
           </div>
           <div class="workflow-step reveal reveal-up" style="--delay: 190ms;">
             <div class="workflow-visual">
-              <img src="/assets/images/cards/workflow-track.jpg" alt="Warehouse worker checking and tracking stock on a handheld device" loading="lazy">
+              <img src="/assets/images/cards/workflow-track.jpg" alt="Warehouse worker checking and tracking stock on a handheld device" loading="lazy" decoding="async">
               <div class="step-no">03</div>
             </div>
             <div class="workflow-copy">
@@ -4282,7 +4257,7 @@
           </div>
           <div class="workflow-step reveal reveal-up" style="--delay: 260ms;">
             <div class="workflow-visual">
-              <img src="/assets/images/cards/workflow-dispatch.jpg" alt="Warehouse dispatch shown with delivery stock and an operations dashboard" loading="lazy">
+              <img src="/assets/images/cards/workflow-dispatch.jpg" alt="Warehouse dispatch shown with delivery stock and an operations dashboard" loading="lazy" decoding="async">
               <div class="step-no">04</div>
             </div>
             <div class="workflow-copy">
@@ -4303,22 +4278,22 @@
         </div>
         <div class="feature-grid roadmap-grid">
           <article class="feature-card roadmap-card">
-            <img class="roadmap-illustration" src="/assets/images/cards/roadmap-consultation.svg" alt="" aria-hidden="true" loading="lazy">
+            <img class="roadmap-illustration" src="/assets/images/cards/roadmap-consultation.svg" alt="" aria-hidden="true" loading="lazy" decoding="async">
             <h3>Consultation</h3>
             <p>Talk through your current warehouse routine, where stock information gets lost, and what you want to improve.</p>
           </article>
           <article class="feature-card roadmap-card">
-            <img class="roadmap-illustration" src="/assets/images/cards/roadmap-assessment.svg" alt="" aria-hidden="true" loading="lazy">
+            <img class="roadmap-illustration" src="/assets/images/cards/roadmap-assessment.svg" alt="" aria-hidden="true" loading="lazy" decoding="async">
             <h3>Assessment</h3>
             <p>Review your layout, stock flow and current paper or spreadsheet process with your warehouse lead.</p>
           </article>
           <article class="feature-card roadmap-card">
-            <img class="roadmap-illustration" src="/assets/images/cards/roadmap-design.svg" alt="" aria-hidden="true" loading="lazy">
+            <img class="roadmap-illustration" src="/assets/images/cards/roadmap-design.svg" alt="" aria-hidden="true" loading="lazy" decoding="async">
             <h3>Configure</h3>
             <p>Agree how locations, roles and receiving, processing and dispatch steps should appear in your workspace.</p>
           </article>
           <article class="feature-card roadmap-card">
-            <img class="roadmap-illustration" src="/assets/images/cards/roadmap-golive.svg" alt="" aria-hidden="true" loading="lazy">
+            <img class="roadmap-illustration" src="/assets/images/cards/roadmap-golive.svg" alt="" aria-hidden="true" loading="lazy" decoding="async">
             <h3>Prepare your team</h3>
             <p>Set up the workspace with your lead, walk the team through the workflow and use pilot feedback to shape improvements.</p>
           </article>
@@ -4328,27 +4303,27 @@
 
     <section id="industries" class="section-gradient-indigo">
       <div class="container">
-        <div class="eyebrow">Industries</div>
+        <div class="eyebrow">Who it is for</div>
         <div class="section-head">
-          <h2>Made for operations that move stock every day.</h2>
-          <p>Our setup adapts to warehouses, distributors and operations teams across multiple sectors.</p>
+          <h2>Built for focused warehouse operations.</h2>
+          <p>Ideal for independent warehouses, distributors, food and manufacturing teams running one busy site and ready to move beyond paper, spreadsheets and “ask Dave where it is”.</p>
         </div>
 
         <div class="proof-grid">
           <article class="proof-card">
-            <div class="industry-image"><img class="industry-illustration" src="/assets/images/cards/industry-warehouse.svg" alt="" aria-hidden="true" loading="lazy"></div>
+            <div class="industry-image"><img class="industry-illustration" src="/assets/images/cards/workflow-receive.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"></div>
             <div class="industry-copy"><h3 class="value">Warehousing</h3><p class="meta"><strong>Receiving, stock and dispatch control</strong></p></div>
           </article>
           <article class="proof-card">
-            <div class="industry-image"><img class="industry-illustration" src="/assets/images/cards/industry-distribution.svg" alt="" aria-hidden="true" loading="lazy"></div>
-            <div class="industry-copy"><h3 class="value">Distribution</h3><p class="meta"><strong>Fast movement across sites and teams</strong></p></div>
+            <div class="industry-image"><img class="industry-illustration" src="/assets/images/cards/workflow-dispatch.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"></div>
+            <div class="industry-copy"><h3 class="value">Distribution</h3><p class="meta"><strong>Fast movement from receiving to dispatch</strong></p></div>
           </article>
           <article class="proof-card">
-            <div class="industry-image"><img class="industry-illustration" src="/assets/images/cards/industry-food.svg" alt="" aria-hidden="true" loading="lazy"></div>
+            <div class="industry-image"><img class="industry-illustration" src="/assets/images/cards/workflow-label.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"></div>
             <div class="industry-copy"><h3 class="value">Food</h3><p class="meta"><strong>Traceability and stock visibility</strong></p></div>
           </article>
           <article class="proof-card">
-            <div class="industry-image"><img class="industry-illustration" src="/assets/images/cards/industry-manufacturing.svg" alt="" aria-hidden="true" loading="lazy"></div>
+            <div class="industry-image"><img class="industry-illustration" src="/assets/images/cards/workflow-track.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"></div>
             <div class="industry-copy"><h3 class="value">Manufacturing</h3><p class="meta"><strong>Inventory checks and live reporting</strong></p></div>
           </article>
         </div>
@@ -4359,8 +4334,8 @@
       <div class="container">
         <div class="eyebrow">Simple pricing</div>
         <div class="section-head">
-          <h2>Clear monthly rates for your warehouse team.</h2>
-          <p>For a single-site pilot: £12 per month for each warehouse admin and £8 per month for each basic user. Workflow customisation, setup and team training are included.</p>
+          <h2>Clear pilot pricing, per warehouse.</h2>
+          <p>Pilot pricing per warehouse: £12/month per warehouse admin and £8/month per floor user. Setup, training and workflow customisation included.</p>
         </div>
         <div class="pricing-grid">
           <article class="pricing-card">
@@ -4373,23 +4348,23 @@
               <li>View receiving, stock and dispatch activity</li>
               <li>Access stock records and movement history</li>
             </ul>
-            <a data-demo-open data-track-event="pricing-demo" data-demo-package="Warehouse admin" href="#demo-request-dialog" class="btn btn-secondary">Discuss with us</a>
+            <a data-demo-open data-track-event="pricing-demo" data-demo-package="Warehouse admin" href="#demo-request-dialog" class="btn btn-secondary">Book a free 15-minute demo</a>
           </article>
 
           <article class="pricing-card">
             <div class="plan-tag">Floor team</div>
-            <h3>Basic user</h3>
-            <div class="price-amount"><strong>£8</strong><span>per basic user / month</span></div>
+            <h3>Floor user</h3>
+            <div class="price-amount"><strong>£8</strong><span>per floor user / month</span></div>
             <p>For warehouse staff using the stock workflow on the floor.</p>
             <ul>
               <li>Receive and process stock</li>
               <li>Scan QR labels to open stock records</li>
               <li>Record dispatch activity</li>
             </ul>
-            <a data-demo-open data-track-event="pricing-demo" data-demo-package="Basic user" href="#demo-request-dialog" class="btn btn-secondary">Discuss with us</a>
+            <a data-demo-open data-track-event="pricing-demo" data-demo-package="Basic user" href="#demo-request-dialog" class="btn btn-secondary">Book a free 15-minute demo</a>
           </article>
 
-          <article class="pricing-card featured">
+          <article class="pricing-card included">
             <div class="plan-tag">Included in pilot</div>
             <h3>Workflow customisation</h3>
             <div class="price-amount"><strong>Free</strong></div>
@@ -4397,12 +4372,13 @@
             <ul>
               <li>Discuss your receiving, processing and dispatch steps</li>
               <li>Customise fields, stages, labels, roles and dashboard views during pilot setup</li>
-              <li>No extra charge for the single-site pilot; new modules or integrations are quoted separately</li>
+              <li>Included during pilot setup; new modules or integrations are quoted separately</li>
             </ul>
-            <a data-demo-open data-track-event="pricing-demo" data-demo-package="Free warehouse workflow customisation" href="#demo-request-dialog" class="btn btn-primary">Book a free 15-minute demo</a>
+            <a data-demo-open data-track-event="pricing-demo" data-demo-package="Free warehouse workflow customisation" href="#demo-request-dialog" class="btn btn-secondary">Book a free 15-minute demo</a>
           </article>
         </div>
-        <p class="pricing-note">The £12 and £8 rates are monthly per user for a single warehouse site. Setup, team training, direct pilot support and workflow customisation are included. Hardware pricing is separate from these user rates. We’ll confirm hardware needs, support arrangements, billing terms, VAT treatment and any minimum user count with you before you commit.</p>
+        <p class="pricing-example"><strong>Example:</strong> 2 warehouse admins + 6 floor users = <strong>£72/month</strong> for one warehouse.</p>
+        <p class="pricing-note">The £12 and £8 rates are monthly per user for one warehouse site. Setup, team training, direct pilot support and workflow customisation are included. Hardware pricing is separate from these user rates. We’ll confirm hardware needs, support arrangements, billing terms, VAT treatment and any minimum user count with you before you commit.</p>
       </div>
     </section>
 
@@ -4417,15 +4393,31 @@
         <div class="faq-grid">
           <div class="faq-item open">
             <button class="faq-q" id="faq-question-demo" type="button" aria-expanded="true" aria-controls="faq-answer-demo">What can I see in the demo? <span aria-hidden="true"></span></button>
-            <div class="faq-a" id="faq-answer-demo" role="region" aria-labelledby="faq-question-demo"><p>We’ll walk through QR-labelled receiving, stock visibility and dispatch tracking using sample data.</p></div>
+            <div class="faq-a" id="faq-answer-demo" role="region" aria-labelledby="faq-question-demo"><p>In 15 minutes we’ll walk through QR-labelled receiving, stock location and dispatch tracking in the sample workspace, talk through your current process, confirm pilot pricing and agree sensible next steps. No obligation.</p></div>
           </div>
           <div class="faq-item">
             <button class="faq-q" id="faq-question-pilot" type="button" aria-expanded="false" aria-controls="faq-answer-pilot">Who is the pilot for? <span aria-hidden="true"></span></button>
-            <div class="faq-a" id="faq-answer-pilot" role="region" aria-labelledby="faq-question-pilot"><p>We’re onboarding our first single-site pilot warehouses in the North West.</p></div>
+            <div class="faq-a" id="faq-answer-pilot" role="region" aria-labelledby="faq-question-pilot"><p>Independent warehouses and distributors running one busy site in the North West who want to replace paper or spreadsheets. If you run more than one site, tell us on the demo and we’ll be clear about what is and is not supported today.</p></div>
           </div>
           <div class="faq-item">
             <button class="faq-q" id="faq-question-includes" type="button" aria-expanded="false" aria-controls="faq-answer-includes">What does a pilot include? <span aria-hidden="true"></span></button>
             <div class="faq-a" id="faq-answer-includes" role="region" aria-labelledby="faq-question-includes"><p>WareDigitise handles setup with your warehouse lead, provides practical team training and offers direct support during the pilot. Feedback will help shape the product.</p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-q" id="faq-question-hardware" type="button" aria-expanded="false" aria-controls="faq-answer-hardware">What hardware do we need? <span aria-hidden="true"></span></button>
+            <div class="faq-a" id="faq-answer-hardware" role="region" aria-labelledby="faq-question-hardware"><p>The workspace runs in a web browser, so existing phones, tablets and computers can be used for scanning and updates. Label printing needs a suitable printer and labels; hardware is separate from user pricing and we’ll confirm what fits your operation before you commit.</p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-q" id="faq-question-spreadsheets" type="button" aria-expanded="false" aria-controls="faq-answer-spreadsheets">We use spreadsheets today. How do we move over? <span aria-hidden="true"></span></button>
+            <div class="faq-a" id="faq-answer-spreadsheets" role="region" aria-labelledby="faq-question-spreadsheets"><p>We review your current spreadsheet or paper process during setup, agree locations, stages and fields, and plan a practical starting point with your warehouse lead rather than asking the team to change everything at once.</p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-q" id="faq-question-data" type="button" aria-expanded="false" aria-controls="faq-answer-data">How is our stock data protected? <span aria-hidden="true"></span></button>
+            <div class="faq-a" id="faq-answer-data" role="region" aria-labelledby="faq-question-data"><p>Access is controlled by user accounts and warehouse permissions, data is encrypted in transit, and admins can export workspace data. We’ll confirm support, backup and data arrangements in writing before a pilot starts.</p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-q" id="faq-question-terms" type="button" aria-expanded="false" aria-controls="faq-answer-terms">What happens after the pilot? <span aria-hidden="true"></span></button>
+            <div class="faq-a" id="faq-answer-terms" role="region" aria-labelledby="faq-question-terms"><p>Pilot length, billing, VAT treatment, cancellation and any minimum user count are confirmed with you before you commit, so there are no surprises when the pilot ends.</p></div>
           </div>
         </div>
       </div>
@@ -4437,15 +4429,9 @@
           <div>
             <div class="eyebrow" style="margin-bottom: 12px;">See the product</div>
             <h2>Talk through your warehouse workflow.</h2>
-            <p>Book a free 15-minute demo to see how receiving, stock visibility and dispatch tracking work.</p>
+            <p>Book a free 15-minute demo: see receiving, stock location and dispatch tracking, talk through your workflow and confirm pilot pricing. No obligation — or email info@waredigitise.com.</p>
           </div>
           <a data-demo-open data-track-event="book-demo" href="#demo-request-dialog" class="btn btn-primary">Book a free 15-minute demo</a>
-        </div>
-        <div style="margin-top:26px;padding:24px;background:#fff;border:1px solid #dfe8f1;border-radius:16px;box-shadow:0 18px 44px rgba(22,50,77,.08)">
-          <h3 style="margin:0 0 6px;font-size:20px;color:#1c2940">Book a free 15-minute demo</h3>
-          <p style="margin:0 0 18px;font-size:13px;line-height:1.6;color:#52677d">Tell us a little about your warehouse so we can understand what you need.</p>
-          <a data-demo-open data-track-event="book-demo" href="#demo-request-dialog" class="btn btn-primary">Open the demo request form</a>
-          <p style="margin:14px 0 0;font-size:13px;color:#52677d">Email: info@waredigitise.com</p>
         </div>
       </div>
     </section>
@@ -4456,7 +4442,7 @@
       <div class="footer-grid">
         <div class="footer-col">
           <div class="footer-brand">WareDigitise</div>
-          <p>QR-labelled receiving, live stock visibility and dispatch tracking for small UK warehouses.</p>
+          <p>QR-labelled receiving, live stock visibility and dispatch tracking for independent UK warehouses.</p>
         </div>
 
         <div class="footer-col">
@@ -4702,15 +4688,15 @@
     });
 
     const revealItems = document.querySelectorAll('.section-head, .feature-card, .metric-card, .workflow-step, .pricing-card, .cta-block, .faq-item, .eyebrow');
-    const directionMap = ['up', 'right', 'left', 'down'];
+    const directionMap = ['up'];
 
     revealItems.forEach((item, index) => {
       const direction = directionMap[index % directionMap.length];
       item.classList.add('reveal', `reveal-${direction}`);
-      item.style.setProperty('--delay', `${index * 20}ms`);
+      item.style.setProperty('--delay', `${Math.min(index % 4, 3) * 60}ms`);
     });
 
-    if ('IntersectionObserver' in window) {
+    if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const revealObserver = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
