@@ -101,7 +101,7 @@ export default function App() {
   const pageAccess: PageId[] = user?.role === 'staff' ? user.pageAccess || [] : accessPages.map(item => item.id)
   const canOpenPage = (pageId: PageId) => pageAccess.includes(pageId)
   const canOpenStaffApp = (['receiving', 'processing', 'dispatch'] as PageId[]).some(canOpenPage)
-  const currentWarehouse = data?.warehouses.find(item => item.id === warehouseId)?.name || (warehouseId === 'all' ? 'All warehouses' : 'Warehouse')
+  const currentWarehouse = data?.warehouses.find(item => item.id === warehouseId)?.name || (warehouseId === 'all' ? 'All workspaces' : 'Warehouse')
 
   const refresh = useCallback(async (selected: string) => {
     const suffix = selected && selected !== 'all' ? '?warehouseId=' + encodeURIComponent(selected) : ''
@@ -357,7 +357,7 @@ export default function App() {
     <aside className="sidebar">
       <div className="brand-row"><a className="brand" href="#overview"><img className="brand-logo" src="./header-logo.png" alt="WareDigitise"/></a><button className="sidebar-toggle" onClick={() => setCollapsed(value => !value)} aria-label="Toggle navigation"><Icon name={collapsed ? 'expand' : 'collapse'}/></button></div>
       <div className="workspace-label">WORKSPACE</div>
-      {superAdmin ? <WarehousePicker warehouses={data.warehouses} value={warehouseId} onChange={value => { setWarehouseId(value); void refresh(value) }}/> : <div className="warehouse-switch"><span className="warehouse-icon"><Icon name="warehouse"/></span><span className="warehouse-switch-copy"><strong>{currentWarehouse}</strong><small>Assigned warehouse</small></span></div>}
+      {superAdmin ? <WarehousePicker warehouses={data.warehouses} value={warehouseId} onChange={value => { setWarehouseId(value); void refresh(value) }}/> : <div className="warehouse-switch"><span className="warehouse-icon"><Icon name="warehouse"/></span><span className="warehouse-switch-copy"><strong>{currentWarehouse}</strong><small>Your warehouse</small></span></div>}
       <div className="side-label">OPERATIONS</div><nav className="side-nav">{visibleNav.map(item => {
         const inStaffWorkflow = ['staff', 'receiving', 'processing', 'dispatch'].includes(page)
         const staffQueue = stageCount('Received') + stageCount('Processing') + stageCount('Ready to dispatch')
