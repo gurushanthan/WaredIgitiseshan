@@ -944,3 +944,20 @@ body,.app-shell{font-size:15px;color:#172842}
 .sample-preview-note strong{font-weight:800}.sample-preview-note span{color:#496a5c}
 .sample-mode .top-actions>a.button{display:inline-flex;align-items:center;min-height:36px;text-decoration:none}
 @media(max-width:760px){.sample-readonly-chip{display:none}.sample-mode .top-actions{gap:6px}.sample-mode .top-actions>a.button{padding:0 9px;font-size:10px}}
+/* Trust & polish pass: stacked table cells must never run together.
+   Several newer components render <strong>/<small> pairs inside spans that had
+   no layout rules, so labels collapsed into one line of text. */
+.stacked-cell,.stock-product-cell>span,.weight-cell{display:grid;gap:3px;min-width:0}
+.stacked-cell strong,.stacked-cell small,.stock-product-cell strong,.stock-product-cell small{line-height:1.35;overflow-wrap:anywhere}
+.stock-product-cell{display:flex;align-items:center;gap:9px;min-width:0}
+.stock-weight-detail{display:grid;gap:3px;min-width:0;line-height:1.35}
+.stock-weight-detail small{display:block;line-height:1.35}
+.saved-labels-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:18px 0 12px}
+.saved-labels-heading>div{display:grid;gap:3px;min-width:0}
+.saved-labels-heading strong{color:#24485a;font-size:13px;line-height:1.35}
+.saved-labels-heading span{color:#587582;font-size:11px;line-height:1.45}
+.getting-started-steps{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.row-action{min-height:36px;padding:8px 11px;font-size:11px}
+.desk-empty-action{margin-top:10px}
+.dispatch-select-hint{margin:0;color:#63778b;font-size:12px;line-height:1.45}
+@media(max-width:700px){.getting-started-steps{grid-template-columns:1fr}.saved-labels-heading{align-items:flex-start;flex-direction:column}}

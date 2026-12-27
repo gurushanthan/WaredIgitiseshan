@@ -29,7 +29,7 @@ const startServer = async () => {
 }
 
 const stopServer = async () => {
-  if (!server || server.exitCode !== null) return
+  if (!server || server.exitCode !== null || server.signalCode !== null) return
   const exited = once(server, 'exit')
   server.kill('SIGTERM')
   await exited
@@ -575,7 +575,7 @@ await test('stock label QR matrix is a non-empty square of boolean modules', () 
   assert.ok(matrix.flat().some(module => module === false))
 })
 
-after(() => {
-  server?.kill('SIGTERM')
+after(async () => {
+  await stopServer()
   rmSync(temporaryDirectory, { recursive: true, force: true })
 })

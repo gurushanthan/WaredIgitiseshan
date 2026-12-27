@@ -7,13 +7,14 @@ type ProductLine = { key: string; name: string; weight: string; totalItems: stri
 const blankProduct = (): ProductLine => ({ key: crypto.randomUUID(), name: '', weight: '', totalItems: '', note: '' })
 const weight = (value: number) => value.toLocaleString('en-GB', { maximumFractionDigits: 2 })
 
-export function ProcessingDesk({ loads, stocks, runs, query, onRefresh, onMove }: {
+export function ProcessingDesk({ loads, stocks, runs, query, onRefresh, onMove, onOpenReceiving }: {
   loads: Load[]
   stocks: Stock[]
   runs: ProcessingRun[]
   query: string
   onRefresh: () => Promise<void>
   onMove: (stock: Stock, stage: Stage) => void
+  onOpenReceiving?: () => void
 }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [expandedLoads, setExpandedLoads] = useState<string[]>([])
@@ -85,7 +86,7 @@ export function ProcessingDesk({ loads, stocks, runs, query, onRefresh, onMove }
       <div className="three-card-layout processing-three-card-layout">
         <section className="receive-card processing-select-card"><div className="receive-card-title"><span className="section-number">01</span><div><h3>Select loads or stock</h3><p>Choose a whole load or individual stock items.</p></div><span className="processing-step-total">{availableLoads.length} loads</span></div>
           <div className="processing-available-list">
-            {!availableLoads.length ? <div className="processing-empty"><Icon name="receiving" size={20}/><strong>No received stock available</strong><span>Newly received loads will show here when they are ready for processing.</span></div> : availableLoads.map(load => {
+            {!availableLoads.length ? <div className="processing-empty"><Icon name="receiving" size={20}/><strong>No received stock available</strong><span>Receive a delivery first — it will appear here ready to process.</span>{onOpenReceiving && <button type="button" className="button primary desk-empty-action" onClick={onOpenReceiving}>Go to Receiving →</button>}</div> : availableLoads.map(load => {
               const receivedIds = load.receivedStocks.map(stock => stock.id)
               const selectedCount = receivedIds.filter(id => selectedIds.includes(id)).length
               const allSelected = selectedCount === receivedIds.length
