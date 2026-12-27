@@ -3691,6 +3691,28 @@
     .feature-card .mini-tags{margin-top:auto;padding-top:4px}
     .feature-illustration,.roadmap-illustration,#industries .industry-illustration{filter:saturate(.72) contrast(.98)}
     .roadmap-illustration{object-fit:contain;padding:6px;background:#eef3fb;box-sizing:border-box;overflow:hidden}
+
+    /* Final visual polish: visible headings, flat pricing CTAs, balanced panels */
+    .section-head,.section-head h2,.section-head p,.eyebrow{opacity:1!important;transform:none!important}
+    #industries{background:#fff;color:var(--ink)}
+    #industries .section-head h2{color:var(--navy)}
+    #industries .section-head p{color:var(--muted)}
+    #industries .eyebrow{color:var(--accent);background:#eaf0ff;border-color:#cfdcff}
+    .pricing-card:not(.featured) .btn-secondary,.pricing-card .btn-secondary{background-image:none;background-color:#2149de;border-color:#2149de;color:#fff;box-shadow:0 12px 26px -18px rgba(33,73,222,.75)}
+    .pricing-card:not(.featured) .btn-secondary:hover,.pricing-card .btn-secondary:hover{background-image:none;background-color:var(--accent-dark);border-color:var(--accent-dark);color:#fff}
+    .section-intro{padding-bottom:6px}
+    .section-intro .section-head{margin-bottom:0}
+    .compare-section{padding-top:34px}
+    .solution-copy{max-width:none}
+    .solution-copy h2,.solution-copy>p{max-width:780px}
+    .solution-copy .stack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:36px}
+    .solution-copy .stack li{grid-template-columns:48px 1fr;padding:20px;border:1px solid rgba(255,255,255,.16);border-radius:var(--radius);background:rgba(255,255,255,.06)}
+    #contact .cta-block{background:#fff;border-color:rgba(255,255,255,.35);box-shadow:0 28px 60px -36px rgba(0,0,0,.55);padding:34px 36px}
+    #contact .cta-block h2{color:var(--navy)}
+    #contact .cta-block p{color:var(--muted)}
+    #contact .cta-block .eyebrow{color:var(--accent);background:#eaf0ff;border-color:#cfdcff}
+    #contact .cta-block .btn-primary{background-image:none;background-color:#2149de;border-color:#2149de;color:#fff;flex:none}
+    @media (max-width:900px){.solution-copy .stack{grid-template-columns:1fr}.compare-section{padding-top:26px}}
     @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}.btn,.feature-card,.pricing-card,.proof-card,.workflow-step{transition:none}.btn:hover,.proof-card:hover,.feature-card:hover,.pricing-card:hover,.workflow-step:hover{transform:none}}
   </style>
 </head>
@@ -3929,7 +3951,7 @@
       </div></div>
     </section>
 
-    <section class="section-gradient-violet">
+    <section class="section-gradient-violet compare-section">
       <div class="container compare-grid">
         <div class="compare-panel before">
           <div class="compare-head">
@@ -4693,7 +4715,7 @@
       });
     });
 
-    const revealItems = document.querySelectorAll('.section-head, .feature-card, .metric-card, .workflow-step, .pricing-card, .cta-block, .faq-item, .eyebrow');
+    const revealItems = document.querySelectorAll('.feature-card, .metric-card, .workflow-step, .pricing-card, .cta-block, .faq-item');
     const directionMap = ['up'];
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -4733,7 +4755,7 @@
           item.classList.remove('reveal-pending');
           item.classList.add('is-visible');
         });
-      }, 2500);
+      }, 900);
     } else {
       revealItems.forEach(item => {
         item.classList.remove('reveal-pending');
