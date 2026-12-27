@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { createQrMatrix } from '../qr-generator'
 import { apiRequest, type User } from '../api'
 
 export function AccountSettings({ user, warehouseId, onSignedOut }: { user: User; warehouseId: string; onSignedOut: () => void }) {
@@ -21,6 +22,8 @@ export function AccountSettings({ user, warehouseId, onSignedOut }: { user: User
   const [mfaCode, setMfaCode] = useState('')
   const [audit, setAudit] = useState<Array<{ action: string; detail: string; createdAt: string; actor: string | null }>>([])
   const canManage = user.role === 'super_admin' || user.role === 'warehouse_admin'
+  const mfaQr = useMemo(() => mfaSecret ? createQrMatrix(`otpauth://totp/${encodeURIComponent('WareDigitise:' + user.email)}?secret=${encodeURIComponent(mfaSecret)}&issuer=WareDigitise&digits=6&period=30`) : null, [mfaSecret, user.email])
+  const mfaQrPath = mfaQr ? mfaQr.flatMap((row, y) => row.flatMap((dark, x) => dark ? ['M' + x + ',' + y + 'h1v1h-1z'] : [])).join('') : ''
   const passwordsMismatch = confirmNewPassword.length > 0 && confirmNewPassword !== newPassword
 
   useEffect(() => {
@@ -131,7 +134,8 @@ export function AccountSettings({ user, warehouseId, onSignedOut }: { user: User
                 <button type="button" className="button secondary account-copy-button" onClick={() => void copyMfaSecret()}>{mfaSecretCopied ? '✓ Copied' : 'Copy secret'}</button>
               </span>
             </span>
-            <small className="account-field-hint">Keep this secret private. Copy it into your authenticator app, then enter the 6-digit code it shows.</small>
+            {mfaQr && <svg viewBox={'-4 -4 ' + (mfaQr.length + 8) + ' ' + (mfaQr.length + 8)} role="img" aria-label="QR code for authenticator app setup" shapeRendering="crispEdges" style={{ width: 180, height: 180, background: '#fff' }}><rect x="-4" y="-4" width={mfaQr.length + 8} height={mfaQr.length + 8} fill="white" /><path d={mfaQrPath} fill="#000000" /></svg>}
+            <small className="account-field-hint">Scan the QR code with your authenticator app, or copy the secret key. Keep it private, then enter the 6-digit code it shows.</small>
           </div>
           <label>Authenticator code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={mfaCode} onChange={event => setMfaCode(event.target.value.replace(/\D/g, ''))} /></label>
           <div className="account-form-actions"><button type="button" className="button primary" disabled={busy || mfaCode.length !== 6} onClick={() => void run(async () => {

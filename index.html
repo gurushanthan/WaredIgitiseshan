@@ -3750,7 +3750,7 @@
       <button class="demo-dialog-close" type="button" aria-label="Close demo request form">&times;</button>
       <p class="demo-dialog-eyebrow">Request a demo</p>
       <h2 id="demo-dialog-title">Let’s talk about your warehouse.</h2>
-      <p class="demo-dialog-intro">Share a few details and we’ll tailor the 15 minutes to your operation: workflow, sample workspace, pilot pricing and next steps. No obligation.</p>
+      <p class="demo-dialog-intro">Talk to Dinu K. Just name, email and company — we’ll reply within one UK working day to arrange your free 15 minutes. No obligation.</p>
       <p class="demo-privacy" id="demo-package-context" hidden></p>
 
       <form id="demo-request-form" data-track-submit="demo-request" action="https://usebasin.com/f/e869dfcaaefe" method="POST" data-basin-form data-basin-success-action="render" data-basin-success-id="demo-form-success" data-basin-error-id="demo-form-error">
@@ -3770,29 +3770,16 @@
             <label for="demo-company">Company</label>
             <input id="demo-company" name="company" autocomplete="organization" required />
           </div>
-          <div class="demo-field">
-            <label for="demo-warehouses">Number of warehouses</label>
-            <input id="demo-warehouses" name="warehouses" type="number" min="1" step="1" inputmode="numeric" required />
-          </div>
-          <div class="demo-field">
-            <label for="demo-system">Current system</label>
-            <select id="demo-system" name="currentSystem" required>
-              <option value="">Choose one</option>
-              <option value="paper">Paper</option>
-              <option value="spreadsheets">Spreadsheets</option>
-              <option value="other">Other</option>
-            </select>
-          </div>
           <div class="demo-field demo-field-full">
             <label for="demo-phone">Phone number <span>(optional)</span></label>
             <input id="demo-phone" name="phone" type="tel" autocomplete="tel" />
           </div>
           <div class="demo-field demo-field-full">
-            <label for="demo-needs">Biggest warehouse headache</label>
-            <textarea id="demo-needs" name="needs" rows="3" maxlength="500" required placeholder="What would you most like to make easier?"></textarea>
+            <label for="demo-needs">Biggest warehouse headache <span>(optional)</span></label>
+            <textarea id="demo-needs" name="needs" rows="3" maxlength="500" placeholder="What would you most like to make easier?"></textarea>
           </div>
         </div>
-        <button class="btn btn-primary demo-form-submit" type="submit">Request my demo</button>
+        <button class="btn btn-primary demo-form-submit" type="submit">Book my free 15-minute demo</button>
         <p class="demo-privacy">We use these details to respond to your request. Read our <a href="/privacy.html">Privacy Policy</a>.</p>
         <p class="demo-privacy" id="demo-privacy-notice">Form submissions are sent through Basin, the form service used by this site.</p>
         <p class="demo-form-status" id="demo-form-status" role="status" aria-live="polite"></p>
@@ -4406,7 +4393,7 @@
           </article>
         </div>
         <p class="pricing-example"><strong>Example:</strong> 2 warehouse admins + 6 floor users = <strong>£72/month</strong> for one warehouse.</p>
-        <p class="pricing-note">The £12 and £8 rates are monthly per user for one warehouse site. Setup, team training, direct pilot support and workflow customisation are included. Hardware pricing is separate from these user rates. We’ll confirm hardware needs, support arrangements, billing terms, VAT treatment and any minimum user count with you before you commit.</p>
+        <p class="pricing-note">60-day pilot for one warehouse site, first cohort of up to 3 warehouses, no setup fee for the first 3 pilots. £40/month minimum per warehouse, billed monthly in advance. 14-day easy exit pro-rata, then 7 days’ notice during the pilot; rolling monthly afterwards with 30 days’ notice. Setup, team training, support Mon–Fri 9:00–17:30 and up to 4 hours’ workflow customisation included; on-site setup within 40 miles of Liverpool. Hardware is client-owned and separate, typically £300–£700 for a starter kit. VAT treatment is confirmed in writing before you commit.</p>
       </div>
     </section>
 
@@ -4429,11 +4416,11 @@
           </div>
           <div class="faq-item">
             <button class="faq-q" id="faq-question-includes" type="button" aria-expanded="false" aria-controls="faq-answer-includes">What does a pilot include? <span aria-hidden="true"></span></button>
-            <div class="faq-a" id="faq-answer-includes" role="region" aria-labelledby="faq-question-includes"><p>WareDigitise handles setup with your warehouse lead, provides practical team training and offers direct support during the pilot. Feedback will help shape the product.</p></div>
+            <div class="faq-a" id="faq-answer-includes" role="region" aria-labelledby="faq-question-includes"><p>A 60-day pilot: setup with your warehouse lead, practical team training, support Mon–Fri 9:00–17:30, up to 4 hours’ workflow customisation, and on-site setup within 40 miles of Liverpool. No setup fee for the first 3 pilots.</p></div>
           </div>
           <div class="faq-item">
             <button class="faq-q" id="faq-question-hardware" type="button" aria-expanded="false" aria-controls="faq-answer-hardware">What hardware do we need? <span aria-hidden="true"></span></button>
-            <div class="faq-a" id="faq-answer-hardware" role="region" aria-labelledby="faq-question-hardware"><p>The workspace runs in a web browser, so existing phones, tablets and computers can be used for scanning and updates. Label printing needs a suitable printer and labels; hardware is separate from user pricing and we’ll confirm what fits your operation before you commit.</p></div>
+            <div class="faq-a" id="faq-answer-hardware" role="region" aria-labelledby="faq-question-hardware"><p>Existing phones, tablets and computers can be used. Label printing needs a suitable printer and labels. Hardware is client-owned and separate from user pricing, typically £300–£700 for a starter kit; we’ll confirm the exact kit before you commit.</p></div>
           </div>
           <div class="faq-item">
             <button class="faq-q" id="faq-question-spreadsheets" type="button" aria-expanded="false" aria-controls="faq-answer-spreadsheets">We use spreadsheets today. How do we move over? <span aria-hidden="true"></span></button>
@@ -4445,7 +4432,7 @@
           </div>
           <div class="faq-item">
             <button class="faq-q" id="faq-question-terms" type="button" aria-expanded="false" aria-controls="faq-answer-terms">What happens after the pilot? <span aria-hidden="true"></span></button>
-            <div class="faq-a" id="faq-answer-terms" role="region" aria-labelledby="faq-question-terms"><p>Pilot length, billing, VAT treatment, cancellation and any minimum user count are confirmed with you before you commit, so there are no surprises when the pilot ends.</p></div>
+            <div class="faq-a" id="faq-answer-terms" role="region" aria-labelledby="faq-question-terms"><p>After the 60-day pilot it rolls monthly with 30 days’ notice. During the pilot: 14-day easy exit pro-rata, then 7 days’ notice. £40/month minimum, billed monthly in advance. VAT treatment is confirmed in writing before you commit.</p></div>
           </div>
         </div>
       </div>
