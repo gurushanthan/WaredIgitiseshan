@@ -23,7 +23,8 @@ export function StaffPins({ superAdmin, warehouses }: { superAdmin: boolean; war
   const [staff, setStaff] = useState<FloorStaff[]>([])
   const [events, setEvents] = useState<AttendanceEvent[]>([])
   const [name, setName] = useState('')
-  const [warehouseId, setWarehouseId] = useState('')
+  const [selectedWarehouseId, setWarehouseId] = useState('')
+  const warehouseId = selectedWarehouseId || warehouses[0]?.id || ''
   const [tabletUsername, setTabletUsername] = useState('')
   const [tabletPassword, setTabletPassword] = useState('')
   const [newPin, setNewPin] = useState<{ name: string; pin: string } | null>(null)
@@ -38,8 +39,13 @@ export function StaffPins({ superAdmin, warehouses }: { superAdmin: boolean; war
       setStaff(result.staff); setEvents(result.events)
     } catch (cause) { setError((cause as Error).message) }
   }
-  useEffect(() => { void load('today') }, [])
-  useEffect(() => { if (!warehouseId && warehouses[0]) setWarehouseId(warehouses[0].id) }, [warehouses, warehouseId])
+  useEffect(() => {
+    let cancelled = false
+    apiRequest<{ staff: FloorStaff[]; events: AttendanceEvent[] }>('/api/staff-members?range=today')
+      .then(result => { if (!cancelled) { setStaff(result.staff); setEvents(result.events) } })
+      .catch(cause => { if (!cancelled) setError((cause as Error).message) })
+    return () => { cancelled = true }
+  }, [])
 
   const exportCsv = () => {
     const nameOf = (id: string) => staff.find(member => member.id === id)?.name || id
@@ -90,7 +96,7 @@ export function StaffPins({ superAdmin, warehouses }: { superAdmin: boolean; war
     <form className="people-inline-form" style={{ marginBottom: 14 }} onSubmit={event => void createTablet(event)}>
       {superAdmin && <label>Warehouse<select required value={warehouseId} onChange={event => setWarehouseId(event.target.value)}><option value="">Choose warehouse</option>{warehouses.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}</select></label>}
       <label>Tablet username<input required maxLength={50} value={tabletUsername} onChange={event => setTabletUsername(event.target.value)} placeholder="e.g. clock.leeds"/></label>
-      <label>Tablet password<input required type="password" minLength={8} value={tabletPassword} onChange={event => setTabletPassword(event.target.value)} placeholder="At least 8 characters"/></label>
+      <label>Tablet password<input required type="password" minLength={12} maxLength={128} value={tabletPassword} onChange={event => setTabletPassword(event.target.value)} placeholder="At least 12 characters"/></label>
       <button className="button secondary" disabled={busy || !tabletUsername.trim() || tabletPassword.length < 8 || (superAdmin && !warehouseId)}>{busy ? 'Creating…' : 'Create tablet login'}</button>
     </form>
     <p className="people-form-error" style={{ color: '#63778b', marginBottom: 12 }}>Tablet link: <code>{typeof window !== 'undefined' ? `${window.location.origin}/app/?staff=1` : '/app/?staff=1'}</code> — open it on the warehouse tablet and sign in with the username + password above (once per day; sessions last 24 hours).</p>

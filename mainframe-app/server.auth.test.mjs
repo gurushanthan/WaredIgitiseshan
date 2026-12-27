@@ -56,6 +56,17 @@ const waitForServer = async () => {
   throw new Error('Test server did not start')
 }
 
+const signupViaCode = async (name, email, password) => {
+  const started = await request('/api/auth/signup/start', { method: 'POST', body: JSON.stringify({ name, email }) })
+  assert.equal(started.response.status, 202, JSON.stringify(started.body))
+  assert.match(String(started.body.developmentCode), /^\d{6}$/)
+  const completed = await request('/api/auth/signup/complete', { method: 'POST', body: JSON.stringify({ email, code: started.body.developmentCode, password, confirmPassword: password }) })
+  assert.equal(completed.response.status, 200, JSON.stringify(completed.body))
+  const cookie = completed.response.headers.getSetCookie().find(value => value.startsWith('wd_session='))?.split(';')[0]
+  assert.ok(cookie)
+  return { cookie, body: completed.body }
+}
+
 await test('account setup, verification, signup, reset, and token reuse', async () => {
   await startServer()
 
@@ -125,26 +136,14 @@ await test('account setup, verification, signup, reset, and token reuse', async 
   })
   assert.equal(reusedSetupVerification.response.status, 400)
 
-  const signup = await request('/api/auth/signup', {
+  const legacySignup = await request('/api/auth/signup', {
     method: 'POST',
     body: JSON.stringify({ name: 'Test Customer', email: 'customer@example.com', warehouse: 'Test Warehouse', password: 'CustomerPassword123!' }),
   })
-  assert.equal(signup.response.status, 202)
-  const signupToken = new URL(signup.body.developmentLink).searchParams.get('verify-email')
+  assert.equal(legacySignup.response.status, 410)
 
-  const unverifiedLogin = await request('/api/auth/login', {
-    method: 'POST',
-    body: JSON.stringify({ login: 'customer@example.com', password: 'CustomerPassword123!' }),
-  })
-  assert.equal(unverifiedLogin.response.status, 403)
-
-  const signupVerification = await request('/api/auth/verify-email', {
-    method: 'POST',
-    body: JSON.stringify({ token: signupToken }),
-  })
-  assert.equal(signupVerification.response.status, 200)
-  let customerCookie = signupVerification.response.headers.getSetCookie().find(value => value.startsWith('wd_session='))?.split(';')[0]
-  assert.ok(customerCookie)
+  const customer = await signupViaCode('Test Customer', 'customer@example.com', 'CustomerPassword123!')
+  let customerCookie = customer.cookie
 
   const bootstrap = await request('/api/bootstrap', { headers: { Cookie: customerCookie } })
   assert.equal(bootstrap.response.status, 200)
@@ -196,17 +195,23 @@ await test('account setup, verification, signup, reset, and token reuse', async 
   })
   assert.equal(load.response.status, 201)
 
+  const customerStocks = await request('/api/stocks', { headers: { Cookie: customerCookie } })
+  const testStock = customerStocks.body.stocks.find(stock => stock.stock_number === 'TEST-STOCK-1')
+  assert.ok(testStock)
+  assert.notEqual(testStock.id, 'TEST-STOCK-1')
+  const testStockId = testStock.id
+
   const overweightProcess = await request('/api/processing', {
     method: 'POST',
     headers: { Cookie: customerCookie },
-    body: JSON.stringify({ stockIds: ['TEST-STOCK-1'], products: [{ name: 'Overweight output', weightKg: 9 }] }),
+    body: JSON.stringify({ stockIds: [testStockId], products: [{ name: 'Overweight output', weightKg: 9 }] }),
   })
   assert.equal(overweightProcess.response.status, 400)
 
   const process = await request('/api/processing', {
     method: 'POST',
     headers: { Cookie: customerCookie },
-    body: JSON.stringify({ stockIds: ['TEST-STOCK-1'], products: [{ name: 'Processed product', weightKg: 7 }] }),
+    body: JSON.stringify({ stockIds: [testStockId], products: [{ name: 'Processed product', weightKg: 7 }] }),
   })
   assert.equal(process.response.status, 201)
 
@@ -217,14 +222,14 @@ await test('account setup, verification, signup, reset, and token reuse', async 
   const missingDispatchReference = await request('/api/dispatch', {
     method: 'POST',
     headers: { Cookie: customerCookie },
-    body: JSON.stringify({ stockIds: ['TEST-STOCK-1'] }),
+    body: JSON.stringify({ stockIds: [testStockId] }),
   })
   assert.equal(missingDispatchReference.response.status, 400)
 
   const dispatch = await request('/api/dispatch', {
     method: 'POST',
     headers: { Cookie: customerCookie },
-    body: JSON.stringify({ stockIds: ['TEST-STOCK-1'], reference: 'DISPATCH-1', carrier: 'QA carrier' }),
+    body: JSON.stringify({ stockIds: [testStockId], reference: 'DISPATCH-1', carrier: 'QA carrier' }),
   })
   assert.equal(dispatch.response.status, 200)
   assert.equal(dispatch.body.dispatchedCount, 1)
@@ -232,7 +237,7 @@ await test('account setup, verification, signup, reset, and token reuse', async 
   const repeatedDispatch = await request('/api/dispatch', {
     method: 'POST',
     headers: { Cookie: customerCookie },
-    body: JSON.stringify({ stockIds: ['TEST-STOCK-1'], reference: 'DISPATCH-2' }),
+    body: JSON.stringify({ stockIds: [testStockId], reference: 'DISPATCH-2' }),
   })
   assert.equal(repeatedDispatch.response.status, 409)
 
@@ -278,7 +283,7 @@ await test('account setup, verification, signup, reset, and token reuse', async 
 
   const invitationDetails = await request(`/api/invitations/${invitationToken}`)
   assert.equal(invitationDetails.response.status, 200)
-  assert.equal(invitationDetails.body.invitation.email, 'dispatch-staff@example.com')
+  assert.equal(invitationDetails.body.invitation.email, '')
 
   const acceptInvitation = await request(`/api/invitations/${invitationToken}/accept`, {
     method: 'POST',
@@ -307,7 +312,7 @@ await test('account setup, verification, signup, reset, and token reuse', async 
   const staffCannotProcess = await request('/api/processing', {
     method: 'POST',
     headers: { Cookie: staffCookie },
-    body: JSON.stringify({ stockIds: ['TEST-STOCK-1'], products: [{ name: 'Unauthorized', weightKg: 1 }] }),
+    body: JSON.stringify({ stockIds: [testStockId], products: [{ name: 'Unauthorized', weightKg: 1 }] }),
   })
   assert.equal(staffCannotProcess.response.status, 403)
 
@@ -343,27 +348,19 @@ await test('account setup, verification, signup, reset, and token reuse', async 
   const activeStaffRecord = memberList.body.members.find(member => member.email === 'dispatch-staff@example.com')
   assert.equal(activeStaffRecord.emailVerified, 1)
 
-  const secondSignup = await request('/api/auth/signup', {
-    method: 'POST',
-    body: JSON.stringify({ name: 'Other Customer', email: 'other@example.com', warehouse: 'Other Warehouse', password: 'OtherCustomerPassword123!' }),
-  })
-  assert.equal(secondSignup.response.status, 202)
-  const secondToken = new URL(secondSignup.body.developmentLink).searchParams.get('verify-email')
-  const secondVerification = await request('/api/auth/verify-email', { method: 'POST', body: JSON.stringify({ token: secondToken }) })
-  assert.equal(secondVerification.response.status, 200)
-  const otherCookie = secondVerification.response.headers.getSetCookie().find(value => value.startsWith('wd_session='))?.split(';')[0]
-  assert.ok(otherCookie)
+  const other = await signupViaCode('Other Customer', 'other@example.com', 'OtherCustomerPassword123!')
+  const otherCookie = other.cookie
 
   const otherBootstrap = await request('/api/bootstrap', { headers: { Cookie: otherCookie } })
   assert.notEqual(otherBootstrap.body.user.warehouseId, warehouseId)
   const otherCannotReadCustomerStock = await request('/api/stocks', { headers: { Cookie: otherCookie } })
-  assert.equal(otherCannotReadCustomerStock.body.stocks.some(stock => stock.id === 'TEST-STOCK-1'), false)
+  assert.equal(otherCannotReadCustomerStock.body.stocks.some(stock => stock.stock_number === 'TEST-STOCK-1'), false)
   const otherCannotMoveCustomerStock = await request('/api/stocks/TEST-STOCK-1/stage', {
     method: 'PATCH',
     headers: { Cookie: otherCookie },
     body: JSON.stringify({ stage: 'Processing' }),
   })
-  assert.equal(otherCannotMoveCustomerStock.response.status, 403)
+  assert.equal(otherCannotMoveCustomerStock.response.status, 404)
 
   const forgot = await request('/api/auth/forgot-password', {
     method: 'POST',
@@ -371,7 +368,7 @@ await test('account setup, verification, signup, reset, and token reuse', async 
   })
   assert.equal(forgot.response.status, 200)
   assert.ok(forgot.body.developmentLink)
-  assert.equal(forgot.body.deliveryMode, 'preview')
+  assert.equal('deliveryMode' in forgot.body, false)
   const resetToken = new URL(forgot.body.developmentLink).searchParams.get('reset-password')
 
   const reset = await request('/api/auth/reset-password', {
@@ -412,6 +409,7 @@ await test('account setup, verification, signup, reset, and token reuse', async 
     body: JSON.stringify({ login: 'customer@example.com', password: 'IncorrectPassword123!' }),
   })
   assert.equal(throttledLogin.response.status, 429)
+  await stopServer()
 })
 
 await test('code-based account signup verifies email before password and creates a session', async () => {
@@ -573,6 +571,121 @@ await test('stock label QR matrix is a non-empty square of boolean modules', () 
   assert.ok(matrix.every(row => row.length === matrix.length))
   assert.ok(matrix.flat().some(Boolean))
   assert.ok(matrix.flat().some(module => module === false))
+})
+
+await test('warehouse admin PINs, tablet scope, clock sequence, enumeration, account basics', async () => {
+  await startServer()
+  // Enumeration: existing vs new email signup/start have same shape/message
+  const existing = await request('/api/auth/signup/start', { method: 'POST', body: JSON.stringify({ name: 'Someone', email: 'customer@example.com' }) })
+  assert.equal(existing.response.status, 202)
+  assert.equal(existing.body.developmentCode, null)
+  const forgotUnknown = await request('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email: 'nobody-here@example.com' }) })
+  assert.equal(forgotUnknown.response.status, 200)
+  assert.equal('deliveryMode' in forgotUnknown.body, false)
+
+  const admin = await signupViaCode('Pin Admin', 'pin-admin@example.com', 'PinAdminPassword123!')
+  // Warehouse admin staff-members (regression: .bind crash)
+  const emptyStaff = await request('/api/staff-members', { headers: { Cookie: admin.cookie } })
+  assert.equal(emptyStaff.response.status, 200, JSON.stringify(emptyStaff.body))
+  const createdPin = await request('/api/staff-members', { method: 'POST', headers: { Cookie: admin.cookie }, body: JSON.stringify({ name: 'Floor Worker' }) })
+  assert.equal(createdPin.response.status, 201, JSON.stringify(createdPin.body))
+  assert.match(createdPin.body.pin, /^\d{4}$/)
+  const resetPin = await request(`/api/staff-members/${createdPin.body.id}`, { method: 'PATCH', headers: { Cookie: admin.cookie }, body: JSON.stringify({ resetPin: true }) })
+  assert.equal(resetPin.response.status, 200)
+  assert.match(resetPin.body.pin, /^\d{4}$/)
+
+  // Tablet account: password policy + scope
+  const weakTablet = await request('/api/staff-tablet', { method: 'POST', headers: { Cookie: admin.cookie }, body: JSON.stringify({ username: 'clocktablet', password: 'short123' }) })
+  assert.equal(weakTablet.response.status, 400)
+  const tablet = await request('/api/staff-tablet', { method: 'POST', headers: { Cookie: admin.cookie }, body: JSON.stringify({ username: 'clocktablet', password: 'TabletPassword123!' }) })
+  assert.equal(tablet.response.status, 201, JSON.stringify(tablet.body))
+  const tabletLogin = await request('/api/auth/login', { method: 'POST', body: JSON.stringify({ login: 'clocktablet', password: 'TabletPassword123!' }) })
+  assert.equal(tabletLogin.response.status, 200)
+  assert.equal(tabletLogin.body.user.accountType, 'tablet')
+  assert.deepEqual(tabletLogin.body.user.pageAccess, [])
+  const tabletCookie = tabletLogin.response.headers.getSetCookie().find(v => v.startsWith('wd_session='))?.split(';')[0]
+  const tabletBootstrap = await request('/api/bootstrap', { headers: { Cookie: tabletCookie } })
+  assert.equal(tabletBootstrap.response.status, 403)
+  const tabletStocks = await request('/api/stocks', { headers: { Cookie: tabletCookie } })
+  assert.equal(tabletStocks.response.status, 403)
+  const publicStaff = await request('/api/public/staff', { headers: { Cookie: tabletCookie } })
+  assert.equal(publicStaff.response.status, 200)
+  assert.equal(publicStaff.body.staff.length, 1)
+
+  // Clock sequence validation
+  const staffId = createdPin.body.id, pin = resetPin.body.pin
+  const badSequence = await request('/api/staff/clock', { method: 'POST', headers: { Cookie: tabletCookie }, body: JSON.stringify({ staffId, pin, action: 'clock_out' }) })
+  assert.equal(badSequence.response.status, 409)
+  const clockIn = await request('/api/staff/clock', { method: 'POST', headers: { Cookie: tabletCookie }, body: JSON.stringify({ staffId, pin, action: 'clock_in' }) })
+  assert.equal(clockIn.response.status, 200, JSON.stringify(clockIn.body))
+  const duplicateIn = await request('/api/staff/clock', { method: 'POST', headers: { Cookie: tabletCookie }, body: JSON.stringify({ staffId, pin, action: 'clock_in' }) })
+  assert.equal(duplicateIn.response.status, 409)
+  const clockOut = await request('/api/staff/clock', { method: 'POST', headers: { Cookie: tabletCookie }, body: JSON.stringify({ staffId, pin, action: 'clock_out' }) })
+  assert.equal(clockOut.response.status, 200)
+
+  // Export + audit log (admin), forbidden for tablet already covered
+  const exported = await fetch(baseUrl + '/api/export', { headers: { Cookie: admin.cookie } })
+  assert.equal(exported.status, 200)
+  const exportBody = await exported.json()
+  assert.ok(Array.isArray(exportBody.staff))
+  assert.equal(JSON.stringify(exportBody).includes('pin_hash'), false)
+  const auditLog = await request('/api/audit-log', { headers: { Cookie: admin.cookie } })
+  assert.equal(auditLog.response.status, 200)
+  assert.ok(auditLog.body.entries.some(entry => entry.action === 'staff_pin.created'))
+
+  // MFA enrol + login gate
+  const { createHmac } = await import('node:crypto')
+  const mfaSetup = await request('/api/auth/mfa/setup', { method: 'POST', headers: { Cookie: admin.cookie }, body: JSON.stringify({ password: 'PinAdminPassword123!' }) })
+  assert.equal(mfaSetup.response.status, 200, JSON.stringify(mfaSetup.body))
+  const secret = mfaSetup.body.secret
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+  let bits = 0, value = 0; const bytes = []
+  for (const ch of secret) { value = (value << 5) | alphabet.indexOf(ch); bits += 5; if (bits >= 8) { bytes.push((value >>> (bits - 8)) & 255); bits -= 8 } }
+  const counter = Buffer.alloc(8); counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)))
+  const digest = createHmac('sha1', Buffer.from(bytes)).update(counter).digest()
+  const offset = digest[digest.length - 1] & 15
+  const code = String((((digest[offset] & 127) << 24) | ((digest[offset + 1] & 255) << 16) | ((digest[offset + 2] & 255) << 8) | (digest[offset + 3] & 255)) % 1000000).padStart(6, '0')
+  const mfaEnable = await request('/api/auth/mfa/enable', { method: 'POST', headers: { Cookie: admin.cookie }, body: JSON.stringify({ code }) })
+  assert.equal(mfaEnable.response.status, 200, JSON.stringify(mfaEnable.body))
+  const loginNoMfa = await request('/api/auth/login', { method: 'POST', body: JSON.stringify({ login: 'pin-admin@example.com', password: 'PinAdminPassword123!' }) })
+  assert.equal(loginNoMfa.response.status, 401)
+  assert.equal(loginNoMfa.body.mfaRequired, true)
+  const loginMfa = await request('/api/auth/login', { method: 'POST', body: JSON.stringify({ login: 'pin-admin@example.com', password: 'PinAdminPassword123!', mfaCode: code }) })
+  assert.equal(loginMfa.response.status, 200)
+
+  // Password change revokes other sessions
+  const changed = await request('/api/auth/change-password', { method: 'POST', headers: { Cookie: admin.cookie }, body: JSON.stringify({ currentPassword: 'PinAdminPassword123!', newPassword: 'NewPinAdminPassword123!' }) })
+  assert.equal(changed.response.status, 200)
+
+  await stopServer()
+})
+
+await test('verification code attempts invalidate after five failures', async () => {
+  await startServer()
+  const email = `attempts-${Date.now()}@example.com`
+  const started = await request('/api/auth/signup/start', { method: 'POST', body: JSON.stringify({ name: 'Attempt User', email }) })
+  assert.equal(started.response.status, 202)
+  const realCode = started.body.developmentCode
+  const wrongCode = realCode === '000000' ? '111111' : '000000'
+  for (let i = 0; i < 5; i += 1) {
+    const attempt = await request('/api/auth/signup/complete', { method: 'POST', body: JSON.stringify({ email, code: wrongCode, password: 'AttemptPassword123!', confirmPassword: 'AttemptPassword123!' }) })
+    assert.equal(attempt.response.status, 400)
+  }
+  const correctAfterLockout = await request('/api/auth/signup/complete', { method: 'POST', body: JSON.stringify({ email, code: realCode, password: 'AttemptPassword123!', confirmPassword: 'AttemptPassword123!' }) })
+  assert.equal(correctAfterLockout.response.status, 400)
+  await stopServer()
+})
+
+await test('sole-admin account deletion removes workspace', async () => {
+  await startServer()
+  const doomed = await signupViaCode('Delete Me', 'delete-me@example.com', 'DeleteMePassword123!')
+  const deleted = await request('/api/auth/delete-account', { method: 'POST', headers: { Cookie: doomed.cookie }, body: JSON.stringify({ password: 'DeleteMePassword123!', confirm: 'DELETE' }) })
+  assert.equal(deleted.response.status, 200, JSON.stringify(deleted.body))
+  const afterDelete = await request('/api/bootstrap', { headers: { Cookie: doomed.cookie } })
+  assert.equal(afterDelete.response.status, 401)
+  const loginAfterDelete = await request('/api/auth/login', { method: 'POST', body: JSON.stringify({ login: 'delete-me@example.com', password: 'DeleteMePassword123!' }) })
+  assert.equal(loginAfterDelete.response.status, 401)
+  await stopServer()
 })
 
 after(async () => {

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Warehouse Digitisation Blog | WareDigitise</title>
-  <meta name="description" content="Read practical articles on warehouse digitisation, stock control, inventory management, warehouse automation, AI insights and operational efficiency.">
+  <meta name="description" content="Read practical articles on warehouse digitisation, stock control, inventory management, warehouse automation, data and operational efficiency.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://waredigitise.com/blog.html">
   <style>
@@ -201,7 +201,7 @@
             <div class="card-content">
               <div class="card-meta"><span class="tag">AI &amp; data</span><span>Perspective</span></div>
               <h3>How AI is changing warehouse forecasting and planning</h3>
-              <p>Spot low-stock risks, understand movement patterns and plan with better information.</p>
+              <p>What AI forecasting can and cannot do — and why clean, live stock data has to come first.</p>
               <a class="read-link" href="/posts/ai-warehouse-forecasting.html">Read article <span aria-hidden="true">→</span></a>
             </div>
           </article>
@@ -276,7 +276,7 @@
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <div><div class="footer-brand">WareDigitise</div><div class="footer-note">Warehouse digitisation for modern operations.</div><div class="footer-links"><a href="/#contact">Contact</a><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms</a></div><span class="footer-location">Location: [Add business location]</span></div>
+      <div><div class="footer-brand">WareDigitise</div><div class="footer-note">Warehouse digitisation for modern operations.</div><div class="footer-links"><a href="/#contact">Contact</a><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms</a></div><span class="footer-location">Head office: Liverpool, UK</span></div>
       <a class="footer-email" href="mailto:info@waredigitise.com">info@waredigitise.com</a>
     </div>
   </footer>
@@ -359,7 +359,7 @@
             <h2>${escapeText(selectedPost.title)}</h2>
             <p class="article-summary">${escapeText(selectedPost.summary || '')}</p>
             <time datetime="${escapeText(selectedPost.publishedAt || '')}">${escapeText(displayDate(selectedPost.publishedAt))}</time>
-            ${selectedPost.imageUrl ? `<img class="article-cover" src="${escapeText(selectedPost.imageUrl)}" alt="">` : ''}
+            ${selectedPost.imageUrl ? `<img class="article-cover" src="${escapeText(selectedPost.imageUrl)}" alt="${escapeText(selectedPost.title || '')}">` : ''}
             <div class="sanity-article-body"></div>
             <p><a class="article-back" href="/blog.html">← Back to all insights</a></p>`;
 
