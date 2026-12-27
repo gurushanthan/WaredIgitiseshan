@@ -218,7 +218,7 @@ export function AuthScreen({ setupRequired, setupKeyRequired, invitation, error,
           <li className="auth-panel-step"><span className="auth-panel-step-icon"><Icon name="dispatch" size={19}/></span><span className="auth-panel-step-copy"><strong>Dispatch with confidence</strong><span>Track what leaves, so nothing goes out unrecorded.</span></span></li>
         </ol>
         <ul className="auth-panel-trust">
-          <li><Icon name="check" size={16}/><span>Built for small, single-site UK warehouses</span></li>
+          <li><Icon name="check" size={16}/><span>Built for independent UK warehouses</span></li>
           <li><Icon name="check" size={16}/><span>Staff get their own sign-ins and permissions</span></li>
           <li><Icon name="check" size={16}/><span>Setup, training and direct pilot support included</span></li>
         </ul>

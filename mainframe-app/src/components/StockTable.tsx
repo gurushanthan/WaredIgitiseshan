@@ -35,7 +35,7 @@ export function StockTable({ stocks, emptyTitle, emptyText, onMove, canMove = ()
       <div className="stage-tabs stage-filter-tabs" role="group" aria-label="Filter stock by stage">
         {(['All', ...stages] as Array<Stage | 'All'>).map(stage => {
           const count = stage === 'All' ? stocks.length : stocks.filter(stock => stock.stage === stage).length
-          return <button key={stage} type="button" className={'stage-filter-tab touch-target ' + (stageFilter === stage ? 'is-active active' : '')} aria-pressed={stageFilter === stage} onClick={() => setStageFilter(stage)}>{stage}<span className="stage-filter-count">{count}</span></button>
+          return <button key={stage} type="button" className={'stage-filter-tab touch-target ' + (stageFilter === stage ? 'is-active active' : '')} aria-pressed={stageFilter === stage} onClick={() => setStageFilter(stage)}>{stage !== 'All' && <span className={'stage-filter-dot stage-dot-' + stage.toLowerCase().replaceAll(' ', '-')} aria-hidden="true"/>}{stage}<span className="stage-filter-count">{count}</span></button>
         })}
       </div>
       <label className="desk-toolbar-search"><Icon name="search" size={16}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search stock, product, supplier…" aria-label="Search stock in this table"/></label>
