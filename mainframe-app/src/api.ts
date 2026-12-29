@@ -81,3 +81,24 @@ export function mapFlatStock(raw: Record<string, unknown>): Stock {
     warehouseId: String(raw.warehouseId), warehouse: String(raw.warehouse),
   }
 }
+
+/**
+ * Best-effort location/bin for display. There is no dedicated location field
+ * yet, so only surface a location the user actually recorded in the stock or
+ * load note (e.g. "Aisle 4 · Bay 12", "Bin B3", "Dispatch lane D2").
+ * Returns null when nothing location-like was recorded — never invent one.
+ */
+export function stockLocation(stock: Pick<Stock, 'note' | 'loadNote'>): string | null {
+  const text = [stock.note, stock.loadNote].filter(Boolean).join(' · ')
+  if (!text) return null
+  const patterns = [
+    /aisle\s*[\w-]+\s*(?:·|,|\/)\s*(?:bay|bin|rack|shelf|level)\s*[\w-]+/i,
+    /(?:dispatch\s+)?lane\s*[\w-]+/i,
+    /(?:location|bin|bay|rack|shelf|aisle)\s*[:#]?\s*[\w-]+/i,
+  ]
+  for (const pattern of patterns) {
+    const match = text.match(pattern)
+    if (match) return match[0].replace(/\s*·\s*/g, ' · ').replace(/^(location|bin|bay|rack|shelf|aisle)\s*[:#]\s*/i, '$1 ').trim()
+  }
+  return null
+}

@@ -9,8 +9,9 @@ export type LabelDetails = {
   supplier: string; reference: string; code: string; productType: string; category: string; notes: string
 }
 
-export function StockLabel({ line, index, details, printable, onPrint }: {
+export function StockLabel({ line, index, details, printable, onPrint, printButtonLabel = 'Preview / print label', hidePrintButton = false }: {
   line: LabelLine; index: number; details: LabelDetails; printable: boolean; onPrint: () => void
+  printButtonLabel?: string; hidePrintButton?: boolean
 }) {
   const stockPosition = line.position ?? index + 1
   const matrix = useMemo(() => createQrMatrix(JSON.stringify({
@@ -26,8 +27,8 @@ export function StockLabel({ line, index, details, printable, onPrint }: {
     </svg></div>
     <div className="stock-label-info"><span className="label-overline">WAREDIGITISE · STOCK LABEL</span><strong className="stock-label-number">Stock {stockPosition}</strong><span className="stock-label-id">Tracking ID: {line.stockNumber}</span>
       <span className="label-supplier">{details.supplier}</span><b className="label-weight">{line.labelWeightKg.toLocaleString('en-GB',{maximumFractionDigits:2})} kg <small>{line.netWeightKg !== undefined ? 'NET' : 'GROSS'}</small></b>
-      {line.totalItems !== undefined && <span className="label-meta">{line.totalItems.toLocaleString('en-GB')} {line.totalItems === 1 ? 'total item' : 'total items'}</span>}
+      {line.totalItems !== undefined && <span className="label-meta">{line.totalItems.toLocaleString('en-GB')} {line.totalItems === 1 ? 'item in total' : 'items in total'}</span>}
       {(details.code || details.productType) && <span className="label-meta">{[details.code, details.productType].filter(Boolean).join(' · ')}</span>}
-    </div><button type="button" className="button secondary print-label print-button print-button-secondary touch-target" aria-label={'Print label for Stock ' + stockPosition} onClick={onPrint}>Print label</button>
+    </div>{!hidePrintButton && <button type="button" className="button secondary print-label print-button print-button-secondary touch-target" aria-label={printButtonLabel + ' for Stock ' + stockPosition} onClick={onPrint}>{printButtonLabel}</button>}
   </article>
 }

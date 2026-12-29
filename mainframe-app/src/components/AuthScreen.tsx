@@ -61,6 +61,8 @@ export function AuthScreen({ setupRequired, setupKeyRequired, invitation, error,
   const isLogin = mode === 'login' && !setupRequired && !invitation
   const creatingPassword = Boolean(invitation) || setupRequired || mode === 'signup-code' || mode === 'reset'
   const marketingUrl = ['localhost', '127.0.0.1'].includes(window.location.hostname) ? `${window.location.protocol}//${window.location.hostname}:4173/` : '/'
+  const sampleUrl = `${window.location.pathname}?sample=1`
+  const demoUrl = `${marketingUrl}?request-demo=1#demo-request-dialog`
 
   const displayError = localError || (error && error !== dismissedError ? error : '')
   const errorId = displayError ? 'auth-error' : undefined
@@ -226,14 +228,17 @@ export function AuthScreen({ setupRequired, setupKeyRequired, invitation, error,
       </div>
     </aside>
     <section className="auth-card">
-    <div className="auth-card-icon"><Icon name={invitation ? 'users' : 'warehouse'} size={22}/></div>
-    <div className="auth-kicker">{isSignup || mode === 'signup-code' ? 'CREATE WORKSPACE' : 'WAREHOUSE OPERATIONS'}</div>
     <h1>{heading}</h1><p className="auth-description">{description}</p>
     {(isSignup || mode === 'signup-code') && <ol className="auth-steps" aria-label="Create workspace progress">
       <li className={'auth-step' + (signupStep === 1 ? ' is-current' : ' is-complete')} aria-current={signupStep === 1 ? 'step' : undefined}><span className="auth-step-number" aria-hidden="true">{signupStep > 1 ? <Icon name="check" size={13}/> : '1'}</span><span className="auth-step-label">Your details</span></li>
       <li className={'auth-step' + (signupStep === 2 ? ' is-current' : '')} aria-current={signupStep === 2 ? 'step' : undefined}><span className="auth-step-number" aria-hidden="true">2</span><span className="auth-step-label">Verification code &amp; password</span></li>
     </ol>}
-    {isSignup && <div className="auth-signup-info"><p>Your account starts with one warehouse named after you. You can rename it in your workspace, or contact support if your company details need changing.</p><p>No payment card is requested during sign-up.</p></div>}
+    {isSignup && <div className="auth-signup-info auth-next-steps"><strong>What happens next</strong><ol>
+      <li>We email you a 6-digit verification code.</li>
+      <li>You enter the code and choose a password.</li>
+      <li>Your workspace opens with one warehouse named after you — rename it in your workspace, then receive your first load or invite your team.</li>
+    </ol><p>No payment card is requested during sign-up.</p></div>}
+    {mode === 'signup-code' && <div className="auth-signup-info auth-next-steps"><strong>Almost there</strong><p>Enter the code and choose a password, and your workspace opens straight away with one warehouse named after you. You can rename it, receive your first load, and invite your team from inside.</p></div>}
     {displayError && <div className="auth-error" id="auth-error" role="alert">{displayError}</div>}
     {successMessage && <div className="auth-success" role="status">{successMessage}</div>}
 
@@ -254,14 +259,16 @@ export function AuthScreen({ setupRequired, setupKeyRequired, invitation, error,
         </>}
         {passwordMismatch && <div className="auth-error" id="auth-password-mismatch" role="alert">The passwords do not match. Check them and try again.</div>}
         {setupRequired && setupKeyRequired && <div className="auth-field"><label htmlFor="auth-setup-key">Deployment key</label><span className="auth-password-field"><input id="auth-setup-key" autoComplete="off" type={showSetupKey ? 'text' : 'password'} required disabled={actionBusy} value={setupKey} aria-describedby={errorId} onChange={event => { setSetupKey(event.target.value); clearErrors() }} placeholder="Enter the deployment key"/>{passwordToggle(showSetupKey, setShowSetupKey, 'deployment key')}</span></div>}
-        <button type="submit" className="auth-submit" disabled={actionBusy}>{actionBusy ? 'Please wait…' : invitation ? 'Accept invitation' : setupRequired ? 'Create administrator account' : mode === 'signup-code' ? 'Create workspace' : isSignup ? 'Create workspace' : mode === 'forgot' ? 'Send reset link' : mode === 'resend' ? 'Send confirmation code' : mode === 'reset' ? 'Save new password' : 'Sign in'} <span>→</span></button>
+        <button type="submit" className="auth-submit" disabled={actionBusy}>{actionBusy ? 'Please wait…' : invitation ? 'Accept invitation' : setupRequired ? 'Create administrator account' : mode === 'signup-code' ? 'Create workspace' : isSignup ? 'Email me a verification code' : mode === 'forgot' ? 'Send reset link' : mode === 'resend' ? 'Send confirmation code' : mode === 'reset' ? 'Save new password' : 'Sign in'} <span>→</span></button>
+        {(isSignup || mode === 'signup-code') && <p className="auth-terms-note">By creating a workspace you agree to our <a href={`${marketingUrl}terms.html`}>Terms of service</a> and <a href={`${marketingUrl}privacy.html`}>Privacy policy</a>.</p>}
       </form>}
 
     {mode === 'signup-code' && <div className="auth-switch">Didn't receive the code? <button type="button" className="auth-link" disabled={actionBusy} onClick={() => void resendCode()}>Send a new code</button></div>}
     {mode === 'signup-code' && <div className="auth-switch">Wrong email address? <button type="button" className="auth-link" disabled={actionBusy} onClick={() => switchMode('signup')}>Change email address</button></div>}
 
-    {!invitation && !setupRequired && isLogin && <div className="auth-recovery-links"><button type="button" className="auth-link" onClick={() => switchMode('forgot')}>Forgot password?</button><span aria-hidden="true">·</span><button type="button" className="auth-link" onClick={() => switchMode('signup')}>Create workspace</button></div>}
-    {!invitation && !setupRequired && isLogin && <div className="auth-switch"><button type="button" className="auth-link" onClick={() => switchMode('resend')}>Resend email confirmation</button></div>}
+    {!invitation && !setupRequired && isLogin && <div className="auth-recovery-links"><button type="button" className="auth-link" onClick={() => switchMode('forgot')}>Forgot password?</button><span aria-hidden="true">·</span><button type="button" className="auth-link" onClick={() => switchMode('resend')}>Resend email confirmation</button></div>}
+    {!invitation && !setupRequired && isLogin && <div className="auth-new-here"><span>New to WareDigitise?</span><button type="button" className="auth-secondary-button" onClick={() => switchMode('signup')}>Create workspace</button></div>}
+    {!invitation && !setupRequired && (isLogin || isSignup) && <nav className="auth-escape-links" aria-label="Explore without signing in"><span>Just looking?</span><a href={sampleUrl}>View the sample workspace (view only) →</a><a href={demoUrl}>Book a free 15-minute demo →</a></nav>}
     {mode === 'forgot' && <p className="auth-recovery-hint">Staff without an email address on their account should ask their warehouse administrator for help.</p>}
     {(mode === 'reset' || mode === 'forgot' || mode === 'resend') && <button type="button" className="auth-link-button auth-link" onClick={() => switchMode('login')}>Back to sign in</button>}
     {isSignup && <div className="auth-switch">Already have an account? <button type="button" className="auth-link" onClick={() => switchMode('login')}>Sign in</button></div>}

@@ -3722,6 +3722,30 @@
     #contact .cta-block .btn-primary{background-image:none;background-color:#2149de;border-color:#2149de;color:#fff;flex:none}
     @media (max-width:900px){.solution-copy .stack{grid-template-columns:1fr}.compare-section{padding-top:26px}}
     @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}.btn,.feature-card,.pricing-card,.proof-card,.workflow-step{transition:none}.btn:hover,.proof-card:hover,.feature-card:hover,.pricing-card:hover,.workflow-step:hover{transform:none}}
+
+    /* User-mindset fixes: sticky demo CTA, plain pilot money, filled operations view */
+    .site-header{position:sticky;top:0;z-index:100}
+    .mobile-header-demo{flex:none}
+    @media (max-width:980px){.mobile-header-demo{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 14px;border-radius:999px;background:#2149de;color:#fff;font-size:.82rem;font-weight:750;white-space:nowrap;box-shadow:0 12px 26px -18px rgba(33,73,222,.75)}}
+    @media (max-width:430px){.site-header-inner{gap:6px}.brand img{width:min(150px,calc(100vw - 168px))}.mobile-header-demo{padding:0 10px;font-size:.76rem}.mobile-toggle{width:40px;height:40px;flex:none}}
+    .pilot-money{margin-top:18px;padding:22px 24px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);color:var(--ink)}
+    .pilot-money h3{font-size:1.25rem;margin-bottom:12px;color:var(--navy)}
+    .pilot-money ul{display:grid;gap:10px}
+    .pilot-money li{position:relative;padding-left:22px;line-height:1.65;color:var(--muted)}
+    .pilot-money li::before{content:"✓";position:absolute;left:0;color:var(--success);font-weight:800}
+    .pilot-money strong{color:var(--ink)}
+    .contact-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;flex:none}
+    .contact-email{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border:1px solid #c7d7fb;border-radius:999px;color:#2149de;font-weight:750;background:#eef4ff}
+    .site-footer .footer-email{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+    .device-grid{align-items:stretch}
+    .device-panel{display:flex;flex-direction:column}
+    .device-list{flex:1;align-content:stretch}
+    .device-item:last-child{grid-column:1/-1}
+    .device-list[data-active-filter="dispatch"] .device-item{grid-column:1/-1}
+    .device-filter-row{margin-top:auto}
+    .mini-stat-stack{grid-template-rows:repeat(2,minmax(0,1fr));height:100%}
+    .mini-stat{display:flex;flex-direction:column;justify-content:center}
+    @media (max-width:760px){.mini-stat-stack{grid-template-rows:none;height:auto}.contact-actions{width:100%}.contact-actions .btn,.contact-email{justify-content:center}}
   </style>
 </head>
 <body>
@@ -3740,15 +3764,15 @@
         <a href="#faq">FAQ</a>
         <a href="#contact">Contact</a>
         <a class="mobile-demo" data-app-login href="/app/">Sign in</a>
-        <a class="mobile-demo" data-demo-open data-track-event="book-demo" href="#demo-request-dialog">Book a demo</a>
+        <a class="mobile-demo" data-demo-open data-track-event="request-demo" href="#demo-request-dialog">Request a demo</a>
       </nav>
 
       <div class="nav-actions">
         <a class="nav-signin" data-app-login href="/app/">Sign in</a>
-        <a class="btn btn-primary" data-demo-open data-track-event="book-demo" href="#demo-request-dialog">Book a demo</a>
+        <a class="btn btn-primary" data-demo-open data-track-event="request-demo" href="#demo-request-dialog">Request a demo</a>
       </div>
 
-      <a class="mobile-header-demo" data-demo-open data-track-event="book-demo" href="#demo-request-dialog">Book a demo</a>
+      <a class="mobile-header-demo" data-demo-open data-track-event="request-demo" href="#demo-request-dialog">Request demo</a>
       <button class="mobile-toggle" type="button" aria-label="Open menu" aria-controls="site-nav" aria-expanded="false"><span class="menu-icon" aria-hidden="true"></span></button>
     </div>
   </header>
@@ -3757,8 +3781,8 @@
     <div class="demo-dialog-inner">
       <button class="demo-dialog-close" type="button" aria-label="Close demo request form">&times;</button>
       <p class="demo-dialog-eyebrow">Request a demo</p>
-      <h2 id="demo-dialog-title">Let’s talk about your warehouse.</h2>
-      <p class="demo-dialog-intro">Talk to Dinu K. Just name, email and company — we’ll reply within one UK working day to arrange your free 15 minutes. No obligation.</p>
+      <h2 id="demo-dialog-title">Talk to Dinu K about your warehouse.</h2>
+      <p class="demo-dialog-intro">This form sends a request — it does not book a time yet. Just name, email and company, and Dinu K will reply within 1 UK working day to arrange your free 15-minute demo. No obligation. Prefer email? <a href="mailto:info@waredigitise.com">info@waredigitise.com</a></p>
       <p class="demo-privacy" id="demo-package-context" hidden></p>
 
       <form id="demo-request-form" data-track-submit="demo-request" action="https://usebasin.com/f/e869dfcaaefe" method="POST" data-basin-form data-basin-success-action="render" data-basin-success-id="demo-form-success" data-basin-error-id="demo-form-error">
@@ -3780,7 +3804,8 @@
           </div>
           <div class="demo-field demo-field-full">
             <label for="demo-phone">Phone number <span>(optional)</span></label>
-            <input id="demo-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="32" pattern="\+?[0-9\s\(\)\.\-]{7,32}" title="Enter a phone number using digits, spaces and + ( ) - only" />
+            <input id="demo-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="32" pattern="\+?[0-9][0-9\s\(\)\.\-]{5,30}[0-9]" title="Enter a valid phone number, for example 07123 456789 or +44 7123 456789, or leave this field blank" aria-describedby="demo-phone-hint" />
+            <p class="demo-field-hint" id="demo-phone-hint" style="text-align:left">Optional — only if you would prefer a call. UK or international format.</p>
           </div>
           <div class="demo-field demo-field-full">
             <label for="demo-needs">Biggest warehouse headache <span>(optional)</span></label>
@@ -3788,16 +3813,15 @@
             <p class="demo-field-hint" id="demo-needs-count">0 / 500 characters</p>
           </div>
         </div>
-        <button class="btn btn-primary demo-form-submit" type="submit">Book my free 15-minute demo</button>
-        <p class="demo-privacy">We use these details to respond to your request. Read our <a href="/privacy.html">Privacy Policy</a>.</p>
-        <p class="demo-privacy" id="demo-privacy-notice">Form submissions are sent through Basin, the form service used by this site.</p>
+        <button class="btn btn-primary demo-form-submit" type="submit">Request my free 15-minute demo</button>
+        <p class="demo-privacy">We will only use these details to reply to your demo request. Form submissions are sent through Basin, the form service used by this site. Read our <a href="/privacy.html">Privacy Policy</a>.</p>
         <p class="demo-form-status" id="demo-form-status" role="status" aria-live="polite"></p>
       </form>
       <div class="demo-form-status" id="demo-form-success" role="status" aria-live="polite" style="display:none">
-        <p>Thanks — your demo request has been received. I'll reply within one UK working day.</p>
+        <p>Thanks — your demo request has been received. This is not a booked time yet: Dinu K will reply within 1 UK working day to arrange your free 15-minute demo.</p>
         <button class="btn btn-primary demo-form-submit" id="demo-submit-another" type="button">Send another request</button>
       </div>
-      <div class="demo-form-status" id="demo-form-error" role="alert" aria-live="assertive" style="display:none">We couldn’t send your request just now. Your details are still here; please try again.</div>
+      <div class="demo-form-status" id="demo-form-error" role="alert" aria-live="assertive" style="display:none">We couldn’t send your request just now. Your details are still here; please try again, or email <a href="mailto:info@waredigitise.com">info@waredigitise.com</a>.</div>
     </div>
   </dialog>
 
@@ -3810,12 +3834,12 @@
           <p class="hero-sub">Replace paper and spreadsheets with QR-labelled receiving, live stock location and dispatch tracking — set up around the way your warehouse already works.</p>
 
           <div class="hero-actions">
-            <a data-demo-open data-track-event="book-demo" href="#demo-request-dialog" class="btn btn-primary">Book a free 15-minute demo</a>
+            <a data-demo-open data-track-event="request-demo" href="#demo-request-dialog" class="btn btn-primary">Request a free 15-minute demo</a>
             <a data-app-sample href="/app/?sample=1" class="btn btn-secondary">View sample workspace</a>
           </div>
 
           <ul class="hero-notes">
-            <li>Now onboarding pilot warehouses in the North West. Setup, workflow customisation and team training included.</li>
+            <li>Now onboarding pilot warehouses in the North West. Setup, workflow customisation and team training included. Talk to Dinu K — reply within 1 UK working day.</li>
           </ul>
         </div>
 
@@ -3840,7 +3864,7 @@
                 <div class="delta">9 dispatch records</div>
               </div>
 
-              <div class="screen-preview" aria-label="Warehouse app preview">
+              <div class="screen-preview" aria-label="Staff App preview">
                 <div class="screen-head">
                   <span>Warehouse overview</span>
                   <span class="status">Live view</span>
@@ -3996,7 +4020,7 @@
               <div class="device-grid">
                 <div class="device-panel">
                   <h3>Operations desk</h3>
-                  <div class="device-list">
+                  <div class="device-list" data-active-filter="all">
                     <div class="device-item" data-ops-category="receiving">
                       <div class="device-item-heading">
                         <strong class="device-item-label">Items received</strong>
@@ -4104,8 +4128,8 @@
             <li>
               <div class="stack-no">01</div>
               <div>
-                <h3>Mobile worker app</h3>
-                <p>Scan, receive, update and dispatch directly from the warehouse floor.</p>
+                <h3>Staff App</h3>
+                <p>The Staff App lets floor staff scan, receive, update and dispatch directly from the warehouse floor.</p>
               </div>
             </li>
             <li>
@@ -4144,8 +4168,8 @@
               </div>
               <span class="mini-badge">Floor ops</span>
             </div>
-            <h3>Mobile worker app</h3>
-            <p>Three numbered steps for receiving, processing and dispatch — plus a tablet time clock where floor staff clock in and take lunch with a personal PIN.</p>
+            <h3>Staff App</h3>
+            <p>The Staff App gives floor staff three numbered steps for receiving, processing and dispatch — plus a tablet time clock where they clock in and take lunch with a personal PIN.</p>
             <div class="mini-tags">
               <span>Receiving</span>
               <span>Dispatch</span>
@@ -4196,7 +4220,7 @@
               <span class="mini-badge">KPI</span>
             </div>
             <h3>Live dashboards</h3>
-            <p>Monitor receiving, dispatch, worker performance and stock movement from a single view.</p>
+            <p>Monitor receiving, dispatch, staff activity and stock movement from a single view.</p>
             <div class="mini-tags">
               <span>Ops KPIs</span>
               <span>Reports</span>
@@ -4359,7 +4383,7 @@
         <div class="eyebrow">Simple pricing</div>
         <div class="section-head">
           <h2>Clear pilot pricing, per warehouse.</h2>
-          <p>Pilot pricing per warehouse: £12/month per warehouse admin and £8/month per floor user. Setup, training and workflow customisation included.</p>
+          <p>The pilot is paid — it is not a free trial. During the 60-day pilot you pay £12/month per warehouse admin and £8/month per floor user, with a £40/month minimum per warehouse, billed monthly in advance. Setup, training and workflow customisation are included. VAT treatment is confirmed in writing before you commit.</p>
         </div>
         <div class="pricing-grid">
           <article class="pricing-card">
@@ -4372,37 +4396,46 @@
               <li>View receiving, stock and dispatch activity</li>
               <li>Access stock records and movement history</li>
             </ul>
-            <a data-demo-open data-track-event="pricing-demo" data-demo-package="Warehouse admin" href="#demo-request-dialog" class="btn btn-secondary">Book a free 15-minute demo</a>
+            <a data-demo-open data-track-event="pricing-demo" data-demo-package="Warehouse admin" href="#demo-request-dialog" class="btn btn-secondary">Request a free 15-minute demo</a>
           </article>
 
           <article class="pricing-card">
             <div class="plan-tag">Floor team</div>
             <h3>Floor user</h3>
             <div class="price-amount"><strong>£8</strong><span>per floor user / month</span></div>
-            <p>For warehouse staff using the stock workflow on the floor.</p>
+            <p>For warehouse staff using the Staff App for the stock workflow on the floor.</p>
             <ul>
               <li>Receive and process stock</li>
               <li>Scan QR labels to open stock records</li>
               <li>Record dispatch activity</li>
             </ul>
-            <a data-demo-open data-track-event="pricing-demo" data-demo-package="Floor user" href="#demo-request-dialog" class="btn btn-secondary">Book a free 15-minute demo</a>
+            <a data-demo-open data-track-event="pricing-demo" data-demo-package="Floor user" href="#demo-request-dialog" class="btn btn-secondary">Request a free 15-minute demo</a>
           </article>
 
           <article class="pricing-card included">
             <div class="plan-tag">Included in pilot</div>
             <h3>Workflow customisation</h3>
-            <div class="price-amount"><strong>Free</strong></div>
-            <p>Shape the warehouse workflow around the information your team needs to capture.</p>
+            <div class="price-amount"><strong>Included</strong></div>
+            <p>No extra charge during pilot setup. Shape the warehouse workflow around the information your team needs to capture.</p>
             <ul>
               <li>Discuss your receiving, processing and dispatch steps</li>
               <li>Customise fields, stages, labels, roles and dashboard views during pilot setup</li>
               <li>Included during pilot setup; new modules or integrations are quoted separately</li>
             </ul>
-            <a data-demo-open data-track-event="pricing-demo" data-demo-package="Free warehouse workflow customisation" href="#demo-request-dialog" class="btn btn-secondary">Book a free 15-minute demo</a>
+            <a data-demo-open data-track-event="pricing-demo" data-demo-package="Included warehouse workflow customisation" href="#demo-request-dialog" class="btn btn-secondary">Request a free 15-minute demo</a>
           </article>
         </div>
         <p class="pricing-example"><strong>Example:</strong> 2 warehouse admins + 6 floor users = <strong>£72/month</strong> for one warehouse.</p>
-        <p class="pricing-note">60-day pilot for one warehouse site, first cohort of up to 3 warehouses, no setup fee for the first 3 pilots. £40/month minimum per warehouse, billed monthly in advance. 14-day easy exit pro-rata, then 7 days’ notice during the pilot; rolling monthly afterwards with 30 days’ notice. Setup, team training, support Mon–Fri 9:00–17:30 and up to 4 hours’ workflow customisation included; on-site setup within 40 miles of Liverpool. Hardware is client-owned and separate, typically £300–£700 for a starter kit. VAT treatment is confirmed in writing before you commit.</p>
+        <div class="pilot-money">
+          <h3>What you pay, in plain terms</h3>
+          <ul>
+            <li><strong>During the pilot:</strong> the 60-day pilot for one warehouse site is paid monthly in advance at £12/month per warehouse admin and £8/month per floor user, with a £40/month minimum per warehouse. First cohort of up to 3 warehouses; no setup fee for the first 3 pilots.</li>
+            <li><strong>Included in those rates:</strong> setup, team training, support Mon–Fri 9:00–17:30 and up to 4 hours’ scoped workflow customisation, with on-site setup within 40 miles of Liverpool. Hardware is client-owned and separate, typically £300–£700 for a starter kit; we confirm the exact kit before you commit.</li>
+            <li><strong>Leaving during the pilot:</strong> leave within the first 14 days for a pro-rata refund of fees paid for the unused period; after that, either side may end the pilot on 7 days’ notice.</li>
+            <li><strong>After the pilot:</strong> the service rolls monthly and either side may end it on 30 days’ notice. If pricing changes, we give reasonable notice before the change applies to you.</li>
+            <li><strong>VAT:</strong> VAT treatment is confirmed in writing before you commit.</li>
+          </ul>
+        </div>
       </div>
     </section>
 
@@ -4418,6 +4451,10 @@
           <div class="faq-item open">
             <button class="faq-q" id="faq-question-demo" type="button" aria-expanded="true" aria-controls="faq-answer-demo">What can I see in the demo? <span aria-hidden="true"></span></button>
             <div class="faq-a" id="faq-answer-demo" role="region" aria-labelledby="faq-question-demo"><p>In 15 minutes we’ll walk through QR-labelled receiving, stock location and dispatch tracking in the sample workspace, talk through your current process, confirm pilot pricing and agree sensible next steps. No obligation.</p></div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-q" id="faq-question-paid" type="button" aria-expanded="false" aria-controls="faq-answer-paid">Is the pilot free? <span aria-hidden="true"></span></button>
+            <div class="faq-a" id="faq-answer-paid" role="region" aria-labelledby="faq-question-paid"><p>No — the demo is free, the pilot is paid. During the 60-day pilot you pay £12/month per warehouse admin and £8/month per floor user, with a £40/month minimum per warehouse, billed monthly in advance. There is no setup fee for the first 3 pilots, and VAT treatment is confirmed in writing before you commit.</p></div>
           </div>
           <div class="faq-item">
             <button class="faq-q" id="faq-question-pilot" type="button" aria-expanded="false" aria-controls="faq-answer-pilot">Who is the pilot for? <span aria-hidden="true"></span></button>
@@ -4441,7 +4478,7 @@
           </div>
           <div class="faq-item">
             <button class="faq-q" id="faq-question-terms" type="button" aria-expanded="false" aria-controls="faq-answer-terms">What happens after the pilot? <span aria-hidden="true"></span></button>
-            <div class="faq-a" id="faq-answer-terms" role="region" aria-labelledby="faq-question-terms"><p>After the 60-day pilot it rolls monthly with 30 days’ notice. During the pilot: 14-day easy exit pro-rata, then 7 days’ notice. £40/month minimum, billed monthly in advance. VAT treatment is confirmed in writing before you commit.</p></div>
+            <div class="faq-a" id="faq-answer-terms" role="region" aria-labelledby="faq-question-terms"><p>During the 60-day pilot you pay monthly in advance (£12/month per admin, £8/month per floor user, £40/month minimum); you can leave within the first 14 days with a pro-rata refund for the unused period, then on 7 days’ notice. After the pilot, the service rolls monthly and either side may end it on 30 days’ notice. VAT treatment is confirmed in writing before you commit.</p></div>
           </div>
         </div>
       </div>
@@ -4452,10 +4489,13 @@
         <div class="cta-block">
           <div>
             <div class="eyebrow" style="margin-bottom: 12px;">See the product</div>
-            <h2>Talk through your warehouse workflow.</h2>
-            <p>Book a free 15-minute demo: see receiving, stock location and dispatch tracking, talk through your workflow and confirm pilot pricing. No obligation — or email info@waredigitise.com.</p>
+            <h2>Talk to Dinu K about your warehouse workflow.</h2>
+            <p>Request a free 15-minute demo: see receiving, stock location and dispatch tracking, talk through your workflow and confirm pilot pricing. The form sends a request, not a booking — Dinu K will reply within 1 UK working day to arrange a time. No obligation. Prefer email? <a href="mailto:info@waredigitise.com" style="color:#2149de;font-weight:750;text-decoration:underline;text-underline-offset:3px">info@waredigitise.com</a></p>
           </div>
-          <a data-demo-open data-track-event="book-demo" href="#demo-request-dialog" class="btn btn-primary">Book a free 15-minute demo</a>
+          <div class="contact-actions">
+            <a data-demo-open data-track-event="request-demo" href="#demo-request-dialog" class="btn btn-primary">Request a free 15-minute demo</a>
+            <a class="contact-email" href="mailto:info@waredigitise.com">Email info@waredigitise.com</a>
+          </div>
         </div>
       </div>
     </section>
@@ -4482,12 +4522,12 @@
         </div>
 
         <div class="footer-col">
-          <h3>Solutions</h3>
+          <h3>Features</h3>
           <ul>
-            <li><a href="#features">Inventory management</a></li>
+            <li><a href="#features">Staff App</a></li>
+            <li><a href="#features">Inventory visibility</a></li>
             <li><a href="#features">QR labels</a></li>
-            <li><a href="#features">Dashboards</a></li>
-            <li><a href="#pricing">Pilot programme</a></li>
+            <li><a href="#pricing">Pilot pricing</a></li>
           </ul>
         </div>
 
@@ -4497,17 +4537,16 @@
             <li><a href="#workflow">Workflow</a></li>
             <li><a href="/blog.html">Blog</a></li>
             <li><a href="#faq">FAQ</a></li>
-            <li><a href="mailto:info@waredigitise.com?subject=Help%20Centre%20Enquiry">Help centre</a></li>
+            <li><a href="mailto:info@waredigitise.com?subject=WareDigitise%20enquiry">Email us</a></li>
           </ul>
         </div>
 
         <div class="footer-col">
           <h3>Connect</h3>
           <ul>
-            <li>Email: info@waredigitise.com</li>
+            <li>Email: <a class="footer-email" href="mailto:info@waredigitise.com">info@waredigitise.com</a></li>
             <li>Head office: Liverpool, UK</li>
-            <li><a data-demo-open data-track-event="book-demo" href="#demo-request-dialog">Book a demo</a></li>
-            <li><a href="mailto:info@waredigitise.com">Email</a></li>
+            <li><a data-demo-open data-track-event="request-demo" href="#demo-request-dialog">Request a demo</a></li>
             <li><a href="https://www.linkedin.com/company/waredigitise/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
             <li><a href="https://www.instagram.com/waredigitise/" target="_blank" rel="noopener noreferrer">Instagram</a></li>
             <li><a href="https://www.facebook.com/people/WareDigitise/61593132243059/" target="_blank" rel="noopener noreferrer">Facebook</a></li>
@@ -4559,7 +4598,7 @@
     const demoDialog = document.getElementById('demo-request-dialog');
     const demoForm = document.getElementById('demo-request-form');
     const demoFormStatus = document.getElementById('demo-form-status');
-    const DEMO_SUBMIT_LABEL = 'Book my free 15-minute demo';
+    const DEMO_SUBMIT_LABEL = 'Request my free 15-minute demo';
     let demoRequestSent = false;
 
     const updateDemoNeedsCount = () => {
@@ -4659,10 +4698,13 @@
         let message = '';
         if (field.required && !trimmed) {
           message = 'Please complete this field.';
+        } else if (field.name === 'email' && trimmed && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)) {
+          message = 'Please enter a valid work email address.';
         } else if (field.name === 'phone' && trimmed) {
           const digits = trimmed.replace(/\D/g, '');
-          if (!/^\+?[0-9\s().-]+$/.test(trimmed) || digits.length < 7 || digits.length > 15) {
-            message = 'Please enter a valid phone number, or leave this field blank.';
+          const bracketsBalanced = (trimmed.match(/\(/g) || []).length === (trimmed.match(/\)/g) || []).length;
+          if (!/^\+?\d(?:[\s().-]*\d){6,14}$/.test(trimmed) || !bracketsBalanced || digits.length < 7 || digits.length > 15) {
+            message = 'Please enter a valid phone number, for example 07123 456789, or leave this field blank.';
           }
         } else if (field.name === 'needs' && field.value.length > 500) {
           message = 'Please keep this to 500 characters or fewer.';
@@ -4769,10 +4811,13 @@
 
       const filters = filterRow.querySelectorAll('[data-ops-filter]');
       const metrics = panel.querySelectorAll('[data-ops-category]');
+      const metricList = panel.querySelector('.device-list');
+      if (metricList) metricList.dataset.activeFilter = 'all';
 
       filters.forEach(button => {
         button.addEventListener('click', () => {
           const activeFilter = button.dataset.opsFilter;
+          if (metricList) metricList.dataset.activeFilter = activeFilter;
           filters.forEach(filter => {
             filter.setAttribute('aria-pressed', String(filter === button));
           });

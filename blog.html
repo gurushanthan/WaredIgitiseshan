@@ -100,7 +100,8 @@
     .read-link span{transition:transform .18s ease}
     .read-link:hover span{transform:translateX(4px)}
     .article-empty{grid-column:1/-1;padding:42px 20px;border:1px dashed #cfd7e6;border-radius:18px;color:var(--muted);text-align:center;background:rgba(255,255,255,.72)}
-    .article-empty[hidden]{display:none!important}
+    .article-empty[hidden],.filter-button[hidden]{display:none!important}
+    .article-empty .filter-button{margin-left:6px;border-color:#d8dcff;background:#eef0ff;color:#454bc0}
     .article-count{margin:-8px 0 18px;color:#66758d;font-size:.85rem;font-weight:600}
     .slug-notice{margin:0 0 22px;padding:16px 18px;border:1px solid #d8dcff;border-radius:14px;background:#eef0ff;color:#33445e;font-size:.95rem}
     .slug-notice[hidden]{display:none!important}
@@ -157,9 +158,9 @@
           <a href="/index.html#faq">FAQ</a>
           <a href="/index.html#contact">Contact</a>
           <a href="/app/">Sign in</a>
-          <a href="/?request-demo=1#demo-request-dialog" class="nav-cta">Book a demo</a>
+          <a href="/?request-demo=1#demo-request-dialog" class="nav-cta">Request a demo</a>
         </div>
-        <a href="/?request-demo=1#demo-request-dialog" class="mobile-demo-cta">Book a demo</a>
+        <a href="/?request-demo=1#demo-request-dialog" class="mobile-demo-cta">Request demo</a>
         <button class="nav-toggle" type="button" aria-label="Open menu" aria-controls="public-nav-links" aria-expanded="false">☰</button>
       </nav>
     </div>
@@ -197,11 +198,11 @@
             <button class="filter-button" type="button" data-filter="warehouse" aria-pressed="false">Warehouse</button>
             <button class="filter-button" type="button" data-filter="inventory" aria-pressed="false">Inventory</button>
             <button class="filter-button" type="button" data-filter="ai" aria-pressed="false">AI &amp; data</button>
-            <button class="filter-button" type="button" data-filter="other" aria-pressed="false">Company updates</button>
+            <button class="filter-button" type="button" data-filter="other" aria-pressed="false" hidden>Company updates</button>
           </div>
           <label class="search-wrap">
             <span style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Search articles</span>
-            <input class="article-search" id="article-search" type="search" placeholder="Search insights…" autocomplete="off">
+            <input class="article-search" id="article-search" type="search" placeholder="Search stock, timesheets, dispatch…" autocomplete="off">
           </label>
         </div>
         <p class="article-count" id="article-count" role="status" aria-live="polite"></p>
@@ -300,14 +301,14 @@
             </div>
           </article>
         </div>
-        <p class="article-empty" id="article-empty" hidden>No articles match that search. Try another topic or keyword.</p>
+        <p class="article-empty" id="article-empty" hidden>No articles match that search. Try another topic or keyword, for example “stock”, “timesheets” or “dispatch”. <button class="filter-button" type="button" id="article-clear">Clear search and filters</button></p>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <div><div class="footer-brand">WareDigitise</div><div class="footer-note">Warehouse digitisation for modern operations.</div><div class="footer-links"><a href="/#contact">Contact</a><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms</a></div><span class="footer-location">Head office: Liverpool, UK</span></div>
+      <div><div class="footer-brand">WareDigitise</div><div class="footer-note">Warehouse digitisation for modern operations.</div><div class="footer-links"><a href="/#contact">Contact</a><a href="/?request-demo=1#demo-request-dialog">Request a demo</a><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms</a></div><span class="footer-location">Head office: Liverpool, UK</span></div>
       <a class="footer-email" href="mailto:info@waredigitise.com">info@waredigitise.com</a>
     </div>
   </footer>
@@ -344,19 +345,73 @@
 
     const categoryKey = (category = '') => {
       const value = category.toLowerCase();
-      if (value.includes('invent') || value.includes('stock') || value.includes('trace')) return 'inventory';
-      if (value.includes('ai') || value.includes('data') || value.includes('tech')) return 'ai';
-      if (value.includes('warehouse') || value.includes('operation')) return 'warehouse';
+      if (value.includes('company') || value.includes('news') || value.includes('update') || value.includes('announcement')) return 'other';
+      if (value.includes('invent') || value.includes('stock') || value.includes('trace') || value.includes('barcode') || value.includes('qr')) return 'inventory';
+      if (value.includes('ai') || value.includes('data') || value.includes('tech') || value.includes('forecast')) return 'ai';
+      if (value.includes('warehouse') || value.includes('operation') || value.includes('receiving') || value.includes('dispatch') || value.includes('time') || value.includes('schedul') || value.includes('staff') || value.includes('guide')) return 'warehouse';
       return 'other';
     };
 
+    // A filter is only offered when at least one article actually sits in
+    // that category, so "Company updates" never returns an empty list
+    // before any company update has been published. It appears
+    // automatically once such an article exists.
+    const refreshFilterAvailability = () => {
+      const cards = [...articleGrid.querySelectorAll('.article-card')];
+      topicFilters.querySelectorAll('.filter-button').forEach((button) => {
+        const filter = button.dataset.filter;
+        const count = filter === 'all' ? cards.length : cards.filter((card) => card.dataset.category === filter).length;
+        button.hidden = count === 0;
+        if (button.hidden && activeFilter === filter) {
+          activeFilter = 'all';
+          topicFilters.querySelectorAll('.filter-button').forEach((item) => {
+            const selected = item.dataset.filter === 'all';
+            item.classList.toggle('active', selected);
+            item.setAttribute('aria-pressed', String(selected));
+          });
+        }
+      });
+    };
+
+    const normaliseText = (value = '') => String(value).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const synonymGroups = [
+      ['stock', 'inventory'],
+      ['timesheet', 'timesheets', 'time', 'clock', 'attendance', 'hours', 'payroll'],
+      ['roster', 'rosters', 'schedule', 'scheduling', 'shift', 'shifts'],
+      ['excel', 'spreadsheet', 'spreadsheets', 'paper'],
+      ['receiving', 'goods', 'intake', 'delivery', 'deliveries'],
+      ['dispatch', 'shipping', 'shipment', 'outbound', 'despatch'],
+      ['barcode', 'qr', 'scan', 'scanning', 'label', 'labels'],
+      ['staff', 'worker', 'workers', 'team', 'employee', 'employees'],
+      ['app', 'software', 'system', 'workspace'],
+      ['traceability', 'trace', 'batch', 'tracking'],
+      ['forecast', 'forecasting', 'planning', 'ai'],
+      ['digitisation', 'digitization', 'digital'],
+      ['picking', 'pick', 'process', 'processing'],
+    ];
+    const tokenMatches = (token, haystack, haystackWords) => {
+      if (haystack.includes(token)) return true;
+      if (token.length >= 3 && haystackWords.some((word) => word.startsWith(token))) return true;
+      const group = synonymGroups.find((words) => words.includes(token));
+      return Boolean(group && group.some((word) => haystackWords.includes(word) || haystack.includes(word)));
+    };
+    const cardMatchesSearch = (card, term) => {
+      if (!term) return true;
+      const href = card.querySelector('a[href]')?.getAttribute('href') || '';
+      const haystack = normaliseText(`${card.textContent} ${card.dataset.category || ''} ${card.dataset.search || ''} ${href}`);
+      const haystackWords = haystack.split(' ').filter(Boolean);
+      const stopWords = new Set(['the', 'a', 'an', 'for', 'to', 'of', 'in', 'on', 'and', 'how', 'what', 'is', 'my', 'our']);
+      const tokens = normaliseText(term).split(' ').filter((token) => token && !stopWords.has(token));
+      return tokens.length === 0 || tokens.every((token) => tokenMatches(token, haystack, haystackWords));
+    };
+
     const applyArticleFilters = () => {
+      refreshFilterAvailability();
       const term = (searchInput.value || '').trim().toLowerCase();
       const cards = [...articleGrid.querySelectorAll('.article-card')];
       cards.forEach((card) => {
         const categoryMatches = activeFilter === 'all' || card.dataset.category === activeFilter;
-        const textMatches = !term || card.textContent.toLowerCase().includes(term);
-        card.hidden = !(categoryMatches && textMatches);
+        card.hidden = !(categoryMatches && cardMatchesSearch(card, term));
       });
       const visible = cards.filter((card) => !card.hidden).length;
       emptyMessage.hidden = visible > 0;
@@ -379,6 +434,17 @@
       applyArticleFilters();
     });
     searchInput.addEventListener('input', applyArticleFilters);
+    document.getElementById('article-clear')?.addEventListener('click', () => {
+      searchInput.value = '';
+      activeFilter = 'all';
+      topicFilters.querySelectorAll('.filter-button').forEach((item) => {
+        const selected = item.dataset.filter === 'all';
+        item.classList.toggle('active', selected);
+        item.setAttribute('aria-pressed', String(selected));
+      });
+      applyArticleFilters();
+      searchInput.focus();
+    });
     applyArticleFilters();
 
     const requestedSlug = new URLSearchParams(window.location.search).get('slug');
@@ -403,7 +469,8 @@
             <span class="tag">${escapeText(selectedPost.category || 'News')}</span>
             <h2>${escapeText(selectedPost.title)}</h2>
             <p class="article-summary">${escapeText(selectedPost.summary || '')}</p>
-            <time datetime="${escapeText(selectedPost.publishedAt || '')}">${escapeText(displayDate(selectedPost.publishedAt))}</time>
+            ${selectedPost.author ? `<p class="article-summary">By ${escapeText(selectedPost.author)}</p>` : ''}
+            ${displayDate(selectedPost.publishedAt) ? `<time datetime="${escapeText(selectedPost.publishedAt || '')}">${escapeText(displayDate(selectedPost.publishedAt))}</time>` : ''}
             ${selectedPost.imageUrl ? `<img class="article-cover" src="${escapeText(selectedPost.imageUrl)}" alt="${escapeText(selectedPost.title || '')}">` : ''}
             <div class="sanity-article-body"></div>
             <p><a class="article-back" href="/blog.html">\u2190 Back to all insights</a></p>`;
@@ -456,7 +523,7 @@
                   ${visual}<span class="art-caption">${artLabel}</span>${image}
                 </div>
                 <div class="card-content">
-                  <div class="card-meta"><span class="tag">${escapeText(category)}</span><span>${escapeText(displayDate(post.publishedAt))}</span></div>
+                  <div class="card-meta"><span class="tag">${escapeText(category)}</span>${displayDate(post.publishedAt) ? `<span>${escapeText(displayDate(post.publishedAt))}</span>` : ''}${post.author ? `<span>By ${escapeText(post.author)}</span>` : ''}</div>
                   <h3>${escapeText(post.title || '')}</h3>
                   <p>${escapeText(post.summary || '')}</p>
                   <a class="read-link" href="/blog.html?slug=${encodeURIComponent(post.slug || '')}">Read article <span aria-hidden="true">\u2192</span></a>
