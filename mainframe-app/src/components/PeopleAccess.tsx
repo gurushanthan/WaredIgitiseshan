@@ -25,6 +25,7 @@ export function PeopleAccess({ superAdmin, currentUserId, warehouses, members, i
   const [editingPages, setEditingPages] = useState<PageId[]>([])
   const [copiedLink, setCopiedLink] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [pendingAction, setPendingAction] = useState<{ kind: 'revoke' | 'disable'; id: string } | null>(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const activeWarehouse = selectedWarehouse || (!superAdmin ? warehouses[0]?.id || '' : '')
@@ -102,8 +103,18 @@ export function PeopleAccess({ superAdmin, currentUserId, warehouses, members, i
     try {
       await apiRequest('/api/invitations/' + encodeURIComponent(invitation.id), { method: 'DELETE' })
       await onRefresh()
+      setPendingAction(null)
       setMessage('Invitation revoked for ' + invitation.email + '.')
     } catch (cause) { setError((cause as Error).message) } finally { setBusy(false) }
+  }
+
+  const disableMember = async (member: Member) => {
+    if (busy) return
+    setBusy(true); setError(''); setMessage('')
+    try {
+      await onDeactivate(member)
+      setPendingAction(null)
+    } finally { setBusy(false) }
   }
 
   return <div className="people-access-page">
@@ -129,7 +140,7 @@ export function PeopleAccess({ superAdmin, currentUserId, warehouses, members, i
 
     {(error || message) && !receipt && <div className={error ? 'people-inline-message error' : 'people-inline-message'} role="status">{error || message}</div>}
 
-    {!!invitations.length && <section className="people-card people-members-card"><div className="people-card-heading members-heading"><span className="people-step-number">{stepLabel(pendingStep)}</span><div className="people-heading-text"><h3>Pending invitations</h3><p>These people have not finished setting up their accounts.</p></div><span className="people-member-count people-heading-meta">{invitations.length} pending</span></div><div className="people-account-list">{invitations.map(invitation => <article className="people-account-row" key={invitation.id}><div className="people-member-identity"><span className="people-member-avatar">{invitation.name.split(/\s+/).map(word => word[0]).join('').slice(0,2).toUpperCase()}</span><span><strong>{invitation.name}</strong><small>{invitation.email}</small><small>Expires {new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric'}).format(new Date(invitation.expiresAt))}</small></span></div><span className="people-member-warehouse">{invitation.warehouse}</span><span className={'people-role-chip ' + (invitation.role === 'warehouse_admin' ? 'admin' : '')}>{invitation.role === 'warehouse_admin' ? 'Warehouse admin' : 'Staff'}</span><span className="people-status pending">Invitation sent</span><div className="people-member-actions"><button type="button" className="people-text-button danger" disabled={busy} onClick={() => void revokeInvitation(invitation)}>Revoke</button></div></article>)}</div></section>}
+    {!!invitations.length && <section className="people-card people-members-card"><div className="people-card-heading members-heading"><span className="people-step-number">{stepLabel(pendingStep)}</span><div className="people-heading-text"><h3>Pending invitations</h3><p>These people have not finished setting up their accounts.</p></div><span className="people-member-count people-heading-meta">{invitations.length} pending</span></div><div className="people-account-list">{invitations.map(invitation => <article className="people-account-row" key={invitation.id}><div className="people-member-identity"><span className="people-member-avatar">{invitation.name.split(/\s+/).map(word => word[0]).join('').slice(0,2).toUpperCase()}</span><span><strong>{invitation.name}</strong><small>{invitation.email}</small><small>Expires {new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric'}).format(new Date(invitation.expiresAt))}</small></span></div><span className="people-member-warehouse">{invitation.warehouse}</span><span className={'people-role-chip ' + (invitation.role === 'warehouse_admin' ? 'admin' : '')}>{invitation.role === 'warehouse_admin' ? 'Warehouse admin' : 'Staff'}</span><span className="people-status pending">Invitation sent</span><div className="people-member-actions">{pendingAction?.kind === 'revoke' && pendingAction.id === invitation.id ? <><span className="people-confirm-label">Revoke this invitation?</span><button type="button" className="people-text-button danger" disabled={busy} onClick={() => void revokeInvitation(invitation)}>{busy ? 'Revoking…' : 'Confirm revoke'}</button><button type="button" className="people-text-button" disabled={busy} onClick={() => setPendingAction(null)}>Cancel</button></> : <button type="button" className="people-text-button danger" disabled={busy} onClick={() => setPendingAction({ kind: 'revoke', id: invitation.id })}>Revoke</button>}</div></article>)}</div></section>}
 
     <section className="people-card people-members-card"><div className="people-card-heading members-heading"><span className="people-step-number">{stepLabel(accountsStep)}</span><div className="people-heading-text"><h3>Warehouse accounts</h3><p>{superAdmin ? 'Admins and staff across your warehouses.' : 'Accounts assigned to ' + (warehouses[0]?.name || 'your warehouse') + '.'}</p></div><span className="people-member-count people-heading-meta">{members.length} accounts</span></div>
       {!members.length ? <div className="people-empty"><strong>No accounts yet</strong><span>Invited users will appear here after they accept.</span></div> : <div className="people-account-list">{members.map(member => <article className="people-account-row" key={member.id}>
@@ -137,7 +148,7 @@ export function PeopleAccess({ superAdmin, currentUserId, warehouses, members, i
         <span className="people-member-warehouse">{member.warehouse || '—'}</span>
         <span className={'people-role-chip ' + (member.role === 'warehouse_admin' ? 'admin' : '')}>{member.role === 'warehouse_admin' ? 'Warehouse admin' : 'Staff'}</span>
         <span className={'people-status ' + (!member.active ? 'disabled' : member.emailVerified ? 'active' : 'pending')}>{!member.active ? 'Disabled' : member.emailVerified ? 'Active' : 'Pending confirmation'}</span>
-        <div className="people-member-actions">{member.role === 'staff' && <button type="button" className="people-text-button" onClick={() => { setEditingMember(editingMember === member.id ? null : member.id); setEditingPages(member.pageAccess || []) }}>{editingMember === member.id ? 'Close access' : 'Edit access'}</button>}{member.active && member.id !== currentUserId && <button type="button" className="people-text-button danger" onClick={() => void onDeactivate(member)}>Disable</button>}</div>
+        <div className="people-member-actions">{member.role === 'staff' && <button type="button" className="people-text-button" disabled={busy} onClick={() => { setEditingMember(editingMember === member.id ? null : member.id); setEditingPages(member.pageAccess || []) }}>{editingMember === member.id ? 'Close access' : 'Edit access'}</button>}{member.active && member.id !== currentUserId && (pendingAction?.kind === 'disable' && pendingAction.id === member.id ? <><span className="people-confirm-label">Disable {member.name}’s access?</span><button type="button" className="people-text-button danger" disabled={busy} onClick={() => void disableMember(member)}>{busy ? 'Disabling…' : 'Confirm disable'}</button><button type="button" className="people-text-button" disabled={busy} onClick={() => setPendingAction(null)}>Cancel</button></> : <button type="button" className="people-text-button danger" disabled={busy} onClick={() => setPendingAction({ kind: 'disable', id: member.id })}>Disable</button>)}</div>
         {editingMember === member.id && member.role === 'staff' && <div className="member-access-editor"><strong>Page access for {member.name}</strong><div className="page-access-options">{accessPages.map(page => <label className="page-access-option" key={page.id}><input type="checkbox" checked={editingPages.includes(page.id)} onChange={() => togglePage(page.id, editingPages, setEditingPages)}/><span>{page.label}</span></label>)}</div><button type="button" className="button primary" disabled={busy || !editingPages.length} onClick={() => void saveAccess(member)}>{busy ? 'Saving…' : 'Save access'}</button></div>}
       </article>)}</div>}
     </section>

@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>document.documentElement.classList.add('js');</script>
   <title>Warehouse Stock Tracking Software UK | WareDigitise</title>
   <meta name="description" content="QR-labelled receiving, live stock visibility and dispatch tracking for UK warehouses replacing paper and spreadsheets. Pilot setup, training and workflow customisation included." />
   <link rel="canonical" href="https://waredigitise.com/" />
@@ -3072,9 +3073,14 @@
     .faq-item.open .faq-q { color: #303b91; }
 
     .faq-a {
-      max-height: 0;
       overflow: hidden;
       transition: max-height 0.25s ease;
+    }
+
+    html.js .faq-a { max-height: 0; }
+    .faq-a[hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      .faq-a { transition: none; }
     }
 
     .faq-a p {
@@ -3563,6 +3569,8 @@
     }
 
     .demo-field label span { color: #7a8495; font-weight: 500; }
+    .demo-field-hint { margin: 6px 0 0; color: #7a8495; font-size: .72rem; text-align: right; }
+    .demo-field input[aria-invalid="true"], .demo-field textarea[aria-invalid="true"] { border-color: #a33b47; }
 
     .demo-field input,
     .demo-field select,
@@ -3760,23 +3768,24 @@
         <div class="demo-form-grid">
           <div class="demo-field">
             <label for="demo-name">Full name</label>
-            <input id="demo-name" name="name" autocomplete="name" required autofocus />
+            <input id="demo-name" name="name" autocomplete="name" maxlength="100" required autofocus />
           </div>
           <div class="demo-field">
             <label for="demo-email">Work email</label>
-            <input id="demo-email" name="email" type="email" autocomplete="email" required />
+            <input id="demo-email" name="email" type="email" autocomplete="email" maxlength="254" required />
           </div>
           <div class="demo-field">
             <label for="demo-company">Company</label>
-            <input id="demo-company" name="company" autocomplete="organization" required />
+            <input id="demo-company" name="company" autocomplete="organization" maxlength="120" required />
           </div>
           <div class="demo-field demo-field-full">
             <label for="demo-phone">Phone number <span>(optional)</span></label>
-            <input id="demo-phone" name="phone" type="tel" autocomplete="tel" />
+            <input id="demo-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="32" pattern="\+?[0-9\s\(\)\.\-]{7,32}" title="Enter a phone number using digits, spaces and + ( ) - only" />
           </div>
           <div class="demo-field demo-field-full">
             <label for="demo-needs">Biggest warehouse headache <span>(optional)</span></label>
-            <textarea id="demo-needs" name="needs" rows="3" maxlength="500" placeholder="What would you most like to make easier?"></textarea>
+            <textarea id="demo-needs" name="needs" rows="3" maxlength="500" aria-describedby="demo-needs-count" placeholder="What would you most like to make easier?"></textarea>
+            <p class="demo-field-hint" id="demo-needs-count">0 / 500 characters</p>
           </div>
         </div>
         <button class="btn btn-primary demo-form-submit" type="submit">Book my free 15-minute demo</button>
@@ -4376,7 +4385,7 @@
               <li>Scan QR labels to open stock records</li>
               <li>Record dispatch activity</li>
             </ul>
-            <a data-demo-open data-track-event="pricing-demo" data-demo-package="Basic user" href="#demo-request-dialog" class="btn btn-secondary">Book a free 15-minute demo</a>
+            <a data-demo-open data-track-event="pricing-demo" data-demo-package="Floor user" href="#demo-request-dialog" class="btn btn-secondary">Book a free 15-minute demo</a>
           </article>
 
           <article class="pricing-card included">
@@ -4550,29 +4559,46 @@
     const demoDialog = document.getElementById('demo-request-dialog');
     const demoForm = document.getElementById('demo-request-form');
     const demoFormStatus = document.getElementById('demo-form-status');
-    const resetDemoRequest = (focusForm = false) => {
+    const DEMO_SUBMIT_LABEL = 'Book my free 15-minute demo';
+    let demoRequestSent = false;
+
+    const updateDemoNeedsCount = () => {
+      const needs = demoForm?.querySelector('[name="needs"]');
+      const counter = document.getElementById('demo-needs-count');
+      if (needs && counter) counter.textContent = `${needs.value.length} / 500 characters`;
+    };
+
+    // clear=false preserves anything already typed, so closing and
+    // reopening the dialog never wipes a half-finished request. A fresh
+    // form is only shown after a successful send (or "Send another").
+    const resetDemoRequest = (focusForm = false, clear = true) => {
       if (!demoForm) return;
       demoForm.hidden = false;
       demoForm.classList.remove('hidden');
       demoForm.style.removeProperty('display');
-      demoForm.reset();
+      if (clear) {
+        demoForm.reset();
+        demoForm.querySelectorAll('[aria-invalid]').forEach(field => field.removeAttribute('aria-invalid'));
+        demoForm.querySelectorAll('input, textarea').forEach(field => field.setCustomValidity?.(''));
+        const packageInput = demoForm.querySelector('[name="package"]');
+        if (packageInput) packageInput.value = '';
+        const packageContext = document.getElementById('demo-package-context');
+        if (packageContext) {
+          packageContext.textContent = '';
+          packageContext.hidden = true;
+        }
+      }
+      updateDemoNeedsCount();
 
       const submitButton = demoForm.querySelector('[type="submit"]');
       if (submitButton) {
         submitButton.disabled = false;
-        submitButton.textContent = 'Request my demo';
+        submitButton.textContent = DEMO_SUBMIT_LABEL;
       }
 
-      if (demoFormStatus) {
+      if (demoFormStatus && clear) {
         demoFormStatus.textContent = '';
         delete demoFormStatus.dataset.state;
-      }
-      const packageInput = demoForm.querySelector('[name="package"]');
-      if (packageInput) packageInput.value = '';
-      const packageContext = document.getElementById('demo-package-context');
-      if (packageContext) {
-        packageContext.textContent = '';
-        packageContext.hidden = true;
       }
       ['demo-form-success', 'demo-form-error'].forEach(id => {
         const message = document.getElementById(id);
@@ -4586,20 +4612,21 @@
       trigger.addEventListener('click', event => {
         if (!demoDialog || typeof demoDialog.showModal !== 'function') return;
         event.preventDefault();
-        resetDemoRequest();
+        resetDemoRequest(false, demoRequestSent);
+        demoRequestSent = false;
         const selectedPackage = trigger.dataset.demoPackage || '';
         const packageInput = demoForm?.querySelector('[name="package"]');
         const packageContext = document.getElementById('demo-package-context');
         if (packageInput) packageInput.value = selectedPackage;
-        if (packageContext && selectedPackage) {
-          packageContext.textContent = `Package: ${selectedPackage}`;
-          packageContext.hidden = false;
+        if (packageContext) {
+          packageContext.textContent = selectedPackage ? `Package: ${selectedPackage}` : '';
+          packageContext.hidden = !selectedPackage;
         }
         demoDialog.showModal();
       });
     });
 
-    document.getElementById('demo-submit-another')?.addEventListener('click', () => resetDemoRequest(true));
+    document.getElementById('demo-submit-another')?.addEventListener('click', () => { demoRequestSent = false; resetDemoRequest(true, true); });
 
     const requestDemoState = new URLSearchParams(window.location.search).get('request-demo');
     if (demoDialog && typeof demoDialog.showModal === 'function' && requestDemoState === '1') {
@@ -4622,8 +4649,36 @@
       const restoreSubmitButton = () => {
         if (!submitButton) return;
         submitButton.disabled = false;
-        submitButton.textContent = 'Request my demo';
+        submitButton.textContent = DEMO_SUBMIT_LABEL;
         demoForm.setAttribute('aria-busy', 'false');
+      };
+
+      const validateDemoField = (field) => {
+        if (!field || !('value' in field)) return true;
+        const trimmed = String(field.value || '').trim();
+        let message = '';
+        if (field.required && !trimmed) {
+          message = 'Please complete this field.';
+        } else if (field.name === 'phone' && trimmed) {
+          const digits = trimmed.replace(/\D/g, '');
+          if (!/^\+?[0-9\s().-]+$/.test(trimmed) || digits.length < 7 || digits.length > 15) {
+            message = 'Please enter a valid phone number, or leave this field blank.';
+          }
+        } else if (field.name === 'needs' && field.value.length > 500) {
+          message = 'Please keep this to 500 characters or fewer.';
+        }
+        field.setCustomValidity(message);
+        if (message) field.setAttribute('aria-invalid', 'true');
+        else field.removeAttribute('aria-invalid');
+        return !message;
+      };
+
+      const trimDemoFields = () => {
+        ['name', 'email', 'company', 'phone', 'needs'].forEach(name => {
+          const field = demoForm.querySelector(`[name="${name}"]`);
+          if (field) field.value = String(field.value || '').trim();
+        });
+        updateDemoNeedsCount();
       };
 
       demoForm.addEventListener('invalid', event => {
@@ -4640,11 +4695,36 @@
             delete demoFormStatus.dataset.state;
           }
         };
-        field.addEventListener('input', clearInvalidState);
+        field.addEventListener('input', () => {
+          if (field.name === 'needs') updateDemoNeedsCount();
+          // Only flag whitespace-only / malformed phone once typed;
+          // empty required fields are reported on submit.
+          if (String(field.value || '').length) validateDemoField(field);
+          else { field.setCustomValidity(''); field.removeAttribute('aria-invalid'); }
+          clearInvalidState();
+        });
         field.addEventListener('change', clearInvalidState);
+        field.addEventListener('blur', () => {
+          if (['name', 'email', 'company', 'phone'].includes(field.name)) {
+            field.value = String(field.value || '').trim();
+          }
+          if (String(field.value || '').length) validateDemoField(field);
+        });
       });
 
       demoForm.addEventListener('submit', event => {
+        trimDemoFields();
+        const fieldsValid = ['name', 'email', 'company', 'phone', 'needs']
+          .map(name => demoForm.querySelector(`[name="${name}"]`))
+          .every(field => validateDemoField(field));
+        if (!fieldsValid || !demoForm.checkValidity()) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          showStatus('Please complete the required fields and check your details.', 'error');
+          demoForm.reportValidity();
+          return;
+        }
+
         const endpoint = demoForm.action;
 
         if (!/^https:\/\/usebasin\.com\/f\/[a-z0-9]+$/i.test(endpoint)) {
@@ -4669,7 +4749,9 @@
 
       document.addEventListener('basinjsFormSuccess', event => {
         if (event.detail?.form !== demoForm) return;
+        demoRequestSent = true;
         demoForm.reset();
+        updateDemoNeedsCount();
         showStatus('', 'success');
         restoreSubmitButton();
       });
@@ -4755,49 +4837,59 @@
       const answer = item.querySelector('.faq-a');
       if (!btn || !answer) return;
 
-      btn.setAttribute('aria-expanded', String(item.classList.contains('open')));
-      answer.style.maxHeight = item.classList.contains('open') ? answer.scrollHeight + 'px' : null;
+      const setFaqState = (open) => {
+        item.classList.toggle('open', open);
+        btn.setAttribute('aria-expanded', String(open));
+        if (open) {
+          answer.hidden = false;
+          answer.style.maxHeight = '0px';
+          // Force reflow so the opening transition runs from 0.
+          void answer.offsetHeight;
+          answer.style.maxHeight = answer.scrollHeight + 'px';
+        } else {
+          answer.style.maxHeight = null;
+          // hidden removes collapsed answers from the accessibility tree.
+          answer.hidden = true;
+        }
+      };
+
+      setFaqState(item.classList.contains('open'));
 
       btn.addEventListener('click', () => {
         const isOpen = item.classList.contains('open');
         document.querySelectorAll('.faq-item').forEach(el => {
+          if (el === item) return;
           el.classList.remove('open');
           el.querySelector('.faq-q')?.setAttribute('aria-expanded', 'false');
           const a = el.querySelector('.faq-a');
-          if (a) a.style.maxHeight = null;
+          if (a) { a.style.maxHeight = null; a.hidden = true; }
         });
-
-        if (!isOpen) {
-          item.classList.add('open');
-          btn.setAttribute('aria-expanded', 'true');
-          answer.style.maxHeight = answer.scrollHeight + 'px';
-        }
+        setFaqState(!isOpen);
       });
     });
 
+    // Fallback stories point at real published articles and carry no
+    // dates: nothing here should look freshly published when it is not.
     const defaultNewsletter = [
       {
-        category: 'Operations',
-        date: new Date().toISOString().slice(0, 10),
-        title: 'Warehouse operations can feel calmer when stock visibility becomes simple.',
-        summary: 'See how better receiving routines reduce stock errors before goods reach the dispatch floor.',
-        link: '/blog.html',
+        category: 'Warehouse systems',
+        title: 'What is warehouse digitisation and why does it matter?',
+        summary: 'Replace paper-based stock control with live data and connected workflows that help teams make clearer decisions.',
+        link: '/posts/warehouse-digitisation.html',
         image: '/assets/images/bg-warehouse-2.jpg'
       },
       {
-        category: 'Workflow',
-        date: new Date(Date.now() - 86400000).toISOString().slice(0, 10),
-        title: 'What a cleaner receiving flow looks like in a busy site.',
-        summary: 'A structured intake process helps teams stay focused and move faster.',
-        link: '/blog.html',
+        category: 'Receiving',
+        title: 'Warehouse receiving software UK: track every delivery',
+        summary: 'Supplier, reference, weights and QR labels that turn a delivery into traceable stock.',
+        link: '/posts/warehouse-receiving-software-uk.html',
         image: '/assets/images/bg-warehouse-1.jpg'
       },
       {
-        category: 'AI',
-        date: new Date(Date.now() - 172800000).toISOString().slice(0, 10),
-        title: 'Why warehouse leaders use AI for exception spotting.',
-        summary: 'Better AI visibility helps teams act earlier and catch issues sooner.',
-        link: '/blog.html',
+        category: 'Inventory',
+        title: 'How QR labels improve stock visibility and traceability',
+        summary: 'Give stock movements a clear digital trail from receiving through dispatch.',
+        link: '/posts/qr-labels-stock-traceability.html',
         image: '/assets/images/bg-warehouse-3.jpg'
       }
     ];
@@ -4806,15 +4898,8 @@
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
-      .replace(/\"/g, '&quot;')
+      .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
-
-    const formatDate = (value) => {
-      if (!value) return 'Today';
-      const date = new Date(value);
-      if (Number.isNaN(date.getTime())) return 'Today';
-      return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(date);
-    };
 
     let newsletterPosts = defaultNewsletter;
     const getNewsletterPosts = () => newsletterPosts;
@@ -4828,57 +4913,88 @@
       const mainPost = posts[currentIndex] || posts[0] || defaultNewsletter[0];
       const fallbackImage = '/assets/images/bg-warehouse-2.jpg';
 
+      // Remember focus inside the carousel so re-rendering never drops
+      // keyboard users back to the top of the page.
+      const active = document.activeElement;
+      const focusedSelector = active && featureNode.contains(active)
+        ? (active.classList.contains('prev') ? '.newsletter-nav.prev'
+          : active.classList.contains('next') ? '.newsletter-nav.next'
+          : active.classList.contains('newsletter-cta') ? '.newsletter-cta' : null)
+        : null;
+
       featureNode.dataset.currentIndex = String(currentIndex);
       featureNode.classList.remove('is-visible');
       featureNode.innerHTML = `
         <div class="newsletter-image" style="background-image: url('${(mainPost.image || fallbackImage).replace(/'/g, "\\'")}');"></div>
         <div class="newsletter-overlay">
           <span class="newsletter-chip">${escapeHtml(mainPost.category || 'Latest insight')}</span>
-          <h2>${escapeHtml(mainPost.title || 'Warehouse operations can feel calmer when stock visibility becomes simple.')}</h2>
-          <p>${escapeHtml(mainPost.summary || 'See how better receiving routines reduce stock errors before goods reach the dispatch floor.')}</p>
+          <h2>${escapeHtml(mainPost.title || 'What is warehouse digitisation and why does it matter?')}</h2>
+          <p>${escapeHtml(mainPost.summary || '')}</p>
           <div style="display: flex; justify-content: center;">
             <a href="${escapeHtml(mainPost.link || '/blog.html')}" class="btn btn-primary newsletter-cta">Read article</a>
           </div>
         </div>
-        <button type="button" class="newsletter-nav prev" aria-label="Show previous newsletter story">←</button>
-        <button type="button" class="newsletter-nav next" aria-label="Show next newsletter story">→</button>
+        <button type="button" class="newsletter-nav prev" aria-label="Show previous newsletter story">\u2190</button>
+        <button type="button" class="newsletter-nav next" aria-label="Show next newsletter story">\u2192</button>
       `;
 
       requestAnimationFrame(() => {
         featureNode.classList.add('is-visible');
       });
 
-      const prevButton = featureNode.querySelector('.newsletter-nav.prev');
-      if (prevButton) {
-        prevButton.addEventListener('click', () => {
-          const nextPosts = getNewsletterPosts();
-          const currentValue = Number(featureNode.dataset.currentIndex || 0);
-          const previousIndex = (currentValue - 1 + nextPosts.length) % nextPosts.length;
-          featureNode.dataset.currentIndex = String(previousIndex);
-          renderNewsletter();
-        });
-      }
+      const stepNewsletter = (delta) => {
+        const nextPosts = getNewsletterPosts();
+        if (!nextPosts.length) return;
+        const currentValue = Number(featureNode.dataset.currentIndex || 0);
+        featureNode.dataset.currentIndex = String((currentValue + delta + nextPosts.length) % nextPosts.length);
+        renderNewsletter();
+        restartNewsletterTimer();
+      };
+      featureNode.querySelector('.newsletter-nav.prev')?.addEventListener('click', () => stepNewsletter(-1));
+      featureNode.querySelector('.newsletter-nav.next')?.addEventListener('click', () => stepNewsletter(1));
 
-      const nextButton = featureNode.querySelector('.newsletter-nav.next');
-      if (nextButton) {
-        nextButton.addEventListener('click', () => {
-          const nextPosts = getNewsletterPosts();
-          const currentValue = Number(featureNode.dataset.currentIndex || 0);
-          featureNode.dataset.currentIndex = String((currentValue + 1) % nextPosts.length);
-          renderNewsletter();
-        });
-      }
+      if (focusedSelector) featureNode.querySelector(focusedSelector)?.focus({preventScroll: true});
     };
 
     const newsletterFeature = document.getElementById('newsletter-feature');
-    if (newsletterFeature) {
-      const cycleNewsletter = () => {
+    let newsletterTimer = null;
+    let newsletterPaused = false;
+    const newsletterReduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    const stopNewsletterTimer = () => {
+      if (newsletterTimer) { clearInterval(newsletterTimer); newsletterTimer = null; }
+    };
+    const startNewsletterTimer = () => {
+      stopNewsletterTimer();
+      if (!newsletterFeature || newsletterPaused || newsletterReduceMotion.matches || document.hidden) return;
+      if (getNewsletterPosts().length < 2) return;
+      newsletterTimer = setInterval(() => {
         const posts = getNewsletterPosts();
         if (!posts.length) return;
         const currentValue = Number(newsletterFeature.dataset.currentIndex || 0);
         newsletterFeature.dataset.currentIndex = String((currentValue + 1) % posts.length);
         renderNewsletter();
+      }, 7000);
+    };
+    const restartNewsletterTimer = () => startNewsletterTimer();
+
+    if (newsletterFeature) {
+      const setNewsletterPaused = (paused) => {
+        newsletterPaused = paused;
+        if (paused) stopNewsletterTimer();
+        else startNewsletterTimer();
       };
+      newsletterFeature.addEventListener('mouseenter', () => setNewsletterPaused(true));
+      newsletterFeature.addEventListener('mouseleave', () => setNewsletterPaused(false));
+      newsletterFeature.addEventListener('focusin', () => setNewsletterPaused(true));
+      newsletterFeature.addEventListener('focusout', (event) => {
+        if (!newsletterFeature.contains(event.relatedTarget)) setNewsletterPaused(false);
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stopNewsletterTimer();
+        else startNewsletterTimer();
+      });
+      newsletterReduceMotion.addEventListener?.('change', startNewsletterTimer);
 
       renderNewsletter();
       if (window.fetchWareDigitiseNews) {
@@ -4886,7 +5002,6 @@
           if (!posts.length) return;
           newsletterPosts = posts.map((post) => ({
             category: post.category,
-            date: post.publishedAt,
             title: post.title,
             summary: post.summary,
             link: `/blog.html?slug=${encodeURIComponent(post.slug || post._id)}`,
@@ -4894,9 +5009,10 @@
           }));
           newsletterFeature.dataset.currentIndex = '0';
           renderNewsletter();
+          startNewsletterTimer();
         }).catch((error) => console.warn('Could not load Sanity news; showing the default stories.', error));
       }
-      setInterval(cycleNewsletter, 7000);
+      startNewsletterTimer();
     }
   </script>
 </body>

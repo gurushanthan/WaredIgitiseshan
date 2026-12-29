@@ -1,6 +1,6 @@
 # WareDigitise workspace app
 
-Warehouse stock-tracking workspace for small, single-site UK warehouses:
+Warehouse stock-tracking workspace for independent UK warehouses running one busy site:
 QR-labelled receiving, live stock visibility, processing and dispatch tracking,
 replacing paper and spreadsheets.
 

@@ -1269,3 +1269,29 @@ small,.profile-name small,.top-profile small,.warehouse-switch small{font-size:1
   .auth-panel-trust{gap:6px;font-size:13px;margin-top:6px}
   .auth-card{margin-top:18px}
 }
+
+/* Hard-test fixes 2026-12-29: search feedback, toast, confirmations,
+   mobile Scan/Export/search access, saved-label printing. */
+.warehouse-switch-static{cursor:default}
+.global-search-clear{border:0;background:none;color:#647b8c;font-size:17px;line-height:1;padding:2px 4px;cursor:pointer;flex:none}
+.search-feedback{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#eef3ff;border:1px solid #c9d8fb;color:#24407c;border-radius:12px;padding:11px 14px;font-size:13px;font-weight:600;margin-bottom:16px}
+.search-feedback-actions{display:inline-flex;gap:8px;flex-wrap:wrap}
+.stock-table-showing{font-size:12px;color:#5b6b82;font-weight:650;white-space:nowrap}
+.toast-dismiss{border:0;background:none;color:#fff;font-size:18px;line-height:1;padding:2px 4px;cursor:pointer}
+.people-confirm-label{font-size:12px;font-weight:650;color:#7a2b32}
+.people-member-actions{flex-wrap:wrap}
+@media (max-width:900px){
+  .topbar{flex-wrap:wrap;height:auto;min-height:60px;padding-top:8px;padding-bottom:8px;row-gap:8px}
+  .top-actions{flex:1;justify-content:flex-end}
+  .top-actions .global-search,.sample-mode .top-actions .global-search{display:flex;order:3;flex:1 1 100%;min-width:0;width:auto}
+}
+@media (max-width:760px){
+  .top-actions .button.secondary.scan-qr-button,.sample-mode .top-actions .button.secondary.scan-qr-button{display:inline-flex;align-items:center;white-space:nowrap;padding:0 10px}
+  .heading-actions .button.secondary.export-csv-button{display:inline-flex;align-items:center;white-space:nowrap}
+  .search-feedback{align-items:flex-start;flex-direction:column}
+}
+@media print{
+  .label-grid,.saved-label-grid{display:block!important;position:fixed!important;inset:0!important;overflow:visible!important;max-height:none!important;padding:0!important;visibility:visible!important}
+  .label-grid .stock-label:not(.printable),.saved-label-grid .stock-label:not(.printable){display:none!important}
+  .stock-label.printable:last-child{break-after:auto;page-break-after:auto}
+}

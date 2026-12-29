@@ -193,7 +193,7 @@ const serveStaticRequest = (req, res, route) => {
     res.end('Workspace build not found. Run npm run build before starting the production server.')
     return true
   }
-  const isAllowedRootFile = ['/', '/index.html', '/blog.html', '/sitemap.xml', '/warehouse-hero-illustration.svg', '/Logo.jpeg'].includes(route)
+  const isAllowedRootFile = ['/', '/index.html', '/blog.html', '/privacy.html', '/terms.html', '/roi-calculator.html', '/sitemap.xml', '/warehouse-hero-illustration.svg', '/Logo.jpeg'].includes(route)
   const isAllowedRootDirectory = route.startsWith('/assets/') || route.startsWith('/posts/')
   if (!isAllowedRootFile && !isAllowedRootDirectory) return false
   const relativePath = route === '/' ? 'index.html' : route.slice(1)
