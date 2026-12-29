@@ -10,13 +10,20 @@ const next: Partial<Record<Stage, { label: string; stage: Stage }>> = {
 const stages: Stage[] = ['Received', 'Processing', 'Ready to dispatch', 'Dispatched']
 const stageBadgeClass = (stage: Stage) => 'stage-badge stage-' + stage.toLowerCase().replaceAll(' ', '-')
 
-export function StockTable({ stocks, emptyTitle, emptyText, onMove, canMove = () => true, onOpenDispatch, showFilters = false }: {
+export function StockTable({ stocks, emptyTitle, emptyText, onMove, canMove = () => true, onOpenDispatch, showFilters = false, stageFilter: controlledStage, search: controlledSearch, onStageFilterChange, onSearchChange, globalQuery = '', onClearGlobalSearch }: {
   stocks: Stock[]; emptyTitle: string; emptyText: string; onMove: (stock: Stock, stage: Stage) => void; canMove?: (stock: Stock) => boolean; onOpenDispatch?: () => void
   /** Inventory only: stage filter tabs + search over the rows passed in. App.tsx must pass this on the All stock panel. */
   showFilters?: boolean
+  stageFilter?: Stage | 'All'; search?: string
+  onStageFilterChange?: (stage: Stage | 'All') => void; onSearchChange?: (search: string) => void
+  globalQuery?: string; onClearGlobalSearch?: () => void
 }) {
-  const [stageFilter, setStageFilter] = useState<Stage | 'All'>('All')
-  const [search, setSearch] = useState('')
+  const [internalStage, setInternalStage] = useState<Stage | 'All'>('All')
+  const [internalSearch, setInternalSearch] = useState('')
+  const stageFilter = controlledStage ?? internalStage
+  const search = controlledSearch ?? internalSearch
+  const setStageFilter = (stage: Stage | 'All') => { setInternalStage(stage); onStageFilterChange?.(stage) }
+  const setSearch = (value: string) => { setInternalSearch(value); onSearchChange?.(value) }
   const showWarehouse = useMemo(() => new Set(stocks.map(stock => stock.warehouse).filter(Boolean)).size > 1, [stocks])
   const visible = useMemo(() => {
     if (!showFilters) return stocks
@@ -26,9 +33,9 @@ export function StockTable({ stocks, emptyTitle, emptyText, onMove, canMove = ()
       (!term || ((stock.stockNumber || stock.id) + ' ' + stock.productType + ' ' + stock.code + ' ' + stock.category + ' ' + stock.supplier + ' ' + stock.reference + ' ' + stock.warehouse + ' ' + stock.stage).toLowerCase().includes(term)))
   }, [stocks, showFilters, stageFilter, search])
 
-  if (!stocks.length) return <div className="empty-state"><span className="empty-icon"><Icon name="inventory" size={24}/></span><strong>{emptyTitle}</strong><span>{emptyText}</span></div>
+  const clearFilters = () => { setStageFilter('All'); setSearch(''); onClearGlobalSearch?.() }
 
-  const clearFilters = () => { setStageFilter('All'); setSearch('') }
+  if (!stocks.length) return <div className="empty-state"><span className="empty-icon"><Icon name="inventory" size={24}/></span><strong>{emptyTitle}</strong><span>{emptyText}</span>{showFilters && globalQuery && onClearGlobalSearch && <button type="button" className="button secondary desk-toolbar-clear touch-target" onClick={clearFilters}>Clear search</button>}</div>
 
   return <div className="stock-table-block">
     {showFilters && <div className="desk-toolbar stock-table-toolbar">
@@ -39,6 +46,7 @@ export function StockTable({ stocks, emptyTitle, emptyText, onMove, canMove = ()
         })}
       </div>
       <label className="desk-toolbar-search"><Icon name="search" size={16}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search stock, product, supplier…" aria-label="Search stock in this table"/></label>
+      <span className="stock-table-showing" role="status">{visible.length} of {stocks.length} shown{globalQuery ? ' for “' + globalQuery + '”' : ''}</span>
     </div>}
     {!visible.length ? <div className="empty-state stock-table-filtered-empty"><span className="empty-icon"><Icon name="inventory" size={24}/></span><strong>No stock matches these filters</strong><span>{stageFilter === 'All' ? 'Try a different search.' : 'No stock is at the ' + stageFilter + ' stage for this search.'}</span><button type="button" className="button secondary desk-toolbar-clear touch-target" onClick={clearFilters}>Clear filters</button></div>
     : <div className="table-wrap"><table className="stock-table"><thead><tr><th scope="col" className="col-stock-number">STOCK NUMBER</th><th scope="col" className="col-product">PRODUCT</th><th scope="col" className="col-supplier-ref">SUPPLIER / REF</th>{showWarehouse && <th scope="col" className="col-warehouse">WAREHOUSE</th>}<th scope="col" className="col-weight col-numeric">WEIGHT</th><th scope="col" className="col-stage">STAGE</th><th scope="col" className="col-action">ACTION</th></tr></thead><tbody>

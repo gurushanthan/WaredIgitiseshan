@@ -11,8 +11,8 @@ const next: Partial<Record<Stage, { label: string; stage: Stage }>> = {
 const stageBadgeClass = (stage: Stage) => 'stage-badge stage-' + stage.toLowerCase().replaceAll(' ', '-')
 const plural = (count: number, singular: string, pluralForm: string) => count + ' ' + (count === 1 ? singular : pluralForm)
 
-export function ReceivingLoadList({ loads, query, onMove, canMove }: {
-  loads: Load[]; query: string; onMove: (stock: Stock, stage: Stage) => void; canMove: (stock: Stock) => boolean
+export function ReceivingLoadList({ loads, query, readOnly = false, onMove, canMove }: {
+  loads: Load[]; query: string; readOnly?: boolean; onMove: (stock: Stock, stage: Stage) => void; canMove: (stock: Stock) => boolean
 }) {
   const [expanded, setExpanded] = useState<string | null>(null)
   const [printTarget, setPrintTarget] = useState<string | 'all' | null>(null)
@@ -25,7 +25,7 @@ export function ReceivingLoadList({ loads, query, onMove, canMove }: {
   }, [printTarget])
   const filtered = useMemo(() => loads.filter(load => (load.supplier + ' ' + load.reference + ' ' + load.code + ' ' + load.productType + ' ' + load.category + ' ' + load.warehouse).toLowerCase().includes(query.toLowerCase())), [loads, query])
   const totalStockItems = filtered.reduce((sum, load) => sum + load.stockCount, 0)
-  return <section className="panel load-list-panel receiving-list-panel"><div className="panel-heading receiving-list-heading"><div className="panel-heading-copy"><h2 className="panel-title">Received loads</h2><p className="panel-intro">Open a load to review weights, move stock to Processing, or print its labels.</p></div><span className="load-total"><Icon name="inventory" size={16}/>{plural(filtered.length, 'load', 'loads')}</span></div>
+  return <section className="panel load-list-panel receiving-list-panel"><div className="panel-heading receiving-list-heading"><div className="panel-heading-copy"><h2 className="panel-title">Received loads</h2><p className="panel-intro">{readOnly ? 'Open a load to review weights, stages and labels. Moving stock is available in your own workspace.' : 'Open a load to review weights, move stock to Processing, or print its labels.'}</p></div><span className="load-total"><Icon name="inventory" size={16}/>{plural(filtered.length, 'load', 'loads')}</span></div>
     <div className="table-wrap"><table className="loads-table"><thead><tr><th scope="col" className="col-date">DATE RECEIVED</th><th scope="col" className="col-supplier">SUPPLIER</th><th scope="col" className="col-gross col-numeric">GROSS TOTAL</th><th scope="col" className="col-net col-numeric">NET TOTAL</th><th scope="col" className="col-stock-count col-numeric">STOCK ITEMS</th></tr></thead><tbody>
       {filtered.map(load => {
         const stocks = load.stocks.map(item => mapStock(item, load))

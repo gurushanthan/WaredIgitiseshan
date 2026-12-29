@@ -29,6 +29,7 @@ export function StaffPins({ superAdmin, warehouses, stepNumber = 3 }: { superAdm
   const [tabletPassword, setTabletPassword] = useState('')
   const [newPin, setNewPin] = useState<{ name: string; pin: string } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [pendingAction, setPendingAction] = useState<{ kind: 'reset' | 'off'; id: string } | null>(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
@@ -49,12 +50,13 @@ export function StaffPins({ superAdmin, warehouses, stepNumber = 3 }: { superAdm
 
   const exportCsv = () => {
     const nameOf = (id: string) => staff.find(member => member.id === id)?.name || id
-    const rows = [['Staff', 'Warehouse', 'Action', 'Time'].join(',')]
+    const csvCell = (value: string) => '"' + (/^[=+\-@\t\r]/.test(value.trimStart()) ? "'" + value : value).replaceAll('"', '""') + '"'
+    const rows = [['Staff', 'Warehouse', 'Action', 'Time'].map(csvCell).join(',')]
     for (const event of events) {
       const member = staff.find(row => row.id === event.staffId)
-      rows.push([nameOf(event.staffId), member?.warehouse || '', event.type, new Date(event.at).toLocaleString('en-GB')].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+      rows.push([nameOf(event.staffId), member?.warehouse || '', event.type, new Date(event.at).toLocaleString('en-GB')].map(csvCell).join(','))
     }
-    const url = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' }))
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' }))
     const link = document.createElement('a')
     link.href = url; link.download = range === 'week' ? 'waredigitise-attendance-week.csv' : 'waredigitise-attendance-today.csv'
     link.click(); URL.revokeObjectURL(url)
@@ -81,13 +83,13 @@ export function StaffPins({ superAdmin, warehouses, stepNumber = 3 }: { superAdm
     setBusy(true); setError(''); setMessage('')
     try {
       const result = await apiRequest<{ pin: string; message: string }>(`/api/staff-members/${encodeURIComponent(member.id)}`, { method: 'PATCH', body: JSON.stringify({ resetPin: true }) })
-      setNewPin({ name: member.name, pin: result.pin }); setMessage(result.message); await load()
+      setNewPin({ name: member.name, pin: result.pin }); setMessage(result.message); setPendingAction(null); await load()
     } catch (cause) { setError((cause as Error).message) } finally { setBusy(false) }
   }
 
   const toggle = async (member: FloorStaff) => {
     setBusy(true); setError('')
-    try { await apiRequest(`/api/staff-members/${encodeURIComponent(member.id)}`, { method: 'PATCH', body: JSON.stringify({ active: !member.active }) }); await load() }
+    try { await apiRequest(`/api/staff-members/${encodeURIComponent(member.id)}`, { method: 'PATCH', body: JSON.stringify({ active: !member.active }) }); setPendingAction(null); await load() }
     catch (cause) { setError((cause as Error).message) } finally { setBusy(false) }
   }
 
@@ -111,7 +113,7 @@ export function StaffPins({ superAdmin, warehouses, stepNumber = 3 }: { superAdm
       <div className="people-account-list">{staff.map(member => { const worked = workedMinutes(events, member.id); return <article className="people-account-row staff-pin-row" key={member.id}>
         <div className="people-member-identity"><span className="people-member-avatar">{member.name.split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase()}</span><span><strong>{member.name}</strong><small>{member.warehouse}</small><small>{range === 'week' ? 'This week' : 'Today'}: {Math.floor(worked.minutes / 60)}h {worked.minutes % 60}m worked{worked.onClock ? ' · on clock' : ''}</small></span></div>
         <span className={'people-status ' + (member.active ? 'active' : 'disabled')}>{member.active ? 'PIN active' : 'PIN off'}</span>
-        <div className="people-member-actions"><button type="button" className="people-text-button" disabled={busy} onClick={() => void resetPin(member)}>Reset PIN</button><button type="button" className="people-text-button" disabled={busy} onClick={() => void toggle(member)}>{member.active ? 'Turn PIN off' : 'Turn PIN on'}</button></div>
+        <div className="people-member-actions">{pendingAction?.id === member.id ? <><span className="people-confirm-label">{pendingAction.kind === 'reset' ? 'Reset PIN for ' + member.name + '? The old PIN will stop working.' : 'Turn PIN off for ' + member.name + '?'}</span><button type="button" className="people-text-button danger" disabled={busy} onClick={() => void (pendingAction.kind === 'reset' ? resetPin(member) : toggle(member))}>{busy ? 'Please wait…' : pendingAction.kind === 'reset' ? 'Confirm reset' : 'Confirm turn off'}</button><button type="button" className="people-text-button" disabled={busy} onClick={() => setPendingAction(null)}>Cancel</button></> : <><button type="button" className="people-text-button" disabled={busy} onClick={() => setPendingAction({ kind: 'reset', id: member.id })}>Reset PIN</button><button type="button" className="people-text-button" disabled={busy} onClick={() => member.active ? setPendingAction({ kind: 'off', id: member.id }) : void toggle(member)}>{member.active ? 'Turn PIN off' : 'Turn PIN on'}</button></>}</div>
       </article> })}</div>}
     <p className="people-form-info staff-pins-info">Staff sign in with name + PIN only. Each tap (clock in, lunch out/in, clock out) is timestamped against that warehouse.</p>
   </section>
