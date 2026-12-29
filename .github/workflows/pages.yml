@@ -3,7 +3,6 @@ name: Publish GitHub Pages
 on:
   push:
     branches:
-      - main
       - github-pages-cloudflare
   workflow_dispatch:
 
@@ -42,7 +41,8 @@ jobs:
         run: |
           mkdir -p _site/app
           touch _site/.nojekyll _site/app/.nojekyll
-          cp index.html blog.html privacy.html terms.html sitemap.xml CNAME Logo.jpeg warehouse-hero-illustration.svg _site/
+          cp index.html blog.html privacy.html terms.html sitemap.xml CNAME Logo.jpeg warehouse-hero-illustration.svg robots.txt _site/
+          if [ -f roi-calculator.html ]; then cp roi-calculator.html _site/; fi
           cp -R assets posts _site/
           cp -R mainframe-app/dist/. _site/app/
           test -f _site/app/index.html
