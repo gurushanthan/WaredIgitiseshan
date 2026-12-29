@@ -1295,3 +1295,94 @@ small,.profile-name small,.top-profile small,.warehouse-switch small{font-size:1
   .label-grid .stock-label:not(.printable),.saved-label-grid .stock-label:not(.printable){display:none!important}
   .stock-label.printable:last-child{break-after:auto;page-break-after:auto}
 }
+
+/* User-mindset fixes 2026-12-29 (app): closeable label preview, sample
+   view-only labelling, location/bin column, toast tones, sidebar tooltips,
+   unclipped logo, search sizing, auth hierarchy. Overrides only. */
+
+/* --- Label print preview: closeable panel, never a blocking print layer --- */
+.label-preview-backdrop{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,27,51,.45)}
+.label-preview-panel{width:min(560px,100%);max-height:min(88vh,760px);overflow:auto;background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(15,27,51,.35);padding:20px}
+.label-preview-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px}
+.label-preview-heading strong{display:block;font-size:17px;color:var(--wd-navy)}
+.label-preview-heading span{display:block;margin-top:4px;font-size:13px;line-height:1.5;color:var(--wd-muted)}
+.label-preview-close{flex:none;width:40px;height:40px;border:1px solid var(--wd-line);border-radius:10px;background:#fff;font-size:22px;line-height:1;color:var(--wd-navy);cursor:pointer}
+.label-preview-close:hover{background:#f2f6fb}
+.label-preview-labels{display:grid;gap:12px}
+.label-preview-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:16px}
+
+/* --- Sample / view-only labelling --- */
+.view-only-chip{display:inline-flex;align-items:center;min-height:28px;padding:2px 11px;border-radius:999px;background:#fff4e0;border:1px solid #ecc987;color:#7a5205;font-size:12px;font-weight:700;white-space:nowrap}
+.panel-heading-badges{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sample-preview-note{flex-wrap:wrap}
+.sample-preview-actions{display:inline-flex;gap:14px;flex-wrap:wrap;margin-left:auto}
+.sample-preview-note .sample-preview-actions a{margin-left:0}
+
+/* --- Toast tones: errors red, warnings amber, success green, info neutral --- */
+.toast{max-width:min(440px,calc(100vw - 32px));line-height:1.45}
+.toast>span:first-child{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font-weight:800;font-size:12px}
+.toast-success{background:linear-gradient(130deg,#14532d,#166534);border-color:#22c55e}
+.toast-success>span:first-child{color:#bbf7d0;background:rgba(34,197,94,.25)}
+.toast-error{background:linear-gradient(130deg,#7f1d1d,#991b1b);border-color:#ef4444}
+.toast-error>span:first-child{color:#fecaca;background:rgba(239,68,68,.3)}
+.toast-warning{background:linear-gradient(130deg,#78350f,#92400e);border-color:#f59e0b}
+.toast-warning>span:first-child{color:#fde68a;background:rgba(245,158,11,.3)}
+.toast-info{background:linear-gradient(130deg,#1e3a5f,#2149de);border-color:#60a5fa}
+.toast-info>span:first-child{color:#bfdbfe;background:rgba(96,165,250,.3)}
+.processing-feedback.error,.people-inline-message.error,.people-form-error{background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+.scan-summary-warning{background:#fffbeb;border-color:#fcd34d;color:#92400e}
+.scan-summary-warning button{color:#92400e}
+
+/* --- Sidebar tooltips (icon-only when collapsed/narrow, labelled always) --- */
+.side-nav button{position:relative}
+.side-nav button[data-tooltip]::after{content:attr(data-tooltip);position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%);z-index:70;width:max-content;max-width:240px;padding:7px 10px;border-radius:8px;background:#0f1b33;color:#fff;font-size:12px;font-weight:600;line-height:1.35;white-space:normal;box-shadow:0 10px 24px rgba(15,27,51,.35);opacity:0;pointer-events:none;transition:opacity .15s ease}
+.side-nav button[data-tooltip]:hover::after,.side-nav button[data-tooltip]:focus-visible::after{opacity:1}
+
+/* --- Logo: never cropped; monogram only where the wordmark cannot fit --- */
+.brand-logo{object-fit:contain;max-width:100%}
+.brand-monogram{display:none;width:38px;height:38px;border-radius:10px;background:#fff;color:var(--wd-primary);place-items:center;font-size:20px;font-weight:800}
+.sidebar-collapsed .brand-row .brand{width:auto;overflow:visible}
+.sidebar-collapsed .brand-logo{display:none}
+.sidebar-collapsed .brand-monogram{display:grid}
+@media (max-width:760px){
+  .brand-logo{display:none}
+  .brand-monogram{display:grid}
+  .auth-brand-logo{max-width:min(210px,72vw);height:auto;object-fit:contain}
+}
+
+/* --- Topbar search: room to read, icon anchored inside the field --- */
+.topbar{min-width:0}
+.breadcrumbs{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.top-actions{flex:1;min-width:0;justify-content:flex-end}
+.global-search{flex:0 1 320px;min-width:190px}
+.global-search svg,.desk-toolbar-search svg{flex:none;display:block;align-self:center}
+.global-search input{min-width:0;text-overflow:ellipsis}
+.desk-toolbar-search{display:flex;align-items:center;gap:8px;min-width:min(260px,100%)}
+.desk-toolbar-search input{min-width:0;flex:1}
+@media (max-width:900px){.global-search{flex:1 1 100%;min-width:0}}
+
+/* --- Stock table location / bin column --- */
+.stock-table .col-location{min-width:130px}
+.stock-location-cell{font-weight:650;color:var(--wd-navy);white-space:normal;overflow-wrap:anywhere}
+
+/* --- Auth: one clear hierarchy + escape links + signup next steps --- */
+.auth-card h1{margin-top:0}
+.auth-next-steps ol{margin:8px 0;padding-left:20px}
+.auth-next-steps li{margin:4px 0}
+.auth-terms-note{margin:12px 0 0;text-align:center;font-size:12.5px;line-height:1.55;color:var(--wd-muted)}
+.auth-terms-note a{color:var(--wd-primary);font-weight:700}
+.auth-new-here{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--wd-line);color:var(--wd-muted);font-size:13.5px}
+.auth-secondary-button{min-height:42px;padding:0 18px;border:1.5px solid var(--wd-primary);border-radius:10px;background:#fff;color:var(--wd-primary);font-size:14px;font-weight:750;cursor:pointer}
+.auth-secondary-button:hover{background:#eef3ff}
+.auth-escape-links{display:flex;align-items:center;justify-content:center;gap:8px 14px;flex-wrap:wrap;margin-top:16px;font-size:13px;color:var(--wd-muted)}
+.auth-escape-links a{color:var(--wd-primary);font-weight:700;text-decoration:none}
+.auth-escape-links a:hover{text-decoration:underline}
+
+/* --- Print: only the previewed label(s); preview chrome never prints --- */
+@media print{
+  .label-preview-backdrop{position:static!important;background:none!important;padding:0!important;display:block!important}
+  .label-preview-panel{box-shadow:none!important;max-height:none!important;overflow:visible!important;width:auto!important;padding:0!important;border-radius:0!important}
+  .label-preview-heading,.label-preview-actions{display:none!important}
+  .label-preview-labels{display:block!important;visibility:visible!important}
+  .label-preview-labels .stock-label.printable{visibility:visible!important}
+}

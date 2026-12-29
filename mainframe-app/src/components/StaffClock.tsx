@@ -100,7 +100,7 @@ export function StaffClock() {
       <h1>Clock in &amp; out</h1>
       {signedIn === null && <p className="auth-description">Connecting this tablet…</p>}
       {signedIn === false && <>
-        <p className="auth-description">Warehouse tablet sign-in — one username &amp; password for this device (created by your admin in People &amp; access). Sign in once each morning; workers then clock in with their own name + 4-digit PIN.</p>
+        <p className="auth-description">Warehouse tablet sign-in — one username &amp; password for this device (created by your admin in People &amp; access). Sign in once each morning; staff then clock in with their own name + 4-digit PIN. This is the Staff time clock for attendance — stock work happens in the Staff App.</p>
         {error && <div className="auth-error" role="alert" aria-live="assertive">{error}</div>}
         <form className="auth-form staff-clock-signin-form" onSubmit={event => void signInTablet(event)}>
           <label>Tablet username<input required autoComplete="username" value={tabletUser} onChange={event => setTabletUser(event.target.value)} placeholder="e.g. clock.leeds"/></label>
