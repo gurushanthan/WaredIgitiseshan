@@ -5050,7 +5050,7 @@
             title: post.title,
             summary: post.summary,
             link: `/blog.html?slug=${encodeURIComponent(post.slug || post._id)}`,
-            image: post.imageUrl,
+            image: post.imageUrl ? `${post.imageUrl}${post.imageUrl.includes('?') ? '&' : '?'}w=1200&auto=format&fit=max` : post.imageUrl,
           }));
           newsletterFeature.dataset.currentIndex = '0';
           renderNewsletter();

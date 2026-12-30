@@ -118,6 +118,11 @@
     .sanity-article-body h2,.sanity-article-body h3{color:var(--navy);line-height:1.25}
     .sanity-article-body h2{font-size:1.8rem}.sanity-article-body h3{font-size:1.35rem}
     .sanity-article-body blockquote{border-left:3px solid var(--blue);padding:5px 0 5px 19px;color:#53637d}
+    .sanity-article-body ul,.sanity-article-body ol{margin:0 0 1.15em;padding-left:1.4em}
+    .sanity-article-body li{margin:0 0 .45em}
+    .sanity-article-body li>ul,.sanity-article-body li>ol{margin:.45em 0 0}
+    .sanity-article-body a{color:#2149de;font-weight:650;text-decoration:underline;text-underline-offset:2px}
+    .sanity-article-body code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:#eef1f8;padding:.1em .35em;border-radius:6px}
     .site-footer{padding:34px 0;background:#111f3b;color:#dce5f6}
     .footer-inner{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
     .footer-brand{font-weight:800;letter-spacing:-.03em}.footer-note{color:#9eacc3;font-size:.88rem}.footer-links{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:10px}.footer-links a{color:#dce5f6;text-decoration:underline;text-underline-offset:2px}.footer-location{display:block;margin-top:7px;color:#9eacc3;font-size:.82rem}
@@ -213,8 +218,8 @@
           <!-- Static fallback for the latest Sanity post so it is visible
                even before/without the client-side Sanity fetch. The fetch
                de-duplicates by slug link and title, so no duplicate card. -->
-          <article class="article-card" data-category="ai" data-source="sanity">
-            <div class="card-art" data-tone="0" aria-hidden="true"><span class="art-caption">Data &amp; insight</span><img src="https://cdn.sanity.io/images/oc86z5oj/production/a9dc84dc3aed16309019db31d378fc53b221de58-5200x3467.jpg?w=800&amp;auto=format" alt=""></div>
+          <article class="article-card" data-category="ai" data-source="sanity" data-date="2026-12-30T09:34:45Z">
+            <div class="card-art" data-tone="0" aria-hidden="true"><span class="art-caption">Data &amp; insight</span><img src="https://cdn.sanity.io/images/oc86z5oj/production/a9dc84dc3aed16309019db31d378fc53b221de58-5200x3467.jpg?w=800&amp;auto=format&amp;fit=max" alt="" loading="lazy" decoding="async"></div>
             <div class="card-content">
               <div class="card-meta"><span class="tag">Technology</span><span>30 Dec 2026</span></div>
               <h3>Happy New Year: From 1990s Scanners to 2026 AI — How Warehouse Technology Grew, and What Comes Next</h3>
@@ -346,6 +351,13 @@
       const date = new Date(value);
       return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat('en-GB', {day: 'numeric', month: 'short', year: 'numeric'}).format(date);
     };
+    // Sanity image CDN: request a resized, auto-format version instead
+    // of the full-resolution original (some covers are 5200px wide).
+    const sanityImage = (url, width) => {
+      if (!url) return '';
+      const separator = url.includes('?') ? '&' : '?';
+      return `${url}${separator}w=${width}&auto=format&fit=max`;
+    };
     const articleGrid = document.getElementById('article-grid');
     const articleView = document.getElementById('sanity-article');
     const topicFilters = document.getElementById('topic-filters');
@@ -417,6 +429,16 @@
       return tokens.length === 0 || tokens.every((token) => tokenMatches(token, haystack, haystackWords));
     };
 
+    // Newest first: dated (Sanity) cards sorted by publish date desc;
+    // undated evergreen guides keep their editorial order after them.
+    const sortCardsNewestFirst = () => {
+      const cards = [...articleGrid.querySelectorAll('.article-card')];
+      const dated = cards.filter((card) => card.dataset.date);
+      const undated = cards.filter((card) => !card.dataset.date);
+      dated.sort((a, b) => new Date(b.dataset.date) - new Date(a.dataset.date));
+      [...dated, ...undated].forEach((card) => articleGrid.appendChild(card));
+    };
+
     const applyArticleFilters = () => {
       refreshFilterAvailability();
       const term = (searchInput.value || '').trim().toLowerCase();
@@ -483,20 +505,87 @@
             <p class="article-summary">${escapeText(selectedPost.summary || '')}</p>
             ${selectedPost.author ? `<p class="article-summary">By ${escapeText(selectedPost.author)}</p>` : ''}
             ${displayDate(selectedPost.publishedAt) ? `<time datetime="${escapeText(selectedPost.publishedAt || '')}">${escapeText(displayDate(selectedPost.publishedAt))}</time>` : ''}
-            ${selectedPost.imageUrl ? `<img class="article-cover" src="${escapeText(selectedPost.imageUrl)}" alt="${escapeText(selectedPost.title || '')}">` : ''}
+            ${selectedPost.imageUrl ? `<img class="article-cover" src="${escapeText(sanityImage(selectedPost.imageUrl, 1400))}" alt="${escapeText(selectedPost.title || '')}" decoding="async" fetchpriority="high">` : ''}
             <div class="sanity-article-body"></div>
             <p><a class="article-back" href="/blog.html">\u2190 Back to all insights</a></p>`;
 
           const body = articleView.querySelector('.sanity-article-body');
+          // Portable Text renderer: bold/italic/code marks, link
+          // annotations, headings, blockquotes and bullet/number lists.
+          const safeHref = (href = '') => {
+            const value = String(href).trim();
+            return /^(https?:\/\/|mailto:|\/|#)/i.test(value) ? value : '';
+          };
+          const renderSpan = (child, markDefs) => {
+            let node = document.createTextNode(child.text || '');
+            const marks = child.marks || [];
+            const wrap = (tag) => {
+              const element = document.createElement(tag);
+              element.appendChild(node);
+              node = element;
+            };
+            if (marks.includes('code')) wrap('code');
+            if (marks.includes('em')) wrap('em');
+            if (marks.includes('strong')) wrap('strong');
+            if (marks.includes('underline')) wrap('u');
+            if (marks.includes('strike-through')) wrap('s');
+            marks.forEach((mark) => {
+              const definition = markDefs.find((item) => item._key === mark);
+              if (definition && definition._type === 'link') {
+                const href = safeHref(definition.href);
+                if (!href) return;
+                const link = document.createElement('a');
+                link.href = href;
+                if (/^https?:\/\//i.test(href) && !href.startsWith(window.location.origin)) {
+                  link.target = '_blank';
+                  link.rel = 'noopener noreferrer';
+                }
+                link.appendChild(node);
+                node = link;
+              }
+            });
+            return node;
+          };
+          const renderBlockContent = (block, element) => {
+            const markDefs = block.markDefs || [];
+            (block.children || []).forEach((child) => {
+              if (child._type && child._type !== 'span') return;
+              element.appendChild(renderSpan(child, markDefs));
+            });
+          };
+          let listStack = [];
+          const closeLists = (toLevel = 0) => {
+            while (listStack.length > toLevel) listStack.pop();
+          };
           (selectedPost.body || []).filter((block) => block._type === 'block').forEach((block) => {
             const text = (block.children || []).map((child) => child.text || '').join('');
             if (!text.trim()) return;
+            if (block.listItem) {
+              const level = Math.max(1, block.level || 1);
+              const listTag = block.listItem === 'number' ? 'ol' : 'ul';
+              closeLists(level);
+              if (listStack.length < level || listStack[level - 1].tagName.toLowerCase() !== listTag) {
+                if (listStack.length === level) listStack.pop();
+                const list = document.createElement(listTag);
+                const parent = listStack.length
+                  ? listStack[listStack.length - 1].lastElementChild
+                  : body;
+                (parent || body).appendChild(list);
+                listStack.push(list);
+              }
+              const item = document.createElement('li');
+              renderBlockContent(block, item);
+              listStack[level - 1].appendChild(item);
+              return;
+            }
+            closeLists(0);
             const style = block.style || 'normal';
-            const tag = ({h2: 'h2', h3: 'h3', blockquote: 'blockquote'})[style] || 'p';
+            const tag = ({h1: 'h2', h2: 'h2', h3: 'h3', h4: 'h4', blockquote: 'blockquote'})[style] || 'p';
             const element = document.createElement(tag);
-            element.textContent = text;
+            renderBlockContent(block, element);
             body.appendChild(element);
           });
+          closeLists(0);
           return;
         }
 
@@ -525,12 +614,12 @@
           const sanityCards = newPosts.map((post, index) => {
             const category = post.category || 'News';
             const categoryId = categoryKey(category);
-            const image = post.imageUrl ? `<img src="${escapeText(post.imageUrl)}" alt="">` : '';
+            const image = post.imageUrl ? `<img src="${escapeText(sanityImage(post.imageUrl, 800))}" alt="" loading="lazy" decoding="async">` : '';
             const glyph = categoryId === 'inventory' ? '\u2317' : categoryId === 'ai' ? '\u2301' : categoryId === 'other' ? '\u2733' : '\u25a6';
             const artLabel = categoryId === 'inventory' ? 'Item traceability' : categoryId === 'ai' ? 'Data &amp; insight' : categoryId === 'other' ? 'Company update' : 'Warehouse operations';
             const visual = post.imageUrl ? '' : `<span class="art-glyph">${glyph}</span>`;
             return `
-              <article class="article-card" data-category="${categoryId}" data-source="sanity">
+              <article class="article-card" data-category="${categoryId}" data-source="sanity" data-date="${escapeText(post.publishedAt || '')}">
                 <div class="card-art" data-tone="${index % 4}" aria-hidden="true">
                   ${visual}<span class="art-caption">${artLabel}</span>${image}
                 </div>
@@ -547,6 +636,7 @@
             articleGrid.insertAdjacentHTML('afterbegin', sanityCards);
           }
           delete articleGrid.dataset.count;
+          sortCardsNewestFirst();
           applyArticleFilters();
         }
       }).catch((error) => {
