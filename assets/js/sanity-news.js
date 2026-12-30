@@ -14,7 +14,8 @@
   }`;
 
   window.fetchWareDigitiseNews = async function () {
-    const endpoint = `https://${projectId}.api.sanity.io/v${apiVersion}/data/query/${dataset}?query=${encodeURIComponent(query)}`;
+    // Public CDN endpoint: cached, CORS-friendly for published content.
+    const endpoint = `https://${projectId}.apicdn.sanity.io/v${apiVersion}/data/query/${dataset}?query=${encodeURIComponent(query)}`;
     const response = await fetch(endpoint, {headers: {Accept: 'application/json'}});
     if (!response.ok) throw new Error(`Sanity news request failed (${response.status})`);
     const payload = await response.json();

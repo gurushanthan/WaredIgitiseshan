@@ -210,6 +210,18 @@
         <p class="slug-notice" id="slug-notice" role="status" hidden>We couldn’t find that article — it may have moved or been removed. Browse the latest insights below.</p>
         <article class="sanity-article" id="sanity-article" hidden></article>
         <div class="article-grid" id="article-grid">
+          <!-- Static fallback for the latest Sanity post so it is visible
+               even before/without the client-side Sanity fetch. The fetch
+               de-duplicates by slug link and title, so no duplicate card. -->
+          <article class="article-card" data-category="ai" data-source="sanity">
+            <div class="card-art" data-tone="0" aria-hidden="true"><span class="art-caption">Data &amp; insight</span><img src="https://cdn.sanity.io/images/oc86z5oj/production/a9dc84dc3aed16309019db31d378fc53b221de58-5200x3467.jpg?w=800&amp;auto=format" alt=""></div>
+            <div class="card-content">
+              <div class="card-meta"><span class="tag">Technology</span><span>30 Dec 2026</span></div>
+              <h3>Happy New Year: From 1990s Scanners to 2026 AI — How Warehouse Technology Grew, and What Comes Next</h3>
+              <p>Happy New Year from WareDigitise in Liverpool. From 1990s barcode scanners to 2000s RFID, 2010s cloud and robots, the 2026 AI boom and what comes next — a practical timeline for UK warehouses in 2027.</p>
+              <a class="read-link" href="/blog.html?slug=happy-new-year-warehouse-technologies-2026-2027">Read article <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
           <article class="article-card featured" data-category="warehouse">
             <div class="card-art" data-tone="0" aria-hidden="true"><span class="art-glyph">▦</span><span class="art-caption">Warehouse systems</span></div>
             <div class="card-content">
@@ -325,7 +337,7 @@
       publicNavToggle?.setAttribute('aria-expanded', 'false');
     }));
   </script>
-  <script src="/assets/js/sanity-news.js"></script>
+  <script src="/assets/js/sanity-news.js?v=20261230"></script>
   <script>
     const escapeText = (value = '') => String(value).replace(/[&<>"']/g, (character) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
